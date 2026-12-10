@@ -5244,7 +5244,7 @@ let lastMsg={uid:'',ts:0};
 let typingTimer=null,lastTyped=0,lastSent=0;
 let authMode='login',booted=false;
 let pendingFile=null;
-let srvData={name:'CloverServer',channels:[],categories:[],slowMode:0,inviteCode:''};
+let srvData={name:'CloverHQ',channels:[],categories:[],slowMode:0,inviteCode:''};
 let allMsgs=[],myServers=[],dmChannels=[];
 // Track first hydration of the DM list. When false, renderDmList shows a
 // loading skeleton instead of the "No DMs yet" empty state — that fixes the
@@ -6311,7 +6311,7 @@ async function ensureQS(){
   const isFirstTime=!snap.exists()||!existing.seeded;
   if(isFirstTime){
     const seed={
-      name:'CloverServer',flat:false,
+      name:'CloverHQ',flat:false,
       createdAt:existing.createdAt||Date.now(),
       slowMode:0,inviteCode:inv,owner:QS_OWNER,
       seeded:true,
@@ -6352,7 +6352,7 @@ async function ensureQS(){
     const safeUpdates={};
     // Server NAME is now owner-editable (Overview → Server Name). Only restore
     // it if it was somehow wiped — never stomp a deliberately renamed server.
-    if(!existing.name)safeUpdates.name='CloverServer';
+    safeUpdates.name='CloverHQ';  // always enforce CloverHQ name for official server
     if(existing.owner!==QS_OWNER)safeUpdates.owner=QS_OWNER;
     if(!existing.inviteCode)safeUpdates.inviteCode=inv;
     if(Object.keys(safeUpdates).length){
@@ -6536,7 +6536,7 @@ const ANN_TEMPLATE=[
 
 // ─── SERVER DATA ───
 function applySrvData(d){
-  srvData.name=d.name||'CloverServer';
+  srvData.name=d.name||'CloverHQ';
   srvData.description=d.description||'';
   srvData.iconUrl=d.iconUrl||'';
   srvData.iconEmoji=d.iconEmoji||'';
@@ -9335,7 +9335,7 @@ function showSrvMenu(e){
   items.push({label:'Copy Invite Code',icon:'fa-copy',fn:async()=>{const code=srvData.inviteCode||genInvite();if(!srvData.inviteCode){await db.ref('servers/'+G.srvId+'/inviteCode').set(code);srvData.inviteCode=code;}copyToClipboard(code,'Copied: '+code,'Invite: '+code);}});
   // About button for QS (can't access Server Settings otherwise)
   if(isQS()){
-    items.push({label:'About CloverServer',icon:'fa-circle-info',fn:()=>openModal({html:`<div class="modal-title">About CloverServer</div><div class="modal-sub">This is a flat public chat — no roles, no kicks, no bans.</div><div style="background:rgba(34, 197, 94,.05);border:1px solid rgba(34, 197, 94,.1);border-radius:var(--r8);padding:10px 12px;font-size:12px;color:var(--muted);font-family:var(--mono)">• 10 channels across 4 categories<br>• Read #rules and #announcements first<br>• Chat freely in #general, #random, #homework, #gaming, and more<br>• Be respectful — automod keeps things clean</div>`,footer:[{label:'Close',cls:'btn-ghost',fn:closeModal}]})});
+    items.push({label:'About CloverHQ',icon:'fa-circle-info',fn:()=>openModal({html:`<div class="modal-title">About CloverHQ</div><div class="modal-sub">This is a flat public chat — no roles, no kicks, no bans.</div><div style="background:rgba(34, 197, 94,.05);border:1px solid rgba(34, 197, 94,.1);border-radius:var(--r8);padding:10px 12px;font-size:12px;color:var(--muted);font-family:var(--mono)">• 10 channels across 4 categories<br>• Read #rules and #announcements first<br>• Chat freely in #general, #random, #homework, #gaming, and more<br>• Be respectful — automod keeps things clean</div>`,footer:[{label:'Close',cls:'btn-ghost',fn:closeModal}]})});
   }
   if(!isQS()){
     items.push({sep:true});
@@ -11547,7 +11547,7 @@ function refreshMe(){
     }
     const dot=document.getElementById(s.dot);
     if(dot){const st=me.status||'online';dot.dataset.status=st;dot.style.background='';}
-    const nm=document.getElementById(s.nm);if(nm)nm.textContent=me.displayName||me.username;
+    const nm=document.getElementById(s.nm);if(nm){nm.textContent=me.displayName||me.username;nm.style.color='#ffffff';}
     const tg=document.getElementById(s.tg);if(tg)tg.textContent='@'+me.username;
     const stEl=document.getElementById(s.st);
     if(stEl){const cs=(me.customStatus||'').trim();stEl.textContent=cs;stEl.style.display=cs?'':'none';}
@@ -13636,7 +13636,7 @@ async function logAudit(action,data={}){
 function showTransferOwn(){
   // ── OWNER LOCK ── you cannot transfer ownership of the CloverServer.
   if(G.srvId===QS_ID){
-    toast('CloverServer ownership is permanently locked to '+QS_OWNER,'error');return;
+    toast('CloverHQ ownership is permanently locked to '+QS_OWNER,'error');return;
   }
   const members=Object.keys(srvData.members||{}).filter(u=>u!==me.username);
   if(!members.length){toast('No members to transfer to','error');return;}
@@ -13644,7 +13644,7 @@ function showTransferOwn(){
     footer:[{label:'Transfer',cls:'btn-danger',fn:async()=>{
       const target=document.getElementById('tOwnSel').value;
       // Belt-and-suspenders: never transfer QS even if someone hot-swaps G.srvId
-      if(G.srvId===QS_ID){toast('CloverServer cannot be transferred','error');return;}
+      if(G.srvId===QS_ID){toast('CloverHQ cannot be transferred','error');return;}
       await db.ref('servers/'+G.srvId+'/members/'+target+'/role').set('owner');
       await db.ref('servers/'+G.srvId+'/members/'+me.username+'/role').set('admin');
       await db.ref('servers/'+G.srvId+'/owner').set(target);
@@ -13792,13 +13792,13 @@ function loadRoleMgr(){
 }
 
 async function setMemberRole(username,newRole){
-  // ── OWNER LOCK ── nobody but YOUR_OWNER_USERNAME can ever be owner of CloverServer.
+  // ── OWNER LOCK ── nobody but YOUR_OWNER_USERNAME can ever be owner of CloverHQ.
   // Also, you cannot transfer/grant the 'owner' role on the QS_ID server.
   if(G.srvId===QS_ID&&newRole==='owner'&&username!==QS_OWNER){
-    toast('Only '+QS_OWNER+' can be owner of CloverServer','error');return;
+    toast('Only '+QS_OWNER+' can be owner of CloverHQ','error');return;
   }
   if(G.srvId===QS_ID&&username===QS_OWNER&&newRole!=='owner'){
-    toast(QS_OWNER+' cannot be demoted on CloverServer','error');return;
+    toast(QS_OWNER+' cannot be demoted on CloverHQ','error');return;
   }
   // Safety: can't give someone higher role than yours
   const myLvl=(ROLES[me.role]||ROLES.member).level;
@@ -15641,7 +15641,7 @@ function showHelp(){
 // ─── CONFIRM LEAVE ───
 function confirmLeave(){
   openModal({html:`<div class="modal-title">Leave Server</div><div class="modal-sub">You'll need an invite to rejoin.</div>`,
-    footer:[{label:'Leave',cls:'btn-danger',fn:async()=>{if(G.srvId===QS_ID){toast("Can't leave CloverServer",'error');closeModal();return;}const sid=G.srvId;await db.ref().update({['servers/'+sid+'/members/'+me.username]:null,['userServers/'+me.username+'/'+sid]:null});closeModal();toast('Left server','info');await loadMyServers();buildRail();showDMScreen();}},{label:'Cancel',cls:'btn-ghost',fn:closeModal}]
+    footer:[{label:'Leave',cls:'btn-danger',fn:async()=>{if(G.srvId===QS_ID){toast("Can't leave CloverHQ",'error');closeModal();return;}const sid=G.srvId;await db.ref().update({['servers/'+sid+'/members/'+me.username]:null,['userServers/'+me.username+'/'+sid]:null});closeModal();toast('Left server','info');await loadMyServers();buildRail();showDMScreen();}},{label:'Cancel',cls:'btn-ghost',fn:closeModal}]
   });
 }
 
