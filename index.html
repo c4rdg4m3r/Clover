@@ -6658,7 +6658,7 @@ async function loadMyServers(){
   myServers=entries
     .filter(([id,d])=>d&&d.name&&d.members&&d.members[me.username])
     .filter(([id])=>id!=='clover-server-v2'&&id!=='clover-server-v1')
-    .map(([id,d])=>({id,name:d.name,inv:d.inviteCode,iconUrl:d.iconUrl||'',iconEmoji:d.iconEmoji||'',channels:Array.isArray(d.channels)?d.channels:[]}));
+    .map(([id,d])=>({id,name:d.name,inv:d.inviteCode,iconUrl:d.iconUrl||'',iconEmoji:d.iconEmoji||'',channels:Array.isArray(d.channels)?d.channels:[],owner:d.owner||''}));
   // Prune stale index entries without ever reading the /servers parent.
   const validIds=new Set(myServers.map(s=>s.id));
   const purge={};
@@ -7114,6 +7114,23 @@ function buildRail(){
         {label:'New Folder From This Server',icon:'fa-folder-plus',fn:()=>window._railNewFolderFrom&&window._railNewFolderFrom(srv.id)},
         {label:'Move To Folder…',icon:'fa-folder-tree',fn:()=>window._railMoveToPicker&&window._railMoveToPicker(srv.id)}
       ];
+      // Delete option for owners of non-official servers
+      if(srv.owner===me.username && srv.id!==QS_ID){
+        items.push({sep:true});
+        items.push({label:'Delete Server',icon:'fa-trash',danger:true,fn:async()=>{
+          const niceName=srv.name||'this server';
+          if(!(await uiConfirm('Permanently delete '+niceName+'? This cannot be undone.',{title:'Delete Server',okLabel:'Delete Forever',danger:true})))return;
+          try{
+            await db.ref('servers/'+srv.id).remove();
+            await db.ref('messages/'+srv.id).remove();
+            await db.ref('audit/'+srv.id).remove();
+            if(srv.inv)try{await db.ref('serverInvites/'+srv.inv).remove();}catch(e){}
+            toast('Deleted '+niceName,'success');
+            await loadMyServers();buildRail();
+            if(G.srvId===srv.id)showDMScreen();
+          }catch(err){toast('Delete failed: '+(err.message||err),'error');}
+        }});
+      }
       if(srv.id!==QS_ID){
         items.push({sep:true});
         items.push({label:'Leave Server',icon:'fa-right-from-bracket',danger:true,fn:async()=>{
