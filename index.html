@@ -5804,6 +5804,9 @@ async function doAuth(){
       // Fresh registration → drop straight into CloverServer after boot.
       try{localStorage.setItem('qc_enterQS','1');}catch(e){}
       try{localStorage.setItem('qc_session',JSON.stringify({uid:cred.user.uid,username:u}));}catch(e){}
+      // Remember the credentials on this device so the next launch signs in
+      // automatically (see the auto-login hook after onAuthStateChanged).
+      try{localStorage.setItem('qc_autologin',JSON.stringify({email:authEmail,pass:p}));}catch(e){}
     }else{
       // Login flow — resilient to DB wipes:
       //   • Resolve the account: owner email → email index → username index.
@@ -5845,9 +5848,9 @@ async function doAuth(){
       // The email box (or an email typed into the username field) last.
       if(loginEmail&&!tryEmails.includes(loginEmail))tryEmails.push(loginEmail);
       if(uRaw.includes('@')&&!tryEmails.includes(uRaw.toLowerCase()))tryEmails.push(uRaw);
-      let lastErr=null;
+      let lastErr=null,_okEmail=null;
       for(const em of tryEmails){
-        try{cred=await auth.signInWithEmailAndPassword(em,p);lastErr=null;break;}
+        try{cred=await auth.signInWithEmailAndPassword(em,p);_okEmail=em;lastErr=null;break;}
         catch(e){lastErr=e;}
       }
       if(!cred){
@@ -5883,6 +5886,9 @@ async function doAuth(){
       }
       me.username=realU;
       try{localStorage.setItem('qc_session',JSON.stringify({uid:cred.user.uid,username:realU}));}catch(e){}
+      // Remember the credentials on this device so the next launch signs in
+      // automatically (see the auto-login hook after onAuthStateChanged).
+      try{localStorage.setItem('qc_autologin',JSON.stringify({email:_okEmail||uToEmail(realU),pass:p}));}catch(e){}
       try{db.ref('uidIndex/'+cred.user.uid).set(realU);}catch(e){}
     }
     try{window._flushBugQueue&&window._flushBugQueue();}catch(e){}
@@ -5990,6 +5996,9 @@ async function doGoogleAuth(){
 
 async function doLogout(){
   try{
+    // Explicit logout must win over automatic sign-in: forget the saved
+    // credentials so the next launch lands on the login screen.
+    try{localStorage.removeItem('qc_autologin');}catch(e){}
     // Detach everything so we don't hit "permission denied" after signing out
     try{if(me.username)await db.ref('presence/'+me.username).remove();}catch(e){}
     try{db.goOffline();}catch(e){}
@@ -6014,7 +6023,7 @@ function _qcBannedScreen(info){
       +(info&&info.reason?'<br>Reason: <b>'+esc(info.reason)+'</b>':'')
       +'</div><div style="opacity:.45;font-size:11px;margin-top:16px">Signing out&hellip;</div></div>';
     document.body.appendChild(d);
-    setTimeout(()=>{try{auth.signOut();}catch(e){}},1800);
+    setTimeout(()=>{try{localStorage.removeItem('qc_autologin');}catch(e){}try{auth.signOut();}catch(e){}},1800);
   }catch(e){}
 }
 let _bootRunning=false;
@@ -16782,6 +16791,7 @@ auth.onAuthStateChanged(async user=>{
       me.username=found;boot();
     }else{
       console.warn('No user profile found for uid',user.uid,'— signing out');
+      try{localStorage.removeItem('qc_autologin');}catch(e){}
       auth.signOut();
     }
   }else if(!user){
@@ -16801,6 +16811,43 @@ auth.onAuthStateChanged(async user=>{
     booted=false; // allow re-boot if user signs back in
   }
 });
+
+// ─── AUTOMATIC SIGN-IN (device-remembered credentials) ───
+// Firebase's LOCAL persistence already restores the session across reloads in
+// normal tabs, but embedded webviews and storage-partitioned contexts (e.g.
+// the Google Sites iframe) can silently drop IndexedDB, so every launch lands
+// back on the login screen. Fallback: every successful sign-in stores its
+// credentials in localStorage ('qc_autologin'). If, shortly after launch,
+// Firebase has NOT restored a session and no manual sign-in is in flight, we
+// re-authenticate silently — the onAuthStateChanged handler above then boots
+// the app exactly as if the session had been restored. An explicit Log Out
+// (doLogout) deletes the saved credentials, so logging out still works.
+(function(){
+  const AUTOLOGIN_GRACE_MS=2500; // let a restored Firebase session fire first
+  setTimeout(async()=>{
+    try{
+      if(auth.currentUser)return;            // session restored — it will boot
+      if(window._authInFlight)return;         // a manual sign-in is mid-flight
+      if(booted||me.username)return;          // already inside the app
+      let saved=null;
+      try{saved=JSON.parse(localStorage.getItem('qc_autologin')||'null');}catch(e){}
+      if(!saved||!saved.email||!saved.pass)return;
+      const err=document.getElementById('authErr');
+      if(err&&!err.textContent)err.textContent='Signing you in…';
+      await auth.signInWithEmailAndPassword(saved.email,saved.pass);
+    }catch(e){
+      const err=document.getElementById('authErr');
+      if(err)err.textContent='';
+      // Only forget the saved credentials on a real auth failure; a network
+      // hiccup should keep them for the next launch.
+      const code=(e&&e.code)||'';
+      if(/wrong-password|user-not-found|invalid-credential|invalid-email|user-disabled/.test(code)){
+        try{localStorage.removeItem('qc_autologin');}catch(_e){}
+      }
+      console.warn('auto-login failed',code||e);
+    }
+  },AUTOLOGIN_GRACE_MS);
+})();
 
 // Owner bootstrap/reset routine removed from this sanitized template.
 
@@ -17632,7 +17679,10 @@ auth.onAuthStateChanged(async user=>{
       if (np.toLowerCase() === me.username.toLowerCase() || _isBadName(np)) { toast('Pick a stronger password', 'error'); return; }
       try {
         const u = auth.currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, cur));
-        await u.updatePassword(np); toast('Password updated', 'success'); ['qcPwCur', 'qcPwNew', 'qcPwCon'].forEach(i => $(i).value = '');
+        await u.updatePassword(np);
+        // Keep the device auto-login credentials in sync with the new password.
+        try { const saved = JSON.parse(localStorage.getItem('qc_autologin') || 'null'); if (saved && saved.email === u.email) { saved.pass = np; localStorage.setItem('qc_autologin', JSON.stringify(saved)); } } catch (e) {}
+        toast('Password updated', 'success'); ['qcPwCur', 'qcPwNew', 'qcPwCon'].forEach(i => $(i).value = '');
       } catch (e) { toast(e.code === 'auth/wrong-password' ? 'Current password is wrong' : (e.message || 'Failed'), 'error'); }
     };
     $('qcDmFrom').onchange = async e => { try { await db.ref('users/' + me.username + '/privacy/dmFrom').set(e.target.value); toast('Saved', 'success'); } catch (er) { toast('Save failed', 'error'); } };
