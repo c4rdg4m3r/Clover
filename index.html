@@ -18820,14 +18820,20 @@ auth.onAuthStateChanged(async user=>{
             const zv = $('qcCropZoomV'); if (zv) zv.textContent = Math.round(zoom * 100) + '%';
           };
           openModal({
-            wide: true, html: `<div class="modal-title"><i class="fa-solid fa-crop-simple" style="color:var(--cyan,#22c55e)"></i> ${opts.title ? esc(opts.title) : 'Adjust image'}</div>
-              <div class="modal-sub">Drag to move \u00b9 \u00b7 scroll or slider to zoom \u00b7 the frame is exactly what will be saved.</div>
-              <div id="qcCropView" class="${opts.round ? 'cl-round' : ''}" style="position:relative;overflow:hidden;background:#04030a center/8px 8px repeat;border:1px solid rgba(99,102,241,.25);border-radius:12px;width:100%;aspect-ratio:${aspect};max-height:52vh;touch-action:none;cursor:grab;box-shadow:0 0 24px rgba(63,140,255,.12) inset">
+            wide: true, html: `<div class="modal-title" style="font-size:16px;margin-bottom:2px">Edit Image</div>
+              <div id="qcCropView" class="${opts.round ? 'cl-round' : ''}" style="position:relative;overflow:hidden;background:#000;border-radius:8px;width:100%;aspect-ratio:${aspect};max-height:58vh;touch-action:none;cursor:grab;margin:6px 0 10px">
                 <img id="qcCropImg" src="${rd.result}" alt="" draggable="false" style="position:absolute;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none"/>
+                ${opts.round ? '<div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 9999px rgba(0,0,0,.62);pointer-events:none;border:2px solid #fff"></div>' : ''}
               </div>
-              <div class="cl-range" style="margin-top:12px"><span style="width:56px">Zoom</span><input type="range" id="qcCropZoom" min="100" max="500" value="100"/><b id="qcCropZoomV">100%</b></div>`,
+              <div style="display:flex;align-items:center;gap:12px;margin:4px 0">
+                <i class="fa-solid fa-magnifying-glass-minus" style="color:#888;font-size:15px"></i>
+                <input type="range" id="qcCropZoom" min="100" max="500" value="100" style="flex:1;height:6px;accent-color:#22c55e"/>
+                <i class="fa-solid fa-magnifying-glass-plus" style="color:#888;font-size:15px"></i>
+              </div>`,
             footer: [
-              { label: 'Apply', cls: 'btn-sub', fn: () => {
+              { label: 'Reset', cls: 'btn-ghost', fn: () => { zoom = 1; px = 0; py = 0; setZoom(1, true); }, style: 'color:#f87171;margin-right:auto' },
+              { label: 'Cancel', cls: 'btn-ghost', fn: () => { closeModal(); resolve(null); } },
+              { label: 'Apply', cls: 'btn-danger', fn: () => {
                 try {
                   const k = outW / vw;
                   const c = document.createElement('canvas'); c.width = outW; c.height = outH;
@@ -18841,10 +18847,9 @@ auth.onAuthStateChanged(async user=>{
                     const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '_cropped.' + (type === 'image/png' ? 'png' : 'jpg');
                     closeModal();
                     resolve(new File([b], name, { type }));
-                  }, type, .86);
+                  }, type, .9);
                 } catch (e) { closeModal(); reject(e); }
-              } },
-              { label: 'Cancel', cls: 'btn-ghost', fn: () => { closeModal(); resolve(null); } }
+              } }
             ]
           });
           // Safety: if the modal is closed by any path other than Apply/Cancel
