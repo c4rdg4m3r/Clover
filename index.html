@@ -18782,16 +18782,19 @@ auth.onAuthStateChanged(async user=>{
     opts = opts || {};
     if (!file || file.type === 'image/gif') return Promise.resolve(file);
     const aspect = clamp(opts.aspect || 1, .2, 8);
+    const round = !!opts.round;
     const outW = clamp(opts.outW || 600, 32, 1200);
     const outH = clamp(opts.outH || Math.round(outW / aspect), 32, 1200);
     return new Promise((resolve, reject) => {
       const rd = new FileReader();
       rd.onerror = () => reject(new Error('Could not read file'));
       rd.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('Could not load image'));
-        img.onload = () => {
-          // state
+        const orig = new Image();
+        orig.onerror = () => reject(new Error('Could not load image'));
+        orig.onload = () => {
+          // state — srcImg is the CURRENT working image (swapped to a
+          // pre-rotated canvas when the user rotates, restored on Reset)
+          let srcImg = orig;
           let zoom = 1, px = 0, py = 0, drag = null;
           let vw = 0, vh = 0, fit = 1, dw = 0, dh = 0;
           const clampPan = () => {
@@ -18801,12 +18804,12 @@ auth.onAuthStateChanged(async user=>{
           const layout = () => {
             const box = $('qcCropView'); if (!box) return;
             vw = box.clientWidth; vh = box.clientHeight;
-            fit = Math.max(vw / img.width, vh / img.height);
+            fit = Math.max(vw / srcImg.width, vh / srcImg.height);
             const z = zoom; zoom = 1; setZoom(z, true);
           };
           const paint = () => {
             const im = $('qcCropImg'); if (!im) return;
-            dw = img.width * fit * zoom; dh = img.height * fit * zoom;
+            dw = srcImg.width * fit * zoom; dh = srcImg.height * fit * zoom;
             im.style.width = dw + 'px'; im.style.height = dh + 'px';
             im.style.left = ((vw - dw) / 2 + px) + 'px';
             im.style.top = ((vh - dh) / 2 + py) + 'px';
@@ -18814,26 +18817,47 @@ auth.onAuthStateChanged(async user=>{
           const setZoom = (z, keepPan) => {
             const old = zoom;
             zoom = clamp(z, 1, 5);
-            if (zoom !== old && !keepPan) { px *= zoom / old; py *= zoom / old; }
+            if (zoom !== old && zoom > 0 && !keepPan) { px *= zoom / old; py *= zoom / old; }
             clampPan(); paint();
             const zl = $('qcCropZoom'); if (zl) zl.value = String(Math.round(zoom * 100));
-            const zv = $('qcCropZoomV'); if (zv) zv.textContent = Math.round(zoom * 100) + '%';
+          };
+          const recenter = () => { zoom = 1; px = 0; py = 0; layout(); setZoom(1, true); };
+          const rot90 = () => {
+            // Pre-rotate into an off-screen canvas (90° clockwise): the pan/
+            // zoom math keeps working on a plain upright image, and Apply
+            // exports exactly what the preview shows.
+            const c = document.createElement('canvas');
+            c.width = srcImg.height; c.height = srcImg.width;
+            const x = c.getContext('2d');
+            x.imageSmoothingQuality = 'high';
+            x.translate(c.width / 2, c.height / 2);
+            x.rotate(Math.PI / 2);
+            x.drawImage(srcImg, -srcImg.width / 2, -srcImg.height / 2);
+            srcImg = c;
+            const im = $('qcCropImg'); if (im) im.src = c.toDataURL('image/png');
+            recenter();
+          };
+          const resetAll = () => {
+            srcImg = orig;
+            const im = $('qcCropImg'); if (im) im.src = rd.result;
+            recenter();
           };
           openModal({
-            wide: true, html: `<div class="modal-title" style="font-size:16px;margin-bottom:2px">Edit Image</div>
-              <div id="qcCropView" class="${opts.round ? 'cl-round' : ''}" style="position:relative;overflow:hidden;background:#000;border-radius:8px;width:100%;aspect-ratio:${aspect};max-height:58vh;touch-action:none;cursor:grab;margin:6px 0 10px">
-                <img id="qcCropImg" src="${rd.result}" alt="" draggable="false" style="position:absolute;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none"/>
-                ${opts.round ? '<div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 9999px rgba(0,0,0,.62);pointer-events:none;border:2px solid #fff"></div>' : ''}
+            wide: true, html: `<div class="modal-title" style="display:flex;align-items:center;justify-content:space-between"><span><i class="fa-solid fa-pen" style="color:var(--cyan,#22c55e)"></i> ${esc(opts.title || 'Edit Image')}</span><i id="qcCropX" class="fa-solid fa-xmark" title="Close" style="cursor:pointer;opacity:.55;font-size:16px"></i></div>
+              <div id="qcCropView" style="position:relative;overflow:hidden;background:#0a0a0c;border:1px solid rgba(255,255,255,.08);border-radius:12px;${round ? 'width:100%;max-width:52vh;aspect-ratio:1;margin:0 auto;' : 'width:100%;aspect-ratio:' + aspect + ';max-height:52vh;margin:0 auto;'}touch-action:none;cursor:grab;box-shadow:0 8px 30px rgba(0,0,0,.35) inset">
+                <div id="qcCropClip" style="position:absolute;inset:0;overflow:hidden;${round ? 'border-radius:50%;' : ''}">
+                  <img id="qcCropImg" src="${rd.result}" alt="" draggable="false" style="position:absolute;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none"/>
+                </div>
+                ${round ? '<div style="position:absolute;inset:0;border-radius:50%;border:2.5px solid #fff;pointer-events:none"></div>' : ''}
               </div>
-              <div style="display:flex;align-items:center;gap:12px;margin:4px 0">
-                <i class="fa-solid fa-magnifying-glass-minus" style="color:#888;font-size:15px"></i>
-                <input type="range" id="qcCropZoom" min="100" max="500" value="100" style="flex:1;height:6px;accent-color:#22c55e"/>
-                <i class="fa-solid fa-magnifying-glass-plus" style="color:#888;font-size:15px"></i>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:14px">
+                <div class="cl-range" style="flex:1;margin:0"><span style="width:24px"><i class="fa-regular fa-image"></i></span><input type="range" id="qcCropZoom" min="100" max="500" value="100"/><b style="width:24px;text-align:center"><i class="fa-solid fa-up-right-and-down-left-from-center" style="font-size:10px"></i></b></div>
+                <button id="qcCropRot" class="btn-ghost" title="Rotate 90°" style="padding:7px 11px"><i class="fa-solid fa-rotate-right"></i></button>
               </div>`,
             footer: [
-              { label: 'Reset', cls: 'btn-ghost', fn: () => { zoom = 1; px = 0; py = 0; setZoom(1, true); }, style: 'color:#f87171;margin-right:auto' },
+              { label: 'Reset', cls: 'btn-ghost', style: 'margin-right:auto;color:var(--rose,#ed4245)', fn: resetAll },
               { label: 'Cancel', cls: 'btn-ghost', fn: () => { closeModal(); resolve(null); } },
-              { label: 'Apply', cls: 'btn-danger', fn: () => {
+              { label: 'Apply', cls: 'btn-danger', style: 'background:#ed4245;color:#fff;border-color:#ed4245', fn: () => {
                 try {
                   const k = outW / vw;
                   const c = document.createElement('canvas'); c.width = outW; c.height = outH;
@@ -18841,10 +18865,10 @@ auth.onAuthStateChanged(async user=>{
                   const type = /^image\/png$/i.test(file.type) ? 'image/png' : 'image/jpeg';
                   if (type === 'image/jpeg') { x.fillStyle = '#000'; x.fillRect(0, 0, outW, outH); }
                   x.imageSmoothingQuality = 'high';
-                  x.drawImage(img, ((vw - dw) / 2 + px) * k, ((vh - dh) / 2 + py) * k, dw * k, dh * k);
+                  x.drawImage(srcImg, ((vw - dw) / 2 + px) * k, ((vh - dh) / 2 + py) * k, dw * k, dh * k);
                   c.toBlob(b => {
                     if (!b) { closeModal(); reject(new Error('Export failed')); return; }
-                    const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '_cropped.' + (type === 'image/png' ? 'png' : 'jpg');
+                    const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '_edited.' + (type === 'image/png' ? 'png' : 'jpg');
                     closeModal();
                     resolve(new File([b], name, { type }));
                   }, type, .9);
@@ -18853,16 +18877,18 @@ auth.onAuthStateChanged(async user=>{
             ]
           });
           // Safety: if the modal is closed by any path other than Apply/Cancel
-          // (ESC key, backdrop click), resolve null so the upload handler
-          // doesn't hang. Resolving an already-settled promise is a no-op.
+          // (ESC key, backdrop click, the ✕), resolve null so the upload
+          // handler doesn't hang. Resolving an already-settled promise is a no-op.
           const hangIv = setInterval(() => {
             if (!$('qcCropView') && !$('qcCropImg')) { clearInterval(hangIv); resolve(null); }
           }, 350);
           setTimeout(() => {
-            const view = $('qcCropView'), im = $('qcCropImg'), zl = $('qcCropZoom');
+            const view = $('qcCropView'), im = $('qcCropImg'), zl = $('qcCropZoom'), rt = $('qcCropRot'), xb = $('qcCropX');
             if (!view || !im) return;
             layout();
             paint();
+            if (xb) xb.onclick = () => closeModal();
+            if (rt) rt.onclick = rot90;
             view.addEventListener('pointerdown', e => {
               drag = { x: e.clientX, y: e.clientY, px, py };
               view.setPointerCapture(e.pointerId); view.style.cursor = 'grabbing';
@@ -18879,7 +18905,7 @@ auth.onAuthStateChanged(async user=>{
             if (zl) zl.oninput = e => setZoom((+e.target.value) / 100);
           }, 80);
         };
-        img.src = rd.result;
+        orig.src = rd.result;
       };
       rd.readAsDataURL(file);
     });
