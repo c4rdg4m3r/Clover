@@ -11811,49 +11811,85 @@ function doSettings(){
           </div>
         </div>
         <div class="settings-panel" id="s-account">
+          <div class="acc-title">My Account</div>
           <div class="acc-hero">
             <div class="acc-hero-bn" id="accHeroBn"></div>
             <div class="acc-hero-row">
               <div class="acc-av" id="accAv"></div>
               <div class="acc-id">
                 <div class="acc-name" id="accNameV">${esc(me.displayName||me.username)}</div>
-                <div class="acc-sub" id="accSubV"></div>
+                <div class="acc-sub" id="accSubV">@${esc(me.username)}${me.pronouns?' · '+esc(me.pronouns):''}</div>
                 <div class="acc-badges" id="accHeroBadges"></div>
               </div>
-              <button class="btn-accent-solid" id="accEditProfile" style="font-size:12px;padding:8px 16px;border-radius:9px"><i class="fa-solid fa-pen-to-square" style="margin-right:6px"></i>Edit Profile</button>
+              <button class="btn-accent-solid acc-pink" id="accEditProfile" style="font-size:12.5px;padding:9px 18px"><i class="fa-solid fa-pen-to-square" style="margin-right:7px"></i>Edit Profile</button>
             </div>
           </div>
-          <div class="acc-grid">
+          <div class="acc-grid acc-grid2">
             <div class="acc-field">
               <div class="acc-flabel"><i class="fa-solid fa-user"></i> DISPLAY NAME</div>
-              <div class="acc-frow"><span class="acc-fval" id="accDnV">${esc(me.displayName||me.username)}</span><button class="acc-fbtn" id="accDnEdit">Edit</button></div>
+              <div class="acc-frow"><span class="acc-fval" id="accDnV">${esc(me.displayName||me.username)}</span><button class="acc-btn-dark acc-fbtn" id="accDnEdit">Edit</button></div>
             </div>
             <div class="acc-field">
-              <div class="acc-flabel"><i class="fa-solid fa-at"></i> USERNAME</div>
-              <div class="acc-frow"><span class="acc-fval">@${esc(me.username)}</span><button class="acc-fbtn" id="accUserEdit" ${isPlatformOwner()?'style="display:none"':''}>Edit</button></div>
+              <div class="acc-flabel"><i class="fa-solid fa-tag"></i> USERNAME</div>
+              <div class="acc-frow"><span class="acc-fval">@${esc(me.username)}</span><button class="acc-btn-dark acc-fbtn" id="accUserEdit" ${isPlatformOwner()?'style="display:none"':''}>Edit</button></div>
             </div>
             <div class="acc-field">
               <div class="acc-flabel"><i class="fa-solid fa-envelope"></i> EMAIL</div>
-              <div class="acc-frow"><span class="acc-fval" id="accEmailV">…</span><button class="acc-fbtn" id="accEmailBtn">Reveal</button></div>
+              <div class="acc-frow"><span class="acc-fval" id="accEmailV">…</span><button class="acc-btn-dark acc-fbtn" id="accEmailBtn">Reveal</button></div>
+            </div>
+            <div class="acc-field">
+              <div class="acc-flabel"><i class="fa-solid fa-language"></i> LANGUAGE</div>
+              <select class="acc-sel acc-lang" id="accLangSel">
+                ${['English','Español','Français','Deutsch','Português','中文','日本語','한국어','Русский','العربية','हिन्दी'].map(l=>`<option value="${l}"${((me.language||'English')===l)?' selected':''}>${l}</option>`).join('')}
+              </select>
             </div>
           </div>
           <div class="acc-stats">
             <div class="acc-stat"><i class="fa-regular fa-calendar"></i><div><div class="acc-stat-n" id="accStatSince">—</div><div class="acc-stat-l">Member since</div></div></div>
-            <div class="acc-stat"><i class="fa-solid fa-award"></i><div><div class="acc-stat-n" id="accStatBadges">…</div><div class="acc-stat-l">Badges</div></div></div>
-            <div class="acc-stat"><i class="fa-solid fa-server"></i><div><div class="acc-stat-n" id="accStatServers">…</div><div class="acc-stat-l">Servers</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-bug"></i><div><div class="acc-stat-n" id="accStatBugs">…</div><div class="acc-stat-l">Bug Reports</div></div></div>
+            <div class="acc-stat"><i class="fa-solid fa-server"></i><div><div class="acc-stat-n" id="accStatServers">…</div><div class="acc-stat-l">Servers</div></div></div>
+            <div class="acc-stat"><i class="fa-solid fa-award"></i><div><div class="acc-stat-n" id="accStatBadges">…</div><div class="acc-stat-l">Badges</div></div></div>
+            <div class="acc-stat"><i class="fa-solid fa-cake-candles"></i><div><div class="acc-stat-n" id="accStatBday">Not yet</div><div class="acc-stat-l">Birthday</div></div></div>
           </div>
           <div class="acc-standing"><i class="fa-solid fa-circle-check"></i> You're in good standing</div>
           <div class="acc-sec">
             <div class="acc-sec-hd">
-              <span class="acc-sec-ic"><i class="fa-solid fa-shield-halved"></i></span>
+              <span class="acc-sec-ic acc-tile-peach"><i class="fa-solid fa-cake-candles"></i></span>
+              <div><div class="acc-sec-t">Basics</div><div class="acc-sec-sub">Birthday and the little things.</div></div>
+            </div>
+            <div class="acc-flabel">BIRTHDAY</div>
+            <div class="acc-pwrow" style="margin-top:6px">
+              <select class="acc-sel" id="accBdayM" style="flex:1;min-width:130px">
+                ${['January','February','March','April','May','June','July','August','September','October','November','December'].map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}
+              </select>
+              <select class="acc-sel" id="accBdayD" style="flex:none;min-width:74px">
+                ${Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}
+              </select>
+              <button class="btn-sub acc-pink" id="accBdaySave" style="padding:9px 18px">Save</button>
+              <button class="acc-btn-text" id="accBdayRemove">Remove</button>
+            </div>
+            <p class="acc-note">Only the month and day are shown — never your age.</p>
+          </div>
+          <div class="acc-sec">
+            <div class="acc-sec-hd">
+              <span class="acc-sec-ic acc-tile-teal"><i class="fa-solid fa-shield-halved"></i></span>
               <div><div class="acc-sec-t">Sign-in &amp; Security</div><div class="acc-sec-sub">How you log in, and keeping your account safe.</div></div>
             </div>
-            <div class="acc-flabel">CHANGE PASSWORD</div>
+            <div class="acc-flabel">TWO-FACTOR LOGIN</div>
+            <div class="acc-2fa-row">
+              <div class="acc-2fa-txt"><div class="acc-off" id="acc2faState">Off</div>Ask for a code from an authenticator app (like Google Authenticator, Authy or 1Password) when you log in, so a stolen password isn't enough.</div>
+              <button class="btn-sub acc-pink" id="acc2faBtn" style="padding:9px 18px">Turn On</button>
+            </div>
+            <div class="acc-flabel" style="margin-top:18px">PASSKEYS</div>
+            <div class="acc-2fa-row">
+              <div class="acc-2fa-txt">Log in with your fingerprint, face or phone instead of a password. Passkeys can't be guessed or phished.</div>
+              <button class="btn-sub acc-pink" id="accPasskeyBtn" style="padding:9px 18px">Add a Passkey</button>
+            </div>
+            <div class="acc-flabel" style="margin-top:18px">CHANGE PASSWORD</div>
             <div class="acc-pwrow" style="margin-top:6px">
               <input class="modal-inp" id="accNP" type="password" placeholder="New password"/>
               <input class="modal-inp" id="accCP" type="password" placeholder="Confirm new password"/>
-              <button class="btn-sub" id="accPwSave">Update</button>
+              <button class="btn-sub acc-pink" id="accPwSave" style="padding:9px 18px">Update</button>
             </div>
             <p class="acc-note">Minimum 6 characters. Applied immediately — no need to use the footer Save button.</p>
             <div class="acc-flabel" style="margin-top:16px">DANGER ZONE</div>
@@ -11979,12 +12015,14 @@ function doSettings(){
     }
   })();
   document.getElementById('deleteAccBtn')?.addEventListener('click',confirmDeleteAcc);
-  /* ── My Account page wiring: hero, info grid, stats, password ── */
+  /* ── My Account page wiring: hero, info grid, stats, birthday, language, password ── */
   (function(){
     const $id=id=>document.getElementById(id);
     const okImg=u=>/^(https?:\/\/|data:image\/|blob:)/i.test(String(u||''));
+    const ah=(h,a)=>h+Math.round(a*255).toString(16).padStart(2,'0');
     const gotoProfile=()=>{const b=document.querySelector('.stabs .stab[data-stab="s-profile"]');if(b)b.click();};
     ['accEditProfile','accDnEdit','accUserEdit'].forEach(id=>{const b=$id(id);if(b)b.onclick=gotoProfile;});
+    const accent=/^#[0-9a-f]{6}$/i.test(me.profileAccent||'')?me.profileAccent:hue(me.username);
     const bn=$id('accHeroBn');
     if(bn){
       const img=(window.qcMedia&&window.qcMedia.banner&&okImg(window.qcMedia.banner))?window.qcMedia.banner:'';
@@ -11996,15 +12034,48 @@ function doSettings(){
       av.innerHTML=(okImg(me.avatarUrl)?'<img src="'+esc(me.avatarUrl)+'"/>':'<div style="background:'+hue(me.username)+'">'+esc(inits(me.displayName||me.username))+'</div>')
         +'<span class="acc-dot" style="background:'+stColor(me.status||'online')+'" title="'+stLabel(me.status||'online')+'"></span>';
     }
+    const nv=$id('accNameV');
+    if(nv){nv.style.color=accent;nv.style.textShadow='0 0 12px '+ah(accent,.35);}
     const sub=$id('accSubV');
-    if(sub)sub.innerHTML='@'+esc(me.username)+(me.pronouns?' · '+esc(me.pronouns):'')+' · <span style="color:'+stColor(me.status||'online')+'"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:'+stColor(me.status||'online')+';margin-right:4px"></span>'+stLabel(me.status||'online')+'</span>';
+    if(sub)sub.textContent='@'+me.username+(me.pronouns?' · '+me.pronouns:'');
     const em=$id('accEmailV'),rb=$id('accEmailBtn');
     if(em){
       const full=me.email||'Not set';
-      const mask=s=>{if(!s||s==='Not set')return s;const i=s.indexOf('@');return i<1?s:s.slice(0,1)+'•••@'+s.slice(i+1);};
+      const mask=s=>{if(!s||s==='Not set')return s;const i=s.indexOf('@');return i<1?s:'••••••••••@'+s.slice(i+1);};
       let shown=false;em.textContent=mask(full);
       if(rb)rb.onclick=()=>{shown=!shown;em.textContent=shown?full:mask(full);rb.textContent=shown?'Hide':'Reveal';};
     }
+    /* language preference */
+    const ls=$id('accLangSel');
+    if(ls)ls.onchange=async()=>{
+      try{await db.ref('users/'+me.username+'/language').set(ls.value);me.language=ls.value;toast('Language preference saved','success');}
+      catch(e){toast(e.message||'Save failed','error');}
+    };
+    /* birthday (Basics card) */
+    const DIM=[31,29,31,30,31,30,31,31,30,31,30,31];
+    const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const bm=$id('accBdayM'),bdy=$id('accBdayD'),bs=$id('accBdaySave'),br=$id('accBdayRemove');
+    const paintBday=b=>{const st=$id('accStatBday');if(st)st.textContent=b?MN[b.m-1].slice(0,3)+' '+b.d:'Not yet';};
+    if(bm&&bdy){
+      db.ref('users/'+me.username+'/birthday').once('value').then(s=>{
+        const b=s.val();
+        if(b&&b.m>=1&&b.m<=12&&b.d>=1&&b.d<=31){bm.value=String(b.m);bdy.value=String(b.d);paintBday(b);}
+        else paintBday(null);
+      }).catch(()=>{});
+    }
+    if(bs)bs.onclick=async()=>{
+      const m=parseInt(bm.value,10),d=parseInt(bdy.value,10);
+      if(!(m>=1&&m<=12)||!(d>=1&&d<=31)){toast('Pick a valid date','error');return;}
+      if(d>DIM[m-1]){toast('Invalid day for that month','error');return;}
+      try{await db.ref('users/'+me.username+'/birthday').set({m,d});me.birthday={m,d};paintBday({m,d});toast('Birthday saved','success');}
+      catch(e){toast(e.message||'Save failed','error');}
+    };
+    if(br)br.onclick=async()=>{
+      try{await db.ref('users/'+me.username+'/birthday').remove();me.birthday=null;bm.value='1';bdy.value='1';paintBday(null);toast('Birthday removed','success');}
+      catch(e){toast(e.message||'Remove failed','error');}
+    };
+    const t2=$id('acc2faBtn');if(t2)t2.onclick=()=>toast("Two-factor login isn't available yet");
+    const pk=$id('accPasskeyBtn');if(pk)pk.onclick=()=>toast("Passkeys aren't available yet");
     const ms=$id('accStatSince');
     if(ms)ms.textContent=me.createdAt?new Date(me.createdAt).toLocaleDateString([],{month:'short',year:'numeric'}):'—';
     const hb=$id('accHeroBadges'),bc=$id('accStatBadges');
@@ -12012,7 +12083,12 @@ function doSettings(){
       db.ref('userBadges/'+me.username).once('value').then(s=>{
         const bd=s.val()||{},ids=Object.keys(bd);
         if(bc)bc.textContent=ids.length;
-        if(hb)hb.innerHTML=ids.length?ids.map(id=>window.qcBadgePill(id,bd[id]||{})).join(''):'<span style="font-size:10px;color:#7ca88b">No badges yet</span>';
+        if(hb)hb.innerHTML=ids.length?ids.map(id=>{
+          const b=(window.QC_BADGES||{})[id];if(!b)return '';
+          const note=bd[id]&&bd[id].note?' — '+esc(bd[id].note):'';
+          const art=b.icon?'<img src="'+b.icon+'" alt=""/>':'<span>'+b.emoji+'</span>';
+          return '<span class="acc-badge-ic" title="'+esc(b.name)+note+'" style="background:'+ah(b.color,.16)+';border:1px solid '+ah(b.color,.45)+'">'+art+'</span>';
+        }).join(''):'<span style="font-size:10px;color:#7ca88b">No badges yet</span>';
       }).catch(()=>{if(bc)bc.textContent='—';});
     }
     const sc=$id('accStatServers');
@@ -19308,7 +19384,7 @@ auth.onAuthStateChanged(async user=>{
   .acc-fval{font-size:13.5px;font-weight:700;color:#e6f2e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .acc-fbtn{padding:3px 10px;font-size:10.5px;border-radius:7px;border:1px solid rgba(34,197,94,.3);background:rgba(34,197,94,.08);color:#4ade80;cursor:pointer;font-family:var(--mono);flex:none}
   .acc-fbtn:hover{background:rgba(34,197,94,.16)}
-  .acc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:10px}
+  .acc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-top:10px}
   .acc-stat{border:1px solid rgba(34,197,94,.14);background:rgba(6,16,9,.6);border-radius:10px;padding:10px;display:flex;align-items:center;gap:9px}
   .acc-stat i{width:30px;height:30px;border-radius:9px;background:rgba(34,197,94,.1);color:#4ade80;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;box-shadow:inset 0 0 0 1px rgba(34,197,94,.22)}
   .acc-stat-n{font-size:15px;font-weight:800;color:#fff;line-height:1.05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -19324,6 +19400,30 @@ auth.onAuthStateChanged(async user=>{
   .acc-note{font-size:10.5px;color:#7ca88b;margin-top:7px;line-height:1.5}
   .acc-danger{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,68,102,.25);background:rgba(255,68,102,.05);border-radius:10px;padding:11px 12px;flex-wrap:wrap}
   .acc-danger b{color:#ff8a8a;font-size:12.5px}
+  /* ── My Account v2 — exact mockup match ── */
+  .acc-title{font-family:var(--grotesk);font-size:24px;font-weight:800;color:#fff;margin:0 0 14px;letter-spacing:.2px}
+  .acc-pink{background:#ee8ab8!important;color:#fff!important;border:none!important;border-radius:9px!important;font-weight:700;box-shadow:0 4px 14px rgba(238,138,184,.28)!important}
+  .acc-pink:hover{background:#f29bc3!important}
+  .acc-btn-dark{background:#38333a!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:8px!important;font-weight:600;cursor:pointer;flex:none}
+  .acc-btn-dark:hover{background:#454049!important}
+  .acc-field{background:#1a241c!important}
+  .acc-stat{background:#212b22!important}
+  .acc-fval{color:#fff}
+  .acc-badge-ic{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;overflow:hidden}
+  .acc-badge-ic img{width:17px;height:17px;object-fit:contain}
+  .acc-badge-ic span{font-size:13px;line-height:1}
+  .acc-tile-peach{background:#d08b7e!important;color:#3d1508!important;box-shadow:0 4px 12px rgba(208,139,126,.28)!important}
+  .acc-tile-teal{background:#429bb3!important;color:#04222e!important;box-shadow:0 4px 12px rgba(66,155,179,.28)!important}
+  .acc-sel{background:#0b140d!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;border-radius:9px!important;padding:9px 12px!important;font-size:13px!important;font-family:var(--grotesk)!important;cursor:pointer}
+  .acc-lang{width:100%;margin-top:7px}
+  .acc-btn-text{background:none;border:none;color:#fff;font-weight:600;font-size:12.5px;cursor:pointer;padding:9px 10px;font-family:var(--grotesk)}
+  .acc-btn-text:hover{color:#f29bc3}
+  .acc-off{font-size:16px;font-weight:800;color:#fff;margin-top:7px}
+  .acc-2fa-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px}
+  .acc-2fa-txt{flex:1;min-width:220px;font-size:11.5px;color:#8bb894;line-height:1.55}
+  .acc-grid2{grid-template-columns:1fr 1fr}
+  @media (max-width:640px){.acc-grid2{grid-template-columns:1fr}}
+  body.cl-dc .stabs .stab.on{background:#3b3833!important;color:#fff!important;box-shadow:none!important}
   `;
   const st = document.createElement('style');
   st.id = 'qcV4Settings';
@@ -19370,8 +19470,7 @@ auth.onAuthStateChanged(async user=>{
     grp('User Settings');
     rename(N['s-account'], 'My Account'); put(N['s-account']);
     rename(N['s-overview'], 'Summary'); put(N['s-overview']);
-    grp('My Profile', true);
-    rename(N['s-profile'], 'Identity'); put(N['s-profile']);
+    rename(N['s-profile'], 'My Profile'); put(N['s-profile']);
     rename(N['s-style'], 'Looks'); put(N['s-style']);
     rename(N['s-security'], 'Privacy'); put(N['s-security']);
     rename(N['s-applications'], 'Authorized Apps'); put(N['s-applications']);
