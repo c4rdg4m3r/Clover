@@ -11964,7 +11964,7 @@ function doSettings(){
       </div>
 
     </div>`,
-    footer:[{label:'Save',cls:'btn-sub',fn:saveSettings},{label:'Close',cls:'btn-ghost',fn:closeModal}]
+    footer:[{label:'Save',cls:'btn-sub',fn:saveSettings}]
   });
   // Bind settings events
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
@@ -13047,7 +13047,7 @@ function showServerSettings(){
         </div>
       </div>
     </div>`,
-    footer:[{label:'Save Changes',cls:'btn-sub',fn:saveSrvSettings},{label:'Close',cls:'btn-ghost',fn:closeModal}]
+    footer:[{label:'Save Changes',cls:'btn-sub',fn:saveSrvSettings}]
   });
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
