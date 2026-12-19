@@ -5995,6 +5995,7 @@ async function doGoogleAuth(){
 
 async function doLogout(){
   try{
+    window._closeGuard=null; // logout must never be blocked by unsaved-changes
     // Explicit logout must win over automatic sign-in: forget the saved
     // credentials so the next launch lands on the login screen.
     try{localStorage.removeItem('qc_autologin');}catch(e){}
@@ -11681,6 +11682,14 @@ async function loadMyBugStats(){
 function doSettings(){
   const col=hue(me.username);
   const swatches=['#22c55e','#4ade80','#16a34a','#10b981','#4ade80','#fbbf24','#34d399','#f97316','#a7f3d0','#22c55e','#ef4444','#ffffff'];
+  // Unsaved-changes tracking: snapshot of every editable field the footer
+  // Save persists. Instant-apply controls (theme, language, name style,
+  // avatar uploads, birthday) save on their own and are excluded.
+  const DIRTY_IDS=['setDN','setCustomStatus','setAbout','setPronouns','setTags','setAccentCol','setAccentColText','setBannerCol','setBannerColText','setCardBg','setCardBgText','setCardText','setCardTextText','setTagCol','setTagColText','setRingCol','setRingColText','setNameGradFrom','setNameGradTo','setNP','setCP','accNP','accCP'];
+  const snap=()=>DIRTY_IDS.map(id=>{const el=document.getElementById(id);if(!el)return '';return el.type==='checkbox'?String(el.checked):(el.value||'');}).join('\u0001');
+  let clean='';
+  const forceClose=()=>{window._closeGuard=null;closeModal();};
+  const onSetSave=async()=>{const ok=await saveSettings();if(ok!==false)clean=snap();};
   openModal({fullscreen:true,html:`
     <div class="settings-body">
       <div class="stabs">
@@ -11964,8 +11973,20 @@ function doSettings(){
       </div>
 
     </div>`,
-    footer:[{label:'Save',cls:'btn-sub',fn:saveSettings}]
+    footer:[{label:'Close',cls:'btn-ghost',fn:closeModal},{label:'Save',cls:'btn-accent-solid',fn:onSetSave}]
   });
+  // Settings DOM is live — snapshot the clean state and install the
+  // unsaved-changes guard (Close button, ESC key and backdrop click all
+  // route through closeModal, which consults the guard).
+  clean=snap();
+  window._closeGuard=()=>{
+    if(snap()===clean)return 'ok';
+    unsavedPrompt({
+      save:async()=>{const ok=await saveSettings();if(ok!==false){clean=snap();forceClose();}},
+      discard:()=>{clean=snap();forceClose();}
+    });
+    return 'blocked';
+  };
   // Bind settings events
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
@@ -12678,9 +12699,9 @@ async function saveSettings(){
   const ac=document.getElementById('setAccentColText')?.value.trim();
   const bc=document.getElementById('setBannerColText')?.value.trim();
   const upd={};
-  if(dn&&_isBadName(dn)){toast('Display name not allowed','error');return;}
-  if(cs&&_isBadName(cs)){toast('Status not allowed','error');return;}
-  if(ab&&_isBadName(ab)){toast('About-me not allowed','error');return;}
+  if(dn&&_isBadName(dn)){toast('Display name not allowed','error');return false;}
+  if(cs&&_isBadName(cs)){toast('Status not allowed','error');return false;}
+  if(ab&&_isBadName(ab)){toast('About-me not allowed','error');return false;}
   if(dn){upd.displayName=dn;me.displayName=dn;}
   if(ab!==undefined){upd.aboutMe=ab;me.aboutMe=ab;}
   if(cs!==undefined){upd.customStatus=cs;me.customStatus=cs;}
@@ -12719,17 +12740,18 @@ async function saveSettings(){
     let _psaved=false,_usaved=false;
     try{await db.ref('publicProfiles/'+me.username).update(pubUpd);_psaved=true;}catch(e){console.warn('[settings] public profile save skipped',e.code||e.message);}
     try{await db.ref('users/'+me.username).update(privUpd);_usaved=true;}catch(e){console.warn('[settings] private profile save skipped',e.code||e.message);}
-    if(!_psaved&&!_usaved){toast('Profile save failed: '+'permission denied','error');return;}
+    if(!_psaved&&!_usaved){toast('Profile save failed: '+'permission denied','error');return false;}
   }
   if(np){
-    if(np!==cp){toast('Passwords do not match','error');return;}
-    if(np.length<6){toast('Password must be 6+ chars','error');return;}
+    if(np!==cp){toast('Passwords do not match','error');return false;}
+    if(np.length<6){toast('Password must be 6+ chars','error');return false;}
     try{await auth.currentUser.updatePassword(np);toast('Password updated!','success');}
-    catch(e){toast(e.code==='auth/requires-recent-login'?'Log out & back in to change password':e.message,'error');return;}
+    catch(e){toast(e.code==='auth/requires-recent-login'?'Log out & back in to change password':e.message,'error');return false;}
   }
   // Nothing changed → close silently. No "Saved!" toast and definitely no
   // error in the corner when the save is a no-op.
   if(Object.keys(upd).length){refreshMe();toast('Saved!','success');}
+  return true;
 }
 
 // ─── INVITE CODES (owner-only) ─────────────────────────────────────────
@@ -13047,7 +13069,7 @@ function showServerSettings(){
         </div>
       </div>
     </div>`,
-    footer:[{label:'Save Changes',cls:'btn-sub',fn:saveSrvSettings}]
+    footer:[{label:'Close',cls:'btn-ghost',fn:closeModal},{label:'Save Changes',cls:'btn-accent-solid',fn:saveSrvSettings}]
   });
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
@@ -16188,6 +16210,8 @@ function pickEmoji(){
 function openModal(opts){
   const box=document.getElementById('modalBox');
   const bg=document.getElementById('modalBg');
+  // Any new modal cancels a stale unsaved-changes guard from a previous one
+  window._closeGuard=null;
   box.className='modal-box'+(opts.wide?' wide':'')+(opts.profile?' profile':'')+(opts.fullscreen?' fullscreen':'');
   bg.classList.toggle('fullscreen-modal',!!opts.fullscreen);
   // Reset any inline style first so previous-modal's CSS vars don't leak in
@@ -16209,25 +16233,37 @@ function openModal(opts){
     });
     box.appendChild(f);
   }
-  // Mount the ESC pill INSIDE the rounded settings modal (not on the body
-  // which used to make it float on the viewport). Pinned via absolute pos
-  // top-right of the modal box.
-  document.getElementById('fsEscPill')?.remove();
-  if(opts.fullscreen){
-    const esc=document.createElement('div');
-    esc.id='fsEscPill';
-    esc.className='fs-esc';
-    esc.innerHTML='<div class="fs-esc-btn"><i class="fa-solid fa-xmark"></i></div><div class="fs-esc-label">ESC</div>';
-    esc.onclick=closeModal;
-    box.appendChild(esc);
-  }
   bg.classList.add('on');
 }
 function closeModal(){
+  // Unsaved-changes guard: settings screens install window._closeGuard.
+  // If it returns 'blocked' a confirm dialog is up — keep the modal open.
+  if(window._closeGuard){let g='ok';try{g=window._closeGuard();}catch(e){g='ok';}if(g==='blocked')return;}
+  window._closeGuard=null;
   document.getElementById('modalBg').classList.remove('on');
-  document.getElementById('fsEscPill')?.remove();
   if(typeof window._chbChatTeardown==='function'){try{window._chbChatTeardown();}catch(e){}window._chbChatTeardown=null;}
   if(typeof window._threadTeardown==='function'){try{window._threadTeardown();}catch(e){}window._threadTeardown=null;}
+}
+
+/* Unsaved-changes confirm — standalone overlay so it stacks on top of the
+   settings modal instead of replacing it (openModal would wipe the modal). */
+function unsavedPrompt(handlers){
+  document.getElementById('unsavedOv')?.remove();
+  const ov=document.createElement('div');
+  ov.id='unsavedOv';
+  ov.style.cssText='position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML='<div style="background:#10190f;border:1px solid rgba(34,197,94,.25);border-radius:12px;padding:20px 22px;max-width:430px;width:100%;box-shadow:0 24px 72px rgba(0,0,0,.8)">'
+    +'<div style="font-family:var(--grotesk);font-size:16px;font-weight:800;color:#fff;margin-bottom:6px">You have unsaved changes!</div>'
+    +'<div style="font-size:12.5px;color:#9fb8a5;line-height:1.5;margin-bottom:16px">Are you sure you want to cancel?</div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'
+    +'<button class="btn-danger" id="unsvDiscard">Discard Changes</button>'
+    +'<button class="btn-ghost" id="unsvCancel">Cancel</button>'
+    +'<button class="btn-accent-solid" id="unsvSave">Save</button></div></div>';
+  const done=()=>ov.remove();
+  ov.querySelector('#unsvDiscard').onclick=()=>{done();if(handlers.discard)handlers.discard();};
+  ov.querySelector('#unsvCancel').onclick=done;
+  ov.querySelector('#unsvSave').onclick=async()=>{done();await handlers.save();};
+  document.body.appendChild(ov);
 }
 
 // ─── TOAST ───
