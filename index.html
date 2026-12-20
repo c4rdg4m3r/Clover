@@ -12118,8 +12118,8 @@ function refreshMe(){
   slots.forEach(s=>{
     const av=document.getElementById(s.av);
     if(av){
-      av.innerHTML=avHtml(me.username,me.avatarUrl,32);
-      if(!me.avatarUrl)av.style.background='transparent';
+      av.innerHTML=(me.avatarUrl&&String(me.avatarUrl).trim())?avHtml(me.username,me.avatarUrl,32):`<div class="cl-user-default-avatar">${esc(inits(me.displayName||me.username))}</div>`;
+      av.style.background='transparent';
     }
     const dot=document.getElementById(s.dot);
     if(dot){const st=me.status||'online';dot.dataset.status=st;dot.style.background='';}
@@ -23834,6 +23834,26 @@ select.qc6-in{cursor:pointer}
   outline:0!important;
   box-shadow:none!important;
 }
+</style>
+
+
+<style id="clover-bottom-user-default-avatar">
+/* Ensure the bottom-left account bar always renders a visible initials avatar
+   when the user has not uploaded a profile picture. */
+#meAv,#dmMeAv{
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  aspect-ratio:1/1!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  overflow:hidden!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;
+}
+#meAv .cl-user-default-avatar,#dmMeAv .cl-user-default-avatar{
+  width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+  aspect-ratio:1/1!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;border:0!important;outline:0!important;box-shadow:none!important;
+  border-radius:50%!important;overflow:hidden!important;
+  background:var(--cl-user-avatar-color,#5865f2)!important;color:#fff!important;
+  font-size:11px!important;font-weight:800!important;line-height:1!important;letter-spacing:.2px!important;
+}
+#meAv img,#dmMeAv img{width:100%!important;height:100%!important;display:block!important;object-fit:cover!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important}
 </style>
 
 </body>
