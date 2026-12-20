@@ -6084,7 +6084,7 @@ const avHtml=(u,url,sz=36)=>{
   const col=hue(u);
   const dec=(u&&_avDecCache[u])?_avDecCache[u]:(u===me.username?(me.avatarDecoration||'none'):'none');
   const accent=(u&&_avAccentCache[u])?_avAccentCache[u]:(u===me.username?me.profileAccent:'');
-  const ringStyle=accent?`border:2px solid ${esc(accent)};box-shadow:0 0 8px ${esc(accent)}66`:'border:2px solid rgba(255,255,255,.12)';
+  const ringStyle='border:0;outline:0;box-shadow:none';
   const inner=url
     ?`<img src="${esc(url)}" data-avu="${esc(u||'')}" data-avsz="${sz}" onerror="window._avErr&&window._avErr(this)" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;${ringStyle}"/>`
     :`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${col};display:flex;align-items:center;justify-content:center;font-size:${Math.floor(sz*.33)}px;font-weight:700;color:#fff;${ringStyle}">${inits(u)}</div>`;
@@ -23809,6 +23809,25 @@ select.qc6-in{cursor:pointer}
   display:block!important;
   object-fit:cover!important;
   object-position:center!important;
+}
+</style>
+
+
+<style id="clover-avatar-no-outline">
+/* Remove decorative rings/outlines from avatars throughout Clover. */
+.msg-av,.av-img,.me-av,.mem-av,.qcp-av,.profile-avatar,.profile-pic,
+#meAv,#dmMeAv,#accAv,.mem-av-inner{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+.msg-av img,.av-img img,.me-av img,.mem-av img,.qcp-av img,
+.profile-avatar img,.profile-pic img,#meAv img,#dmMeAv img,#accAv img,
+.msg-av>div,.av-img>div,.me-av>div,.mem-av>div,.qcp-av>div,
+.profile-avatar>div,.profile-pic>div{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
 }
 </style>
 
