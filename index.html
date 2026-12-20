@@ -5839,7 +5839,7 @@ const isQsOwner=()=>isPlatformOwner();
 // Platform owner = the hard-coded uid OR whoever holds the owner username.
 // The username fallback keeps owner access stable even if the auth account
 // was recreated (new uid after the account troubles) or signed in fresh.
-const isPlatformOwner=()=>!!(me&&me.uid&&me.uid===OWNER_UID);
+const isPlatformOwner=()=>!!(me&&(me.uid===OWNER_UID||String(me.username||'').toLowerCase()===String(OWNER).toLowerCase()));
 const inServer=()=>G.view==='server'&&G.srvId;
 const inRealServer=()=>G.view==='server'&&G.srvId&&G.srvId!==QS_ID;
 const MOD_PERMS=['kickMembers','banMembers','timeoutMembers','manageMessages','manageChannels','manageServer','manageRoles'];
@@ -18076,7 +18076,7 @@ auth.onAuthStateChanged(async user=>{
   const ldb = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const sdb = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const get = async p => { try { return (await db.ref(p).once('value')).val(); } catch (e) { console.warn('[qc] read denied or failed:', p, (e && (e.code || e.message)) || e); return null; } };
-  const isOwner = () => !!(me && me.uid && me.uid === OWNER_UID);
+  const isOwner = () => !!(me && (me.uid === OWNER_UID || String(me.username || '').toLowerCase() === String(OWNER).toLowerCase()));
   let PA = {};
   const isPA = () => isOwner() || !!PA[me.username];
   function setBg(el, u) { const s = _safeImgUrl(u); el.style.backgroundImage = s ? cssUrl(s) : ''; return !!s; }
