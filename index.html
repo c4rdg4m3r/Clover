@@ -9711,7 +9711,40 @@ function updateSlowBar(){
 }
 
 // ─── MESSAGES ───
+// Keep already-sent chat messages in sync with live profile edits.
+window._qcMsgProfileWatchers=window._qcMsgProfileWatchers||{};
+function _watchMessageAuthorProfile(u){
+  if(!u||window._qcMsgProfileWatchers[u])return;
+  const ref=db.ref('publicProfiles/'+u);
+  const cb=ref.on('value',snap=>{
+    const v=snap.val()||{};
+    const old=(window._userProfiles&&window._userProfiles[u])||{};
+    _cacheProfile(u,{
+      displayName:v.displayName||u,
+      avatarUrl:v.avatarUrl!==undefined?v.avatarUrl:old.avatarUrl||'',
+      customStatus:v.customStatus||'',
+      nameStyle:v.nameStyle||'solid',
+      nameGradientFrom:v.nameGradientFrom||'',
+      nameGradientTo:v.nameGradientTo||'',
+      profileAccent:v.profileAccent||''
+    });
+    const prof=window._userProfiles[u]||{};
+    document.querySelectorAll('[data-profile]').forEach(el=>{
+      if(el.dataset.profile!==u)return;
+      if(el.classList.contains('msg-author')){
+        const col=roleColorFor(u);
+        el.innerHTML=styledName(u,prof.displayName||u,col);
+      }
+      if(el.classList.contains('msg-av')){
+        el.innerHTML=avHtml(u,prof.avatarUrl||'',36);
+      }
+    });
+  },err=>console.warn('[profile] message author live sync failed',u,err&&err.code||err));
+  window._qcMsgProfileWatchers[u]={ref,cb};
+}
+
 function pushMsg(m,animate){
+  _watchMessageAuthorProfile(m.username||m.uid);
   const feed=document.getElementById('msgs');if(!feed||m.banned)return;
   if((me.blocked||[]).includes(m.username))return;
   // Skip if already rendered (prevents duplicates from listener overlap)
