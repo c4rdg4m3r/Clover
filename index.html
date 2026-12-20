@@ -7881,6 +7881,10 @@ function showDMScreen(){
   if(_dmDot){_dmDot.dataset.status=me.status||'online';_dmDot.style.background='';}
   const _dmNm=document.getElementById('dmMeName');if(_dmNm)_dmNm.textContent=me.displayName||me.username;
   const _dmTg=document.getElementById('dmMeTag');if(_dmTg)_dmTg.textContent='@'+me.username;
+  // Run the shared account-bar renderer after the DM/home user-zone exists.
+  // This ensures it receives the same uploaded avatar (or colored initials
+  // fallback) as the main server sidebar, even if profile data hydrated later.
+  try{refreshMe();}catch(e){console.warn('[profile] could not refresh DM account avatar',e);}
   // (dmSettingsBtn handler moved further down — single source of truth)
   document.getElementById('dmMeAvWrap')?.addEventListener('click',()=>{
     document.getElementById('statusPopup')?.classList.toggle('on');
