@@ -17366,9 +17366,18 @@ auth.onAuthStateChanged(async user=>{
     if (!file || !file.type || !file.type.startsWith('image/')) throw new Error('Pick an image or GIF');
     if (file.size > 12 * 1024 * 1024) throw new Error('File is over 12MB');
     if (isGif(file)) {
-      const cap = o.gifInline || 250 * 1024;
+      const cap = o.gifInline || 1500 * 1024;
+      // Keep small GIFs inline for compatibility; use Firebase Storage for
+      // larger animations so profile pictures and banners retain every frame.
       if (file.size <= cap) return await readDataUrl(file);
-      throw new Error('GIF is too large. Choose a smaller GIF (max ~' + Math.round(cap / 1024) + 'KB). Storage is not enabled.');
+      if (typeof storage !== 'undefined' && storage && typeof storage.ref === 'function') {
+        const folder = String(o.folder || 'media').replace(/[^a-z0-9_-]/gi, '_');
+        const safeName = String(file.name || 'animation.gif').replace(/[^a-z0-9._-]/gi, '_');
+        const ref = storage.ref('user-media-gifs/' + me.username + '/' + folder + '/' + Date.now() + '_' + safeName);
+        await ref.put(file, { contentType: 'image/gif' });
+        return await ref.getDownloadURL();
+      }
+      throw new Error('GIF is too large for inline upload. Choose a GIF under ' + Math.round(cap / 1024) + 'KB or enable Firebase Storage.');
     }
     const type = o.keepAlpha ? 'image/png' : 'image/jpeg';
     let dim = o.maxDim || 480;
@@ -17954,7 +17963,7 @@ auth.onAuthStateChanged(async user=>{
     if (f && isGif(f)) {
       try {
         toast('Uploading animated avatar…', 'info');
-        const url = await (window.qcMediaToUrl||mediaToUrl)(f, { folder: 'avatars', gifInline: 150 * 1024 });
+        const url = await (window.qcMediaToUrl||mediaToUrl)(f, { folder: 'avatars', gifInline: 1500 * 1024 });
         // Separate writes — a multi-path update is all-or-nothing under strict rules
         let gsaved=false;
         try{await db.ref('publicProfiles/'+me.username+'/avatarUrl').set(url);gsaved=true;}catch(e){}
@@ -18362,7 +18371,7 @@ auth.onAuthStateChanged(async user=>{
         e.target.value = '';
       };
     };
-    up('qcGBnPick', 'qcGBnFile', 'banner', { folder: 'banners', maxDim: 720, maxBytes: 600000, gifInline: 500 * 1024, crop: { aspect: 3, outW: 600, outH: 200, title: 'Profile Banner' } }, paintBn);
+    up('qcGBnPick', 'qcGBnFile', 'banner', { folder: 'banners', maxDim: 720, maxBytes: 600000, gifInline: 1500 * 1024, crop: { aspect: 3, outW: 600, outH: 200, title: 'Profile Banner' } }, paintBn);
     up('qcPbPick', 'qcPbFile', 'profileBg', { folder: 'profilebg', maxDim: 900, maxBytes: 700000, gifInline: 600 * 1024, crop: { aspect: 0.8, outW: 640, outH: 800, title: 'Profile Background' } }, paintPb);
     if ($('qcGBnClear')) $('qcGBnClear').onclick = async () => { await db.ref('userMedia/' + me.username + '/banner').remove(); ME_MEDIA.banner = ''; paintBn(); renderPreview($('qcPv')); };
     if ($('qcPbClear')) $('qcPbClear').onclick = async () => { await db.ref('userMedia/' + me.username + '/profileBg').remove(); ME_MEDIA.profileBg = ''; paintPb(); renderPreview($('qcPv')); };
