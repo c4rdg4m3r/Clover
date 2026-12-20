@@ -23767,6 +23767,51 @@ select.qc6-in{cursor:pointer}
 #members .mem-av>.mem-dot[data-status="invisible"]{background:#53665a!important}
 </style>
 
+
+<style id="clover-chat-avatar-circle-fix">
+/* Chat message avatars and the composer/current-user avatar stay truly circular,
+   including the generated initials fallback when no image is set. */
+#msgs .msg-av,
+#msgs .msg-av-col .msg-av,
+#meAv,#dmMeAv,
+.me-av{
+  box-sizing:border-box!important;
+  width:36px!important;
+  height:36px!important;
+  min-width:36px!important;
+  min-height:36px!important;
+  aspect-ratio:1 / 1!important;
+  flex:0 0 36px!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#msgs .msg-av>*,
+#meAv>*,
+#dmMeAv>*,
+.me-av>*{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  aspect-ratio:1 / 1!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+}
+#msgs .msg-av img,
+#meAv img,#dmMeAv img,
+.me-av img{
+  display:block!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+</style>
+
 </body>
 
 </html>
