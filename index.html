@@ -12144,9 +12144,27 @@ function doSettings(){
   document.querySelector('.settings-body')?.addEventListener('change',unsSync);
   document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
   document.getElementById('unsBanDiscard')?.addEventListener('click',()=>{forceClose();doSettings();});
-  // Bind the visible close pill through a document-level capture handler.
-  // This remains reliable even if settings content is re-rendered or another
-  // child handler stops the normal click event.
+  // Bind the actual settings close button directly after the modal is mounted.
+  // Use pointerdown as well as click so the control still responds if another
+  // layer or delegated handler interferes with the synthesized click event.
+  const closePill = document.getElementById('setEscPill');
+  if (closePill) {
+    closePill.type = 'button';
+    closePill.disabled = false;
+    closePill.style.pointerEvents = 'auto';
+    closePill.style.cursor = 'pointer';
+    closePill.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeModal();
+    }, true);
+    closePill.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeModal();
+    }, true);
+  }
+  // Keep a delegated fallback in case the settings markup is rebuilt.
   if (!window._qcSettingsClosePillBound) {
     window._qcSettingsClosePillBound = true;
     document.addEventListener('click', function(e) {
