@@ -14980,14 +14980,14 @@ function showProfile(username){
         const badgeRecs=(ud.badges&&typeof ud.badges==='object')?Object.keys(ud.badges):[];
         openModal({profile:true,accent,html:`
           <div class="qcp-card${profEff}" style="${cardStyle}">
-            <div class="qcp-banner" style="background:linear-gradient(135deg,${bannerCol} 0%,${accent} 100%)"></div>
+            <div class="qcp-banner" style="background:linear-gradient(135deg,${bannerCol} 0%,${accent} 100%);filter:blur(${Math.max(0,Math.min(20,Number(ud.bannerBlur)||0))}px);transform:scale(1.03)"></div>
             <div id="qcpActBar" data-qcp-user="${eattr(username)}" style="display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:6px 10px 0;position:relative;flex:none">
               ${!isSelf?`<button type="button" class="btn-ghost" id="qcpMoreBtn" title="More actions" style="padding:5px 12px;border-radius:8px;font-size:13px"><i class="fa-solid fa-ellipsis"></i></button>`:''}
             </div>
             <div class="qcp-body"${cardText?` style="color:${cardText}"`:''}>
               <div class="qcp-head">
                 <div class="qcp-avwrap">
-                  <div class="qcp-av" style="box-shadow:0 0 0 3px ${cardBgEff},0 0 16px ${_alphaHex(accent,.3)}">${avHtml(username,ud.avatarUrl||(isSelf&&me.avatarUrl)||((window._userAvCache||{})[username])||((window._userProfiles||{})[username]?.avatarUrl)||'',58)}</div>
+                  <div class="qcp-av" style="box-shadow:0 0 0 3px ${cardBgEff},0 0 16px ${_alphaHex(accent,.3)}">${avHtml(username,ud.avatarUrl||(isSelf&&me.avatarUrl)||((window._userAvCache||{})[username])||((window._userProfiles||{})[username]?.avatarUrl)||'',58)}<style>.qcp-av img{filter:blur(${Math.max(0,Math.min(20,Number(ud.avatarBlur)||0))}px);transform:scale(1.08)}</style></div>
                   <span class="qcp-dot" style="background:${stColor(st)};box-shadow:0 0 0 3px ${cardBgEff}" title="${stLabel(st)}"></span>
                 </div>
                 <div class="qcp-id">
@@ -20342,11 +20342,13 @@ auth.onAuthStateChanged(async user=>{
       <div class="cl-sec">${sectHd('4', 'Profile Picture', 'fa-circle-user')}
         <div class="cl-row"><div id="avPrevBig" style="width:52px;height:52px;border-radius:50%;background:${col};display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0">${me.avatarUrl ? `<img src="${esc(me.avatarUrl)}" style="width:100%;height:100%;object-fit:cover"/>` : inits(me.displayName || me.username)}</div><button class="btn-sub" id="changeAvBtn"><i class="fa-solid fa-upload"></i> Upload Picture</button><span style="font-size:10px;color:#8aa692">PNG, JPG or GIF · auto-cropped to a circle</span></div>
         <input type="file" id="pfpInput" accept="image/*" style="display:none"/>
+        <div class="cl-range2" style="margin-top:9px"><span>Picture blur</span><input type="range" id="qcAvatarBlur" min="0" max="20" value="${Number(me.avatarBlur)||0}"/><b>${Number(me.avatarBlur)||0}px</b></div>
       </div>
 
       <div class="cl-sec">${sectHd('5', 'Profile Banner', 'fa-image')}
         <div class="cl-prev-banner" id="qcGBn" style="height:64px">No banner yet</div>
         <div class="cl-row"><button class="btn-sub" id="qcGBnPick"><i class="fa-solid fa-upload"></i> Upload Banner</button><button class="btn-ghost" id="qcGBnClear">Remove</button><input type="file" id="qcGBnFile" accept="image/*" style="display:none"/></div>
+        <div class="cl-range2" style="margin-top:9px"><span>Banner blur</span><input type="range" id="qcBannerBlur" min="0" max="20" value="${Number(me.bannerBlur)||0}"/><b>${Number(me.bannerBlur)||0}px</b></div>
       </div>
 
       <div class="cl-sec">${sectHd('6', 'Server Tags', 'fa-tag')}
@@ -20423,7 +20425,7 @@ auth.onAuthStateChanged(async user=>{
     p.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => qSetTab(b.dataset.pick));
     const bugBtn = $('qBugBtn'); if (bugBtn) bugBtn.onclick = () => window.qcOpenBugReport();
     const paintAvs = () => {
-      const mk = el => { if (!el) return; el.innerHTML = qSafeImg(me.avatarUrl) ? `<img src="${esc(me.avatarUrl)}" style="width:100%;height:100%;object-fit:cover"/>` : inits(me.displayName || me.username); };
+      const mk = el => { if (!el) return; el.innerHTML = qSafeImg(me.avatarUrl) ? `<img src="${esc(me.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;filter:blur(${Math.max(0,Math.min(20,Number(me.avatarBlur)||0))}px);transform:scale(1.08)"/>` : inits(me.displayName || me.username); };
       mk($('avPreview')); mk($('avPrevBig'));
     };
     bindProfileEvent('changeAvBtn', 'onclick', () => { const f = $('pfpInput'); if (f) f.click(); });
@@ -20453,7 +20455,7 @@ auth.onAuthStateChanged(async user=>{
       saveField({ aboutMe: ab }, 'About Me saved').then(() => window.qcSyncProfileCard&&window.qcSyncProfileCard());
     });
     /* 5 — banner upload (same pipeline as the old Profile Style tab) */
-    const paintBn = () => { const b = $('qcGBn'); if (!b) return; if (window.qcMedia.banner && qSetBg(b, window.qcMedia.banner)) b.textContent = ''; else { b.style.backgroundImage = ''; b.textContent = 'No banner yet'; } };
+    const paintBn = () => { const b = $('qcGBn'); if (!b) return; if (window.qcMedia.banner && qSetBg(b, window.qcMedia.banner)) { b.textContent = ''; b.style.filter = `blur(${Math.max(0,Math.min(20,Number(me.bannerBlur)||0))}px)`; } else { b.style.backgroundImage = ''; b.style.filter = ''; b.textContent = 'No banner yet'; } };
     paintBn();
     bindProfileEvent('qcGBnPick', 'onclick', () => { const f = $('qcGBnFile'); if (f) f.click(); });
     bindProfileEvent('qcGBnFile', 'onchange', async e => {
@@ -20465,6 +20467,20 @@ auth.onAuthStateChanged(async user=>{
       e.target.value = '';
     });
     bindProfileEvent('qcGBnClear', 'onclick', async () => { await db.ref('userMedia/' + me.username + '/banner').remove(); window.qcMedia.banner = ''; paintBn(); window.qcSyncProfileCard&&window.qcSyncProfileCard(); });
+    const bindBlur = (id, key) => {
+      const el = $(id); if (!el) return;
+      el.addEventListener('input', async () => {
+        const v = Math.max(0, Math.min(20, Number(el.value) || 0));
+        me[key] = v;
+        const b = el.parentElement.querySelector('b'); if (b) b.textContent = v + 'px';
+        await db.ref('users/' + me.username + '/' + key).set(v).catch(() => {});
+        if (key === 'bannerBlur') paintBn();
+        if (key === 'avatarBlur') paintAvs();
+        window.qcSyncProfileCard && window.qcSyncProfileCard();
+      });
+    };
+    bindBlur('qcAvatarBlur', 'avatarBlur');
+    bindBlur('qcBannerBlur', 'bannerBlur');
     /* Live-connected card: every keystroke in the identity fields mirrors onto
        the profile card immediately — no Save press needed. */
     try {
