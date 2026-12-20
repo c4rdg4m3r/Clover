@@ -2690,6 +2690,7 @@
            pill at the top right. The class name stays "fullscreen" so
            existing openModal({fullscreen:true}) calls don't have to change. */
         .modal-box.fullscreen {
+            position: relative;
             width: 100vw !important;
             max-width: 100vw !important;
             height: 100vh !important;
@@ -11770,6 +11771,10 @@ function doSettings(){
       </div>
       <div class="settings-panels">
         <div class="settings-panel on" id="s-profile">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+            <div style="font-family:var(--grotesk);font-size:20px;font-weight:800">Edit Profile</div>
+            <button class="btn-accent-solid" id="profTopSave"><i class="fa-solid fa-floppy-disk" style="margin-right:7px"></i>Save Profile</button>
+          </div>
           <label class="modal-label">Display Name</label>
           <input class="modal-inp" id="setDN" value="${esc(me.displayName)}" maxlength="32"/>
           <label class="modal-label">Custom Status</label>
@@ -11961,7 +11966,7 @@ function doSettings(){
               <input class="modal-inp" id="accCP" type="password" placeholder="Confirm new password"/>
               <button class="btn-sub acc-pink" id="accPwSave" style="padding:9px 18px">Update</button>
             </div>
-            <p class="acc-note">Minimum 6 characters. Applied immediately — no need to use the footer Save button.</p>
+            <p class="acc-note">Minimum 6 characters. Applied immediately.</p>
             <div class="acc-flabel" style="margin-top:16px">DANGER ZONE</div>
             <div class="acc-danger" style="margin-top:6px">
               <div><b>Delete Account</b><div class="acc-note" style="margin-top:2px">Permanently removes your account and profile. This cannot be undone.</div></div>
@@ -12031,10 +12036,15 @@ function doSettings(){
             <div style="font-size:11.5px;color:#cdd8ce;line-height:1.55">The nuke happened because someone has your Firebase URL. <strong>Rotate it now</strong>: create a new Firebase project, paste the new <code style="color:var(--cyan)">firebaseConfig</code> into index.html, then delete the old Firebase project. Old URL → dead immediately, attacker locked out.</div>
           </div>
         </div>`:''}
+        <div id="setUnsavedBanner" style="display:none;position:sticky;top:0;z-index:60;margin:0 0 14px;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);border-radius:var(--r8);backdrop-filter:blur(6px)">
+          <i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24"></i>
+          <span style="flex:1;font-family:var(--grotesk);font-weight:700;font-size:12.5px;color:#fde68a">You have unsaved changes</span>
+          <button class="btn-ghost" id="unsBanDiscard" style="padding:6px 14px;font-size:11px">Discard</button>
+          <button class="btn-accent-solid" id="unsBanSave" style="padding:6px 18px;font-size:11px"><i class="fa-solid fa-floppy-disk" style="margin-right:6px"></i>Save</button>
+        </div>
       </div>
-
-    </div>`,
-    footer:[{label:'Close',cls:'btn-ghost',fn:closeModal},{label:'Save',cls:'btn-accent-solid',fn:onSetSave}]
+      <div class="fs-esc" id="setEscPill" title="Close (Esc)"><div class="fs-esc-btn"><i class="fa-solid fa-xmark"></i></div><span class="fs-esc-label">ESC</span></div>
+    </div>`
   });
   // Settings DOM is live — snapshot the clean state and install the
   // unsaved-changes guard (Close button, ESC key and backdrop click all
@@ -12048,6 +12058,15 @@ function doSettings(){
     });
     return 'blocked';
   };
+  // Top unsaved-changes banner + ESC pill + profile-tab Save (bottom bar is gone)
+  const unsBan=document.getElementById('setUnsavedBanner');
+  const unsSync=()=>{if(unsBan)unsBan.style.display=snap()===clean?'none':'flex';};
+  document.querySelector('.settings-body')?.addEventListener('input',unsSync);
+  document.querySelector('.settings-body')?.addEventListener('change',unsSync);
+  document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
+  document.getElementById('unsBanDiscard')?.addEventListener('click',()=>{forceClose();doSettings();});
+  document.getElementById('setEscPill')?.addEventListener('click',closeModal);
+  document.getElementById('profTopSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
   // Bind settings events
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
@@ -20277,7 +20296,7 @@ auth.onAuthStateChanged(async user=>{
         <div class="cl-row"><input class="modal-inp" id="qSetUser" value="${esc(me.username)}" maxlength="20" style="flex:1;margin:0"/></div>
         <p class="sub">Lowercase letters, numbers, dots, underscores. Your old profile link stops working; chat history keeps the old name.${isPlatformOwner() ? ' <strong style="color:#fbbf24">The owner account name is fixed.</strong>' : ''}</p>
         ${isPlatformOwner() ? '' : '<button class="btn-sub" id="qUserSave" style="margin-top:8px">Change Username</button>'}
-        <label class="modal-label">Change password (optional — applied by the footer Save button)</label>
+        <label class="modal-label">Change password (optional)</label>
         <input class="modal-inp" id="setNP" type="password" placeholder="New password"/>
         <input class="modal-inp" id="setCP" type="password" placeholder="Confirm" style="margin-top:6px"/>
       </div>
