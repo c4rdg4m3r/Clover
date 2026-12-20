@@ -12164,16 +12164,21 @@ function doSettings(){
       closeModal();
     }, true);
   }
-  // Keep a delegated fallback in case the settings markup is rebuilt.
+  // Window-level capture fallback: catches the visible ESC control even if
+  // the settings DOM is rebuilt after its direct listeners were installed.
   if (!window._qcSettingsClosePillBound) {
     window._qcSettingsClosePillBound = true;
-    document.addEventListener('click', function(e) {
-      const pill = e.target && e.target.closest ? e.target.closest('#setEscPill') : null;
+    const closeFromEscControl = function(e) {
+      const target = e.target;
+      const pill = target && target.closest ? target.closest('#setEscPill') : null;
       if (!pill) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       closeModal();
-    }, true);
+    };
+    window.addEventListener('pointerdown', closeFromEscControl, true);
+    window.addEventListener('mousedown', closeFromEscControl, true);
+    window.addEventListener('click', closeFromEscControl, true);
   }
   document.getElementById('profTopSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
   // Bind settings events
