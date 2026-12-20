@@ -23858,6 +23858,38 @@ select.qc6-in{cursor:pointer}
 #meAv img,#dmMeAv img{width:100%!important;height:100%!important;display:block!important;object-fit:cover!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important}
 </style>
 
+
+<style id="clover-remove-bottom-avatar-overlay">
+/* The account-bar wrapper is only a positioning shell. Never paint a
+   second green circle behind/on top of the actual avatar rendered in #meAv. */
+#meAvWrap{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#meAvWrap::before,#meAvWrap::after{
+  content:none!important;
+  display:none!important;
+}
+#meAv{
+  position:relative!important;
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+}
+#meAv>img,#meAv>div,#meAv>span{
+  position:relative!important;
+  z-index:1!important;
+}
+</style>
+
 </body>
 
 </html>
