@@ -11636,7 +11636,7 @@ function _renderMemPane(){
       const nmCol=_customRoleColor||'#23d160';
       h+=`<div class="mem-row" data-memname="${eattr(u.name)}" role="button" tabindex="0" aria-label="View ${eattr(u.displayName||u.name)}'s profile">
         <div class="mem-av"><div class="mem-av-inner">${avHtml(u.name,u.avatarUrl||(window._userAvCache&&window._userAvCache[u.name])||'',32)}</div><div class="mem-dot" data-status="${esc(u.status||'offline')}"></div></div>
-        <div style="flex:1;overflow:hidden"><div class="mem-name" style="color:${nmCol}">${esc(u.displayName)}${u.name===me.username?' <span style="font-size:9px;color:var(--muted);font-family:var(--mono)">(you)</span>':''}</div><div class="mem-sub">${stLabel(u.status)}${u.customStatus?' · '+esc(u.customStatus):''}</div></div>
+        <div style="flex:1;overflow:hidden"><div class="mem-name" style="color:${nmCol}">${esc(u.displayName)}${u.name===me.username?' <span style="font-size:9px;color:var(--muted);font-family:var(--mono)">(you)</span>':''}</div>${u.customStatus?`<div class="mem-sub">${esc(u.customStatus)}</div>`:'' }</div>
       </div>`;
     });
   });
@@ -11650,7 +11650,7 @@ function _renderMemPane(){
       const nmCol=roleColorFor(u.name);
       h+=`<div class="mem-row offline" data-memname="${eattr(u.name)}">
         <div class="mem-av"><div class="mem-av-inner">${avHtml(u.name,u.avatarUrl,32)}</div><div class="mem-dot" data-status="offline"></div></div>
-        <div style="flex:1;min-width:0;overflow:hidden"><div class="mem-name" style="color:${nmCol}">${esc(u.displayName||u.name)}</div><div class="mem-sub">${stLabel(u.status)}</div></div>
+        <div style="flex:1;min-width:0;overflow:hidden"><div class="mem-name" style="color:${nmCol}">${esc(u.displayName||u.name)}</div>${u.customStatus?`<div class="mem-sub">${esc(u.customStatus)}</div>`:'' }</div>
       </div>`;
     });
   }
