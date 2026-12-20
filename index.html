@@ -23702,6 +23702,71 @@ select.qc6-in{cursor:pointer}
 })();
 
 </script>
+
+<style id="clover-member-presence-final-fix">
+/* The member avatar wrapper must never clip the presence dot. */
+#members .mem-av{
+  position:relative!important;
+  display:block!important;
+  width:32px!important;
+  height:32px!important;
+  min-width:32px!important;
+  min-height:32px!important;
+  flex:0 0 32px!important;
+  overflow:visible!important;
+  border-radius:0!important;
+  clip-path:none!important;
+  contain:none!important;
+}
+#members .mem-av-inner{
+  position:absolute!important;
+  inset:0!important;
+  width:32px!important;
+  height:32px!important;
+  min-width:32px!important;
+  min-height:32px!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  z-index:0!important;
+}
+#members .mem-av-inner img,
+#members .mem-av-inner>div,
+#members .mem-av-inner>span{
+  width:100%!important;
+  height:100%!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
+#members .mem-av>.mem-dot{
+  display:block!important;
+  position:absolute!important;
+  right:-1px!important;
+  bottom:-1px!important;
+  left:auto!important;
+  top:auto!important;
+  width:10px!important;
+  height:10px!important;
+  min-width:10px!important;
+  min-height:10px!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  border-radius:50%!important;
+  transform:none!important;
+  opacity:1!important;
+  z-index:5!important;
+  pointer-events:none!important;
+}
+#members .mem-av>.mem-dot[data-status="online"]{background:#23d160!important}
+#members .mem-av>.mem-dot[data-status="idle"]{background:#f59e0b!important}
+#members .mem-av>.mem-dot[data-status="dnd"]{background:#ef4444!important}
+#members .mem-av>.mem-dot[data-status="offline"],
+#members .mem-av>.mem-dot[data-status="invisible"]{background:#53665a!important}
+</style>
+
 </body>
 
 </html>
