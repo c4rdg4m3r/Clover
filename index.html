@@ -12036,7 +12036,7 @@ function doSettings(){
             <div style="font-size:11.5px;color:#cdd8ce;line-height:1.55">The nuke happened because someone has your Firebase URL. <strong>Rotate it now</strong>: create a new Firebase project, paste the new <code style="color:var(--cyan)">firebaseConfig</code> into index.html, then delete the old Firebase project. Old URL → dead immediately, attacker locked out.</div>
           </div>
         </div>`:''}
-        <div id="setUnsavedBanner" style="display:none;position:sticky;top:0;z-index:60;margin:0 0 14px;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);border-radius:var(--r8);backdrop-filter:blur(6px)">
+        <div id="setUnsavedBanner" style="display:none;position:sticky;top:10px;z-index:60;margin:0 auto 16px;width:fit-content;max-width:calc(100% - 76px);align-items:center;gap:12px;flex-wrap:wrap;padding:9px 18px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.1);border-radius:999px;backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.35)">
           <i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24"></i>
           <span style="flex:1;font-family:var(--grotesk);font-weight:700;font-size:12.5px;color:#fde68a">You have unsaved changes</span>
           <button class="btn-ghost" id="unsBanDiscard" style="padding:6px 14px;font-size:11px">Discard</button>
