@@ -12124,7 +12124,7 @@ function refreshMe(){
       console.warn('[profile] could not read own avatar:',err&&err.code||err);
     });
   }
-  const col=hue(me.username);
+  const col=avatarColor(me.username);
   // Update BOTH the server-view user zone AND the DM-view user zone
   // (when mounted). They share the same shape, just different IDs.
   const slots=[
@@ -12877,7 +12877,7 @@ function doSettings(){
     }
     const av=$id('accAv');
     if(av){
-      av.innerHTML=(okImg(me.avatarUrl)?'<img src="'+esc(me.avatarUrl)+'"/>':'<div style="background:'+hue(me.username)+'">'+esc(inits(me.displayName||me.username))+'</div>')
+      av.innerHTML=(okImg(me.avatarUrl)?'<img src="'+esc(me.avatarUrl)+'"/>':'<div style="background:'+avatarColor(me.username)+'">'+esc(inits(me.displayName||me.username))+'</div>')
         +'<span class="acc-dot" style="background:'+stColor(me.status||'online')+'" title="'+stLabel(me.status||'online')+'"></span>';
     }
     const nv=$id('accNameV');
@@ -21039,7 +21039,7 @@ auth.onAuthStateChanged(async user=>{
       const paintAv = () => {
         const host = $('qcAvHost'); if (!host || !window.qcPaintDecoId) return;
         const tok = ++avTok;
-        host.innerHTML = `<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:${hue(me.username)};display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:22px">${qSafeImg(me.avatarUrl) ? `<img src="${esc(me.avatarUrl)}" style="width:100%;height:100%;object-fit:cover"/>` : inits(me.displayName || me.username)}</div>`;
+        host.innerHTML = `<div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:${avatarColor(me.username)};display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:22px">${qSafeImg(me.avatarUrl) ? `<img src="${esc(me.avatarUrl)}" style="width:100%;height:100%;object-fit:cover"/>` : inits(me.displayName || me.username)}</div>`;
         window.qcPaintDecoId(host, (((window.qcEQ || {})[me.username] || {}).decoration) || 'none', 64)
           .then(() => { if (tok !== avTok) host.querySelectorAll(':scope>.cl-deco').forEach(x => x.remove()); })
           .catch(() => {});
@@ -21057,7 +21057,7 @@ auth.onAuthStateChanged(async user=>{
     try { await window.qcLoadMyMedia(); } catch (e) {}
     const TH = me.profileTheme || { mode: 'none', color: '#052e16', g1: '#14532d', g2: '#166534', angle: 135 };
     me.profileTheme = TH;
-    const col = hue(me.username);
+    const col = avatarColor(me.username);
     p.innerHTML = `
       <div class="cl-prof-grid">
       <div class="cl-prof-left">
