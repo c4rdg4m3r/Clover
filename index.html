@@ -18708,23 +18708,7 @@ auth.onAuthStateChanged(async user=>{
     card.style.setProperty('--profile-text', fg); card.style.setProperty('--profile-muted', light ? '#3d5142' : '#c0d5c5');
     card.style.setProperty('--profile-accent', light ? '#14532d' : '#86efac'); card.style.color = fg;
     card.querySelectorAll('.qcp-name,.qcp-handle,.qcp-body,.qcp-sec,.qcp-lbl,.qcp-joined,.qcp-pill,button,a').forEach(el=>{ el.style.color = fg; });
-    // Render the equipped name banner on profile cards as well as member rows.
-    const nameBannerId = udata.nameBanner || eq.nameBanner || '';
-    const nameNode = card.querySelector('.qcp-name');
-    if (nameNode && nameBannerId && nameBannerId !== 'none' && !card.querySelector('.qcp-equipped-namebanner')) {
-      try {
-        const def = await npDef(nameBannerId);
-        if (def && card.isConnected) {
-          const strip = document.createElement('div'); strip.className = 'cl-npstrip qcp-equipped-namebanner';
-          strip.style.margin = '8px 0 10px'; strip.style.height = '36px'; strip.style.maxWidth = '100%';
-          if (def.img) strip.style.backgroundImage = `url("${def.img}")`;
-          else if (def.css) strip.style.background = def.css;
-          strip.style.backgroundSize = '100% 100%'; strip.style.backgroundPosition = 'center'; strip.style.backgroundRepeat = 'no-repeat';
-          strip.textContent = nameNode.textContent || '';
-          nameNode.insertAdjacentElement('afterend', strip);
-        }
-      } catch (e) {}
-    }
+    // Name banners are intentionally not rendered on profile-view cards.
     // Profile effects are rendered in a clipped overlay on the profile card.
     const effectId = udata.profileEffect || eq.animation || '';
     if (effectId && effectId !== 'none' && !card.querySelector('.qcp-profile-effect')) {
@@ -24103,6 +24087,28 @@ select.qc6-in{cursor:pointer}
 
 
 
+<style id="clover-profile-view-avatar-size">
+/* Larger centered avatar in the profile-view modal only. */
+#modalBox.profile .qcp-avwrap{
+  width:104px!important;height:104px!important;
+  margin: -52px auto 14px!important;
+  position:relative!important;display:block!important;
+}
+#modalBox.profile .qcp-av{
+  width:104px!important;height:104px!important;
+  margin:0 auto!important;position:relative!important;
+}
+#modalBox.profile .qcp-av>img,
+#modalBox.profile .qcp-av>div:not(.cl-deco){
+  width:100%!important;height:100%!important;
+  object-fit:cover!important;object-position:center!important;
+}
+#modalBox.profile .qcp-av>.cl-deco{
+  width:124px!important;height:124px!important;
+  left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;
+}
+</style>
 <style id="clover-profile-avatar-decoration-fix">
 /* Profile decorations sit centered over the avatar without being clipped.
    The avatar image itself stays circular; only the overlay host overflows. */
