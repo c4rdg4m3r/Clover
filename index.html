@@ -21074,9 +21074,9 @@ auth.onAuthStateChanged(async user=>{
       Object.values(_direct||{}).forEach(r=>{if(r&&r.id)latest[r.id]={...r,_active:false};});
       const all=Object.values(latest);
       all.sort((a,b)=>b.at-a.at);
-      const colors={Open:'#f0b232',Approved:'#22c55e',Accepted:'#22c55e',Declined:'#94a49a',Fixed:'#23a55a',Duplicate:'#86efac'};
-      const tagOf=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':'Open';};
-      const filters=['Open','Approved','Declined','Duplicate','Fixed','All'];
+      const colors={Open:'#f0b232',Approved:'#22c55e',Accepted:'#22c55e',Declined:'#94a49a',Fixed:'#23a55a',Duplicate:'#86efac','Not a bug':'#94a49a'};
+      const tagOf=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':raw==='not a bug'||raw==='not_a_bug'?'Not a bug':'Open';};
+      const filters=['Open','Approved','Declined','Duplicate','Fixed','Not a bug','All'];
       const activeFilter=filters.includes(bugFilter)?bugFilter:'Open';
       const shown=all.filter(r=>activeFilter==='All'||tagOf(r)===activeFilter);
       body.innerHTML='<div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:8px">Bugs <span id="qcBugHeaderCount" style="color:var(--muted);font-size:14px">/ Bug Reports · '+shown.length+'</span></div><div class="cl-row" id="qcBugFilters" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+filters.map(f=>'<button type="button" data-bf="'+f+'" class="'+(f===activeFilter?'btn-sub':'btn-ghost')+'" style="padding:6px 10px;font-size:11px">'+f+' ('+all.filter(r=>f==='All'||tagOf(r)===f).length+')</button>').join('')+'</div><div id="qcBugList"></div>';
@@ -21090,7 +21090,7 @@ auth.onAuthStateChanged(async user=>{
         Object.values(live.openBugReports||{}).forEach(rows=>Object.values(rows||{}).forEach(r=>{if(r&&r.id)merged[r.id]=r;}));
         Object.values(live.bugReports||{}).forEach(r=>{if(r&&r.id)merged[r.id]=r;});
         const rows=Object.values(merged);
-        const liveTag=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':'Open';};
+        const liveTag=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':raw==='not a bug'||raw==='not_a_bug'?'Not a bug':'Open';};
         const count=rows.filter(r=>activeFilter==='All'||liveTag(r)===activeFilter).length;
         const head=body.querySelector('#qcBugHeaderCount');
         if(head)head.textContent='/ Bug Reports · '+count;
@@ -21128,6 +21128,7 @@ auth.onAuthStateChanged(async user=>{
         }catch(e){toast('Report marked Fixed, but a bug badge could not be granted: '+(e.message||e),'error');}}qnotify(r.by,'Your bug report "'+r.title+'" was marked '+tag+' by staff.'+(msg?' Staff message: '+msg:''),tag==='Fixed'?'success':'info');toast('Report marked '+tag,'success');window.qcAdminTab('bugs',body,activeFilter);}catch(e){toast('Could not update report: '+(e.message||e),'error');}};
         btn('Fixed','btn-ghost',()=>setTag('Fixed'));
         btn('Duplicate','btn-ghost',()=>setTag('Duplicate'));
+        btn('Not a bug','btn-ghost',()=>setTag('Not a bug'));
       });
       // Backfill ladder badges for users who already submitted/fixed bugs
       // before this feature existed (owner-side, fire-and-forget).
