@@ -3214,6 +3214,21 @@
             }
         }
 
+        /* Keep the settings editor close to both side rails instead of
+           centering it inside an oversized empty middle column. */
+        .modal-box.fullscreen .settings-panels {
+            padding-left: 18px !important;
+            padding-right: 18px !important;
+        }
+        .modal-box.fullscreen .settings-panel {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        .modal-box.fullscreen .settings-panels > .settings-panel {
+            width: min(100%, 650px) !important;
+            max-width: 650px !important;
+        }
+
         /* Profile modal styles are defined fully below (vertical Discord-style card). */
 
         @keyframes modalIn {
