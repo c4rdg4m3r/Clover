@@ -12176,6 +12176,152 @@ function doSettings(){
   const forceClose=()=>{window._closeGuard=null;closeModal();};
   const onSetSave=async()=>{const ok=await saveSettings();if(ok!==false)clean=snap();};
   openModal({fullscreen:true,html:`
+    <style id="clover-settings-redesign">
+      #modalBox.fullscreen .settings-body{
+        display:grid!important;
+        grid-template-columns:228px minmax(0,1fr)!important;
+        grid-template-areas:"navigation editor"!important;
+        gap:0!important;
+        min-height:0!important;
+        height:100%!important;
+        overflow:hidden!important;
+        background:#0b1710!important;
+      }
+      #modalBox.fullscreen .settings-body.cl-profile-layout-on{
+        grid-template-columns:228px minmax(0,1fr) 316px!important;
+        grid-template-areas:"navigation editor preview"!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs{
+        grid-area:navigation!important;
+        width:auto!important;min-width:0!important;max-width:none!important;
+        flex:none!important;box-sizing:border-box!important;
+        padding:26px 14px 18px!important;
+        gap:5px!important;overflow-y:auto!important;
+        background:linear-gradient(180deg,#08120c 0%,#0b1710 100%)!important;
+        border-right:1px solid rgba(74,222,128,.13)!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs>div{
+        padding-left:10px!important;
+        font-size:9px!important;letter-spacing:1.5px!important;
+        color:#779382!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs .stab{
+        display:flex!important;align-items:center!important;
+        min-height:39px!important;padding:9px 11px!important;
+        margin:0!important;border-radius:9px!important;
+        color:#a8b9ad!important;font-size:12px!important;
+        font-weight:650!important;letter-spacing:0!important;
+        transition:background .16s ease,color .16s ease,transform .16s ease!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs .stab i{
+        width:17px!important;margin-right:10px!important;
+        color:#779b83!important;font-size:12px!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs .stab:hover{
+        background:rgba(74,222,128,.075)!important;color:#f1fff4!important;
+        transform:translateX(2px)!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs .stab.on{
+        color:#eaffef!important;
+        background:linear-gradient(100deg,rgba(34,197,94,.2),rgba(34,197,94,.07))!important;
+        box-shadow:inset 3px 0 #4ade80,0 5px 16px rgba(0,0,0,.12)!important;
+      }
+      #modalBox.fullscreen .settings-body>.stabs .stab.on i{color:#4ade80!important}
+      #modalBox.fullscreen .settings-body>.settings-panels{
+        grid-area:editor!important;min-width:0!important;width:100%!important;
+        box-sizing:border-box!important;overflow-y:auto!important;
+        padding:38px clamp(22px,3vw,48px) 42px!important;
+        background:radial-gradient(ellipse at 50% 0%,rgba(34,197,94,.055),transparent 48%),#0e1b13!important;
+        scrollbar-color:rgba(74,222,128,.25) transparent!important;
+      }
+      #modalBox.fullscreen .settings-body>.settings-panels>.settings-panel{
+        display:none!important;float:none!important;
+        width:min(100%,940px)!important;max-width:940px!important;
+        margin:0 auto!important;overflow:visible!important;
+        color:#e8f3eb!important;
+      }
+      #modalBox.fullscreen .settings-body>.settings-panels>.settings-panel.on{display:block!important}
+      #modalBox.fullscreen .settings-body>.settings-panels .modal-label{
+        margin-top:17px!important;margin-bottom:7px!important;
+        color:#8eaa98!important;font-size:9px!important;letter-spacing:1.1px!important;
+      }
+      #modalBox.fullscreen .settings-body>.settings-panels .modal-inp,
+      #modalBox.fullscreen .settings-body>.settings-panels input:not([type=color]):not([type=checkbox]),
+      #modalBox.fullscreen .settings-body>.settings-panels textarea,
+      #modalBox.fullscreen .settings-body>.settings-panels select{
+        min-height:39px!important;padding:9px 12px!important;
+        border:1px solid rgba(137,171,146,.17)!important;
+        border-radius:9px!important;background:#0a150e!important;
+        color:#effaf1!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important;
+      }
+      #modalBox.fullscreen .settings-body>.settings-panels input:focus,
+      #modalBox.fullscreen .settings-body>.settings-panels textarea:focus,
+      #modalBox.fullscreen .settings-body>.settings-panels select:focus{
+        outline:none!important;border-color:rgba(74,222,128,.65)!important;
+        box-shadow:0 0 0 3px rgba(74,222,128,.1)!important;
+      }
+      #modalBox.fullscreen .settings-body>.settings-panels button{
+        border-radius:9px;transition:filter .15s ease,transform .15s ease,border-color .15s ease;
+      }
+      #modalBox.fullscreen .settings-body>.settings-panels button:hover{filter:brightness(1.09)}
+      #modalBox.fullscreen .settings-body>.settings-panels button:active{transform:scale(.98)}
+      #modalBox.fullscreen .settings-body>.settings-panels [style*="border-radius:var(--r8)"],
+      #modalBox.fullscreen .settings-body>.settings-panels [style*="border-radius: 12px"]{
+        border-color:rgba(137,171,146,.16)!important;
+      }
+      #modalBox.fullscreen .settings-body.cl-profile-layout-on>.cl-prof-external{
+        grid-area:preview!important;display:flex!important;
+        width:auto!important;min-width:0!important;max-width:none!important;
+        max-height:100%!important;box-sizing:border-box!important;
+        padding:58px 14px 20px!important;overflow-y:auto!important;
+        align-items:center!important;justify-content:flex-start!important;
+        gap:10px!important;background:#09150e!important;
+        border-left:1px solid rgba(74,222,128,.13)!important;
+        border-right:0!important;
+      }
+      #modalBox.fullscreen .settings-body.cl-profile-layout-on>.cl-prof-external>*{
+        width:100%!important;max-width:286px!important;margin-left:auto!important;margin-right:auto!important;
+      }
+      #modalBox.fullscreen .settings-body.cl-profile-layout-on>.settings-panels{
+        padding-left:clamp(22px,3vw,48px)!important;
+        padding-right:clamp(22px,3vw,48px)!important;
+      }
+      #modalBox.fullscreen .settings-body.cl-profile-layout-on>.settings-panels>.settings-panel{
+        width:min(100%,900px)!important;max-width:900px!important;
+      }
+      #modalBox.fullscreen .fs-esc{z-index:100!important;top:12px!important;right:16px!important}
+      #modalBox.fullscreen .fs-esc-btn{
+        width:34px!important;height:34px!important;
+        border:1px solid rgba(145,175,151,.25)!important;
+        background:rgba(7,17,10,.9)!important;backdrop-filter:blur(12px)!important;
+      }
+      @media(max-width:1050px){
+        #modalBox.fullscreen .settings-body.cl-profile-layout-on{
+          grid-template-columns:190px minmax(0,1fr) 270px!important;
+        }
+        #modalBox.fullscreen .settings-body>.settings-panels{padding-left:22px!important;padding-right:22px!important}
+      }
+      @media(max-width:760px){
+        #modalBox.fullscreen .settings-body,
+        #modalBox.fullscreen .settings-body.cl-profile-layout-on{
+          display:flex!important;flex-direction:column!important;
+          overflow-y:auto!important;height:auto!important;
+        }
+        #modalBox.fullscreen .settings-body>.stabs{
+          width:100%!important;max-height:180px!important;
+          padding:54px 10px 10px!important;
+          display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+          border-right:0!important;border-bottom:1px solid rgba(74,222,128,.13)!important;
+        }
+        #modalBox.fullscreen .settings-body>.stabs>div{display:none!important}
+        #modalBox.fullscreen .settings-body>.stabs .stab{min-height:34px!important;padding:7px 9px!important}
+        #modalBox.fullscreen .settings-body>.settings-panels{overflow:visible!important;padding:22px 14px!important}
+        #modalBox.fullscreen .settings-body.cl-profile-layout-on>.cl-prof-external{
+          max-height:none!important;padding:20px 14px!important;
+          border-left:0!important;border-top:1px solid rgba(74,222,128,.13)!important;
+        }
+      }
+    </style>
     <div class="settings-body">
       <div class="stabs">
         <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--muted);padding:0 10px 8px;text-transform:uppercase">User Settings</div>
