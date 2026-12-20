@@ -5807,6 +5807,8 @@ const _alphaHex=(hex,alpha01)=>{
 const eattr=s=>{if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,' ');};
 const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(Math.imul(31,h)+s.charCodeAt(i))|0;return h;};
 const hue=n=>n?PALETTE[Math.abs(hash(n))%PALETTE.length]:PALETTE[0];
+// Default avatar fills use a wider palette than Clover's green name/accent palette.
+const avatarColor=n=>{const p=['#5865f2','#e879a9','#d97706','#0d9488','#8b5cf6','#dc5252','#2563eb','#65a30d','#c026d3','#0891b2','#ca8a04','#64748b'];return p[Math.abs(hash(String(n||'?')))%p.length];};
 const inits=n=>n?n.slice(0,2).toUpperCase():'??';
 // Server icon initials: first two letters of the server name, first letter
 // capitalized, second lowercase (e.g. "gaming hub" → "Ga"). Used when a
@@ -6083,7 +6085,7 @@ function _fetchDeco(u){
 }
 const avHtml=(u,url,sz=36)=>{
   if(u&&u!==me.username&&!_decFetched[u])_fetchDeco(u); // lazy per-user fetch
-  const col=hue(u);
+  const col=avatarColor(u);
   const dec=(u&&_avDecCache[u])?_avDecCache[u]:(u===me.username?(me.avatarDecoration||'none'):'none');
   const accent=(u&&_avAccentCache[u])?_avAccentCache[u]:(u===me.username?me.profileAccent:'');
   const ringStyle='border:0;outline:0;box-shadow:none';
@@ -6094,7 +6096,7 @@ const avHtml=(u,url,sz=36)=>{
   return `<span class="av-dec-${esc(dec)}" style="position:relative;display:inline-block;isolation:isolate;width:${sz}px;height:${sz}px;line-height:0">${inner}</span>`;
 };
 // Broken avatar (dead storage URL / oversized data URL) → swap to the initials badge
-window._avErr=el=>{try{const u=el.getAttribute('data-avu')||'?';const sz=parseInt(el.getAttribute('data-avsz')||'36',10)||36;const keep=(el.getAttribute('style')||'').replace(/width:[^;]+;?/,'').replace(/height:[^;]+;?/,'');const d=document.createElement('div');d.style.cssText=`width:${sz}px;height:${sz}px;border-radius:50%;background:${hue(u)};display:flex;align-items:center;justify-content:center;font-size:${Math.floor(sz*.33)}px;font-weight:700;color:#fff;${keep}`;d.textContent=inits(u);el.replaceWith(d);}catch(e){}};
+window._avErr=el=>{try{const u=el.getAttribute('data-avu')||'?';const sz=parseInt(el.getAttribute('data-avsz')||'36',10)||36;const keep=(el.getAttribute('style')||'').replace(/width:[^;]+;?/,'').replace(/height:[^;]+;?/,'');const d=document.createElement('div');d.style.cssText=`width:${sz}px;height:${sz}px;border-radius:50%;background:${avatarColor(u)};display:flex;align-items:center;justify-content:center;font-size:${Math.floor(sz*.33)}px;font-weight:700;color:#fff;${keep}`;d.textContent=inits(u);el.replaceWith(d);}catch(e){}};
 // Clipboard helper with fallback — navigator.clipboard can fail on non-https, iframes, or if permission is denied
 async function safeCopy(txt){
   try{
