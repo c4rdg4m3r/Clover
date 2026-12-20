@@ -2802,6 +2802,32 @@
             font-weight: 700;
         }
 
+        /* ── Profile preview column placement — base sheet, always applied.
+           (The qcV13 runtime block has the same intent but this one cannot
+           fail to load.) Column is pushed 70px down so the ESC pill owns the
+           top strip, content is centered and never runs edge-to-edge. ── */
+        .modal-box.fullscreen .cl-prof-side {
+            padding: 70px 12px 10px !important;
+            align-items: center !important;
+        }
+
+        .modal-box.fullscreen .cl-prof-side > * {
+            max-width: 430px !important;
+            width: 100% !important;
+        }
+
+        @media (max-width: 860px) {
+            .modal-box.fullscreen .cl-prof-side {
+                padding: 70px 14px 8px !important;
+            }
+        }
+
+        /* While the profile layout is up, center the ESC pill vertically in
+           that reserved top strip instead of hugging the window border */
+        .modal-box.fullscreen .settings-body:has(.cl-prof-side) .fs-esc {
+            top: 9px;
+        }
+
         .modal-box.fullscreen .settings-body {
             flex: 1;
             display: flex;
