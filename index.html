@@ -12109,6 +12109,9 @@ function doSettings(){
   // unsaved-changes guard (Close button, ESC key and backdrop click all
   // route through closeModal, which consults the guard).
   clean=snap();
+  // Track actual user edits rather than treating tab navigation or delayed
+  // population of hidden settings panels as unsaved changes.
+  let hasUnsavedEdits=false;
   // Keep the warning directly at the top of Edit Profile. Pressing Escape
   // with pending edits reveals it and smoothly returns the user to the save control.
   const unsBan=document.getElementById('setUnsavedBanner');
@@ -12127,22 +12130,26 @@ function doSettings(){
     });
   };
   window._closeGuard=()=>{
-    // No edits (or edits have been reverted): close immediately with no warning.
-    if(snap()===clean){
+    // Only block closing after a real user edit to a tracked, unsaved field.
+    // Switching tabs or loading values into hidden panels must never trigger it.
+    const dirty=hasUnsavedEdits && snap()!==clean;
+    if(!dirty){
+      hasUnsavedEdits=false;
       if(unsBan)unsBan.style.display='none';
       return 'ok';
     }
     revealUnsaved();
     return 'blocked';
   };
-  // Keep the warning hidden unless the current form differs from its saved snapshot.
-  const unsSync=()=>{
-    const dirty=snap()!==clean;
+  const unsSync=(e)=>{
+    const target=e&&e.target;
+    if(target&&DIRTY_IDS.includes(target.id)) hasUnsavedEdits=snap()!==clean;
+    const dirty=hasUnsavedEdits && snap()!==clean;
     if(unsBan)unsBan.style.display=dirty?'flex':'none';
   };
   document.querySelector('.settings-body')?.addEventListener('input',unsSync);
   document.querySelector('.settings-body')?.addEventListener('change',unsSync);
-  document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
+  document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();hasUnsavedEdits=false;unsSync();});
   document.getElementById('unsBanDiscard')?.addEventListener('click',()=>{forceClose();doSettings();});
   // Bind the actual settings close button directly after the modal is mounted.
   // Use pointerdown as well as click so the control still responds if another
