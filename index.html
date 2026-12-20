@@ -17994,6 +17994,43 @@ auth.onAuthStateChanged(async user=>{
    PASTE AS A NEW <script> BLOCK right before 
 
 
+
+<style id="clover-status-dot-outside-avatar">
+/* Keep presence as a small badge OUTSIDE the profile photo.
+   Earlier broad avatar-child rules could stretch it over the image. */
+#meAvWrap,#dmMeAvWrap{
+  position:relative!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  flex:0 0 32px!important;
+  overflow:visible!important;
+}
+#meAvWrap>#meAv,#dmMeAvWrap>#dmMeAv{
+  position:relative!important;
+  z-index:1!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  flex:0 0 32px!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+}
+#meAvWrap>#meDot,#dmMeAvWrap>#dmMeDot{
+  position:absolute!important;
+  right:-3px!important;bottom:-3px!important;
+  left:auto!important;top:auto!important;
+  width:8px!important;height:8px!important;
+  min-width:8px!important;min-height:8px!important;
+  max-width:8px!important;max-height:8px!important;
+  box-sizing:border-box!important;
+  flex:none!important;
+  border:2px solid #06120a!important;
+  border-radius:50%!important;
+  z-index:3!important;
+  pointer-events:none!important;
+  box-shadow:none!important;
+}
+</style>
+
 </body>, after the main script.
 
    Adds: Discord-style UI layer, mentions (highlight + inbox), notification
