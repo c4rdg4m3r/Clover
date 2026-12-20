@@ -12094,12 +12094,19 @@ function doSettings(){
     });
   };
   window._closeGuard=()=>{
-    if(snap()===clean)return 'ok';
+    // No edits (or edits have been reverted): close immediately with no warning.
+    if(snap()===clean){
+      if(unsBan)unsBan.style.display='none';
+      return 'ok';
+    }
     revealUnsaved();
     return 'blocked';
   };
-  // Top unsaved-changes banner + ESC pill + profile-tab Save (bottom bar is gone)
-  const unsSync=()=>{if(unsBan)unsBan.style.display=snap()===clean?'none':'flex';};
+  // Keep the warning hidden unless the current form differs from its saved snapshot.
+  const unsSync=()=>{
+    const dirty=snap()!==clean;
+    if(unsBan)unsBan.style.display=dirty?'flex':'none';
+  };
   document.querySelector('.settings-body')?.addEventListener('input',unsSync);
   document.querySelector('.settings-body')?.addEventListener('change',unsSync);
   document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
