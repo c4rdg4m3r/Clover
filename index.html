@@ -2719,6 +2719,15 @@
             }
         }
 
+        @keyframes fullscreenOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(.975); }
+        }
+        .modal-box.fullscreen.settings-closing {
+            animation: fullscreenOut .22s cubic-bezier(.4, 0, 1, 1) both !important;
+            pointer-events: none;
+        }
+
         .modal-box.fullscreen .modal-footer {
             margin-top: 0; /* generic modals float the bar 18px below the body — the settings tab must run flush into it */
             position: relative;
@@ -12151,25 +12160,40 @@ function doSettings(){
   document.querySelector('.settings-body')?.addEventListener('change',unsSync);
   document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();hasUnsavedEdits=false;unsSync();});
   document.getElementById('unsBanDiscard')?.addEventListener('click',()=>{forceClose();doSettings();});
-  // Bind the actual settings close button directly after the modal is mounted.
-  // Use pointerdown as well as click so the control still responds if another
-  // layer or delegated handler interferes with the synthesized click event.
+  // Animate the ESC close. The unsaved-edits guard runs first, so the
+  // warning remains visible instead of closing over pending changes.
+  let settingsCloseAnimating = false;
+  const closeSettingsWithAnimation = () => {
+    if (settingsCloseAnimating) return;
+    if (window._closeGuard) {
+      let guardResult = 'ok';
+      try { guardResult = window._closeGuard(); } catch (err) { console.warn('[settings close guard]', err); }
+      if (guardResult === 'blocked') return;
+      window._closeGuard = null;
+    }
+    settingsCloseAnimating = true;
+    const modal = document.getElementById('modalBox');
+    if (!modal) { closeModal(); return; }
+    modal.classList.add('settings-closing');
+    window.setTimeout(() => {
+      modal.classList.remove('settings-closing');
+      closeModal();
+    }, 225);
+  };
+  window._qcCloseSettingsAnimated = closeSettingsWithAnimation;
   const closePill = document.getElementById('setEscPill');
   if (closePill) {
     closePill.type = 'button';
     closePill.disabled = false;
     closePill.style.pointerEvents = 'auto';
     closePill.style.cursor = 'pointer';
-    closePill.addEventListener('pointerdown', function(e) {
+    const onClosePress = e => {
       e.preventDefault();
-      e.stopPropagation();
-      closeModal();
-    }, true);
-    closePill.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      closeModal();
-    }, true);
+      e.stopImmediatePropagation();
+      closeSettingsWithAnimation();
+    };
+    closePill.addEventListener('pointerdown', onClosePress, true);
+    closePill.addEventListener('click', onClosePress, true);
   }
   // Window-level capture fallback: catches the visible ESC control even if
   // the settings DOM is rebuilt after its direct listeners were installed.
@@ -12181,13 +12205,18 @@ function doSettings(){
       if (!pill) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      closeModal();
+      (window._qcCloseSettingsAnimated || closeModal)();
     };
     window.addEventListener('pointerdown', closeFromEscControl, true);
     window.addEventListener('mousedown', closeFromEscControl, true);
     window.addEventListener('click', closeFromEscControl, true);
   }
   document.getElementById('profTopSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
+  // Explicitly reset the landing tab on every Settings open.
+  document.querySelectorAll('.stab[data-stab]').forEach(b=>b.classList.toggle('on', b.dataset.stab === 's-profile'));
+  document.querySelectorAll('.settings-panel').forEach(panel=>panel.classList.toggle('on', panel.id === 's-profile'));
+  const settingsPanelScroller = document.querySelector('.settings-panels');
+  if (settingsPanelScroller) settingsPanelScroller.scrollTop = 0;
   // Bind settings events
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
