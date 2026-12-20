@@ -2719,10 +2719,37 @@
         }
 
         .modal-box.fullscreen .modal-footer {
+            margin-top: 0; /* generic modals float the bar 18px below the body — the settings tab must run flush into it */
+            position: relative;
             border-top: 1px solid rgba(34, 197, 94, .08);
             padding: 14px 24px;
             background: rgba(0, 0, 0, .3);
             flex-shrink: 0;
+        }
+
+        /* The nav column continues straight through the bar, so the divider
+           runs unbroken from the top of the tab to the bottom of the window */
+        .modal-box.fullscreen .modal-footer::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 224px;
+            background: #020503;
+            border-right: 1px solid rgba(34, 197, 94, .14);
+            pointer-events: none;
+        }
+
+        .modal-box.fullscreen .modal-footer > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 720px) {
+            .modal-box.fullscreen .modal-footer::before {
+                width: 140px;
+            }
         }
 
         /* Settings bar buttons: compact, right-aligned — no flex stretching */
