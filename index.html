@@ -12118,7 +12118,7 @@ function refreshMe(){
   slots.forEach(s=>{
     const av=document.getElementById(s.av);
     if(av){
-      av.innerHTML=(me.avatarUrl&&String(me.avatarUrl).trim())?avHtml(me.username,me.avatarUrl,32):`<div class="cl-user-default-avatar">${esc(inits(me.displayName||me.username))}</div>`;
+      av.innerHTML=avHtml(me.username,(me.avatarUrl&&String(me.avatarUrl).trim())?me.avatarUrl:'',32);
       av.style.background='transparent';
     }
     const dot=document.getElementById(s.dot);
@@ -14053,6 +14053,8 @@ function styledName(username,displayName,baseColor){
 
 function roleColorFor(username){
   if(!username)return '#6b8f71';
+  // Keep the signed-in user's default name color Clover green.
+  if(username===me.username)return '#4ade80';
   // Outside a server context — no role data, use deterministic hue
   if(!G.srvId||!srvData||!srvData.members)return hue(username);
   const m=srvData.members[username];
