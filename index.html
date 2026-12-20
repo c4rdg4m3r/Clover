@@ -11631,10 +11631,10 @@ function _renderMemPane(){
     if(vis.length<s.members.length)moreLeft+=s.members.length-vis.length;
     if(!vis.length)return;
     const rd=s.role;
-    h+=`<div class="mem-hd" style="color:${rd.color}">${esc(rd.name)} — ${s.members.length}</div>`;
+    h+=`<div class="mem-hd" style="color:#fff">${esc(rd.name)} — ${s.members.length}</div>`;
     vis.forEach(u=>{
       const _memberRecord=members[u.name]||{};
-      const nmCol='#ffffff';
+      const nmCol=roleColorFor(u.name);
       h+=`<div class="mem-row" data-memname="${eattr(u.name)}" role="button" tabindex="0" aria-label="View ${eattr(u.displayName||u.name)}'s profile">
         <div class="mem-av"><div class="mem-av-inner">${avHtml(u.name,u.avatarUrl||(window._userAvCache&&window._userAvCache[u.name])||'',32)}</div><div class="mem-dot" data-status="${esc(u.status||'offline')}"></div></div>
         <div style="flex:1;overflow:hidden"><div class="mem-name" style="color:${nmCol}">${esc(u.displayName)}${u.name===me.username?' <span style="font-size:9px;color:var(--muted);font-family:var(--mono)">(you)</span>':''}</div>${u.customStatus?`<div class="mem-sub">${esc(u.customStatus)}</div>`:'' }</div>
@@ -11648,7 +11648,7 @@ function _renderMemPane(){
     h+=`<div class="mem-hd" style="margin-top:12px">Offline — ${byRole.offline.length}</div>`;
     offVis.forEach(u=>{
       // Offline members keep their role color but at reduced opacity (CSS handles that)
-      const nmCol='#ffffff';
+      const nmCol=roleColorFor(u.name);
       h+=`<div class="mem-row offline" data-memname="${eattr(u.name)}">
         <div class="mem-av"><div class="mem-av-inner">${avHtml(u.name,u.avatarUrl,32)}</div><div class="mem-dot" data-status="offline"></div></div>
         <div style="flex:1;min-width:0;overflow:hidden"><div class="mem-name" style="color:${nmCol}">${esc(u.displayName||u.name)}</div>${u.customStatus?`<div class="mem-sub">${esc(u.customStatus)}</div>`:'' }</div>
@@ -14036,13 +14036,42 @@ function _setSettingsTab(tabId){
 //   - 'holographic'  → animated rainbow shimmer (uses .name-holo CSS class)
 // Profile prefs live on /users/<u>/{nameStyle,nameGradientFrom,nameGradientTo}.
 function styledName(username,displayName,baseColor){
-  // Member and message names are always neutral white. Role colors remain
-  // reserved for role badges, pills, and role-management UI.
-  return esc(displayName||username||'?');
+  const dn=displayName||username||'?';
+  const escDn=esc(dn);
+  if(!username)return escDn;
+  const prof=(window._userProfiles&&window._userProfiles[username])||{};
+  const isMe=username===me.username;
+  const style=(isMe?me.nameStyle:prof.nameStyle)||'solid';
+  if(style==='solid'||style==='')return escDn;
+  if(style==='holographic')return `<span class="name-holo">${escDn}</span>`;
+  if(style==='gradient'){
+    const from=(isMe?me.nameGradientFrom:prof.nameGradientFrom)||baseColor||(isMe?me.profileAccent:prof.profileAccent)||hue(username);
+    const to=(isMe?me.nameGradientTo:prof.nameGradientTo)||'#4ade80';
+    return `<span class="name-gradient" style="background:linear-gradient(90deg,${esc(from)},${esc(to)})">${escDn}</span>`;
+  }
+  return escDn;
 }
 
 function roleColorFor(username){
-  return '#ffffff';
+  if(!username)return '#6b8f71';
+  // Resolve the highest assigned role color, including the signed-in user.
+  if(!G.srvId||!srvData||!srvData.members)return hue(username);
+  const m=srvData.members[username];
+  if(!m)return hue(username);
+  let best=null;
+  const baseKey=m.role||'member';
+  const base=ROLES[baseKey];
+  if(base){
+    const baseCol=(srvData.builtinColors&&srvData.builtinColors[baseKey])||base.color;
+    best={level:(srvData.builtinLevels&&typeof srvData.builtinLevels[baseKey]==='number')?srvData.builtinLevels[baseKey]:(base.level||0),color:baseCol};
+  }
+  (m.customRoles||[]).forEach(rid=>{
+    const r=(srvData.customRoles||[]).find(x=>x.id===rid);
+    if(!r)return;
+    const lvl=typeof r.level==='number'?r.level:30;
+    if(!best||lvl>best.level)best={level:lvl,color:r.color||'#22c55e'};
+  });
+  return (best&&best.color)||hue(username);
 }
 
 function _allRolesOrdered(){
@@ -14825,7 +14854,7 @@ function loadRoleMgr(){
       });
       h+=`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(34, 197, 94,.06)">
         <span style="flex:1;font-size:12px;font-family:var(--grotesk)">${esc(u)}${isMe?' <span style="color:var(--muted);font-size:10px;font-family:var(--mono)">(you)</span>':''}</span>
-        <span class="role-pill" style="background:${rd.color}22;color:${rd.color};border:1px solid ${rd.color}44">${rd.name}</span>
+        <span class="role-pill" style="background:${rd.color}22;color:#fff;border:1px solid ${rd.color}66">${rd.name}</span>
         ${canEdit?`<select data-roleuser="${eattr(u)}" style="background:rgba(0,0,0,.4);border:1px solid rgba(34, 197, 94,.2);color:var(--text);border-radius:var(--r6);padding:4px 8px;font-size:11px;cursor:pointer">
           ${roleOpts.map(r=>`<option value="${r}" ${r===role?'selected':''}>${ROLES[r].name}</option>`).join('')}
         </select>
@@ -15669,7 +15698,7 @@ function showProfile(username){
                 </div>
               </div>
               <div class="qcp-pills">
-                <span class="role-pill" style="background:${_alphaHex(rd.color,.13)};color:${rd.color};border:1px solid ${_alphaHex(rd.color,.35)}">${rd.name}</span>
+                <span class="role-pill" style="background:${_alphaHex(rd.color,.13)};color:#fff;border:1px solid ${_alphaHex(rd.color,.45)}">${rd.name}</span>
                 ${isBlocked?`<span class="role-pill" style="background:rgba(255,68,102,.14);color:#ff4466;border:1px solid rgba(255,68,102,.3)"><i class="fa-solid fa-ban" style="font-size:9px"></i> Blocked</span>`:''}
               </div>
               ${profTags.length?`<div class="qcp-pills">${profTags.slice(0,5).map(t=>`<span class="role-pill" style="background:${_alphaHex(tagColor,.13)};color:${tagColor};border:1px solid ${_alphaHex(tagColor,.35)}">${esc(t)}</span>`).join('')}</div>`:''}
