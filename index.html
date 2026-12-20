@@ -5814,6 +5814,8 @@ const inits=n=>n?n.slice(0,2).toUpperCase():'??';
 const srvInitials=n=>{const s=String(n||'').trim();return s?s[0].toUpperCase()+(s[1]||'').toLowerCase():'Q';};
 const stColor=s=>({online:'var(--online)',idle:'var(--idle)',dnd:'var(--dnd)',invisible:'var(--invis)',offline:'var(--invis)'}[s]||'var(--invis)');
 const stLabel=s=>({online:'Online',idle:'Idle',dnd:'Do Not Disturb',invisible:'Invisible',offline:'Offline'}[s]||'Offline');
+// Invisible is a private preference: other users should only ever see Offline.
+const publicPresenceStatus=s=>s==='invisible'?'offline':(s||'offline');
 const fmtTime=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const fmtTimeFull=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today at '+fmtTime(ts);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday at '+fmtTime(ts);return d.toLocaleDateString([],{month:'2-digit',day:'2-digit',year:'numeric'})+' '+fmtTime(ts);};
 const dayStr=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today';const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});};
@@ -8252,7 +8254,7 @@ function _fetchProfile(u,cb){
       displayName:v.displayName||u,
       avatarUrl:v.avatarUrl||avPriv||'',
       customStatus:v.customStatus||'',
-      status:p.status||'offline',
+      status:publicPresenceStatus(p.status),
       nameStyle:v.nameStyle||'solid',
       nameGradientFrom:v.nameGradientFrom||'',
       nameGradientTo:v.nameGradientTo||'',
@@ -8269,7 +8271,7 @@ function _fetchProfile(u,cb){
       db.ref('presence/'+u).on('value',ps=>{
         const v=(ps&&ps.val())||{};
         const cur=window._userProfiles[u]||{};
-        cur.presenceStatus=v.status||'offline';
+        cur.presenceStatus=publicPresenceStatus(v.status);
         window._userProfiles[u]=cur;
         // Re-render DM list so dots/status text reflect the change
         try{if(typeof renderDmList==='function'&&G.view==='dm')renderDmList();}catch(e){}
@@ -11848,7 +11850,8 @@ function _syncMemPresence(){
       const ref=db.ref('presence/'+u);
       const cb=s=>{
         if(G.srvId!==_memWatchSrv)return;
-        _memCache.pres[u]=s.val()||{};
+        const pv=s.val()||{};
+        _memCache.pres[u]={...pv,status:publicPresenceStatus(pv.status)};
         _memRenderDebounced();
       };
       window._memPresWatches[u]={ref,cb};
