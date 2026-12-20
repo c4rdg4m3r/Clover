@@ -20945,11 +20945,9 @@ auth.onAuthStateChanged(async user=>{
             if(fixedCount>=need) await window.qcGrantBadge(r.by,bid,note);
           }
         }catch(e){toast('Report marked Fixed, but a bug badge could not be granted: '+(e.message||e),'error');}}qnotify(r.by,'Your bug report "'+r.title+'" was marked '+tag+' by staff.'+(msg?' Staff message: '+msg:''),tag==='Fixed'?'success':'info');toast('Report marked '+tag,'success');window.qcAdminTab('bugs',body,activeFilter);}catch(e){toast('Could not update report: '+(e.message||e),'error');}};
-        btn('Send Message','btn-ghost',async()=>{const rep=await uiPrompt('Send a private staff message to @'+r.by+':',r.reply||'',{title:'Staff Message'});if(rep===null)return;const msg=rep.trim();if(!msg){toast('Write a message first.','error');return;}try{await db.ref(path).update({reply:msg,replyBy:me.username,repliedAt:Date.now()});qnotify(r.by,'Staff message about your bug report "'+r.title+'": '+msg,'info');toast('Message sent to @'+r.by,'success');window.qcAdminTab('bugs',body,activeFilter);}catch(e){toast('Could not send message: '+(e.message||e),'error');}});
-        btn('Accepted','btn-ghost',()=>setTag('Accepted'));
-        btn('Declined','btn-ghost',()=>setTag('Declined'));
         btn('Fixed','btn-ghost',()=>setTag('Fixed'));
-        btn('Duplicate','btn-ghost',()=>setTag('Duplicate'));
+        btn('Not a bug','btn-ghost',()=>setTag('Declined'));
+        btn('Dupe','btn-ghost',()=>setTag('Duplicate'));
       });
       // Backfill ladder badges for users who already submitted/fixed bugs
       // before this feature existed (owner-side, fire-and-forget).
