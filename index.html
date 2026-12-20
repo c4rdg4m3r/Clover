@@ -19172,10 +19172,12 @@ auth.onAuthStateChanged(async user=>{
     db.ref('cosmeticSubmissions').on('value', snap => {
       SUBS=snap.val()||{};counts.art=Object.values(SUBS).filter(x=>x&&x.status==='pending').length;paint();
     },()=>{});
-    const seen={};
-    const countBugs=()=>{const n=Object.keys(seen).length;counts.bugs=n;paint();};
-    db.ref('bugReports').on('value',snap=>{Object.keys(seen).forEach(k=>delete seen[k]);Object.values(snap.val()||{}).forEach(r=>{if(r&&r.id&&(r.status==='open'||r.status==='pending'))seen[r.id]=1;});countBugs();},()=>{});
-    db.ref('userBugReports').on('value',snap=>{Object.values(snap.val()||{}).forEach(rows=>Object.values(rows||{}).forEach(r=>{if(r&&r.id&&(r.status==='open'||r.status==='pending'))seen[r.id]=1;}));countBugs();},()=>{});
+    const bugSnap={o:null,d:null,u:null};
+    const countBugs=()=>{counts.bugs=qcCountOpenBugs(bugSnap.o,bugSnap.d,bugSnap.u);paint();
+      const el=document.querySelector('#modalBox .qc-adm-tabcount[data-cnt="bugs"]');if(el){el.textContent=String(counts.bugs);el.classList.toggle('zero',!counts.bugs);}};
+    db.ref('openBugReports').on('value',snap=>{bugSnap.o=snap.val();countBugs();},()=>{});
+    db.ref('bugReports').on('value',snap=>{bugSnap.d=snap.val();countBugs();},()=>{});
+    db.ref('userBugReports').on('value',snap=>{bugSnap.u=snap.val();countBugs();},()=>{});
     db.ref('suggestions').on('value',snap=>{counts.sugg=Object.values(snap.val()||{}).filter(x=>x&&String(x.status||'pending')==='pending').length;paint();},()=>{});
   }
   async function previewFor(s) {
@@ -19198,18 +19200,29 @@ auth.onAuthStateChanged(async user=>{
     badges: { title: 'Badges', sub: 'Grant or revoke member badges.' },
     stats: { title: 'Overview', sub: 'A quick pulse on art submissions.' }
   };
-  /* Live pending counts for the tab badges (mirrors installAdminWatch rules). */
+  /* Open bug count, using the SAME sources + rules as the Bug Reports list
+     (openBugReports/<user>/<id>, bugReports/<id>, userBugReports/<user>/<id>, de-duped by id). */
+  function qcBugIsOpen(r) {
+    const raw = String(r.tag || r.status || 'open').toLowerCase();
+    return !['accepted', 'approved', 'declined', 'dismissed', 'duplicate', 'fixed'].includes(raw);
+  }
+  function qcCountOpenBugs(active, direct, perUser) {
+    const seen = {};
+    const add = r => { if (r && r.id && !seen[r.id]) seen[r.id] = qcBugIsOpen(r); };
+    Object.values(active || {}).forEach(reps => Object.values(reps || {}).forEach(add));
+    Object.values(direct || {}).forEach(add);
+    Object.values(perUser || {}).forEach(reps => Object.values(reps || {}).forEach(add));
+    return Object.values(seen).filter(Boolean).length;
+  }
+  /* Live pending counts for the tab badges. */
   async function paintAdmCounts() {
-    const isBug = r => r && r.id && ['open', 'pending'].includes(String(r.status || 'open'));
     const jobs = [
       ['bugs', async () => {
-        const [a, b] = await Promise.all([
+        const [o, a, b] = await Promise.all([
+          db.ref('openBugReports').once('value').catch(() => null),
           db.ref('bugReports').once('value').catch(() => null),
           db.ref('userBugReports').once('value').catch(() => null)]);
-        const seen = {};
-        Object.values((a && a.val()) || {}).forEach(r => { if (isBug(r)) seen[r.id] = 1; });
-        Object.values((b && b.val()) || {}).forEach(rows => Object.values(rows || {}).forEach(r => { if (isBug(r)) seen[r.id] = 1; }));
-        return Object.keys(seen).length;
+        return qcCountOpenBugs(o && o.val(), a && a.val(), b && b.val());
       }],
       ['sugg', async () => { const s = await db.ref('suggestions').once('value').catch(() => null); return Object.values((s && s.val()) || {}).filter(r => String((r && r.status) || 'pending') === 'pending').length; }],
       ['art', async () => { const s = await db.ref('cosmeticSubmissions').once('value').catch(() => null); return Object.values((s && s.val()) || {}).filter(r => r && r.status === 'pending').length; }]
