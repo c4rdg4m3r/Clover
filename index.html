@@ -16404,6 +16404,22 @@ function closeModal(){
   if(typeof window._threadTeardown==='function'){try{window._threadTeardown();}catch(e){}window._threadTeardown=null;}
 }
 
+// Reliable Escape handling for fullscreen settings. Let focused controls (such
+// as mention pickers and inline editors) consume Escape first; otherwise route
+// it through closeModal so the unsaved-changes guard still applies.
+if (!window._qcSettingsEscapeBound) {
+  window._qcSettingsEscapeBound = true;
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+    const bg = document.getElementById('modalBg');
+    const box = document.getElementById('modalBox');
+    if (!bg || !box || !bg.classList.contains('on') || !box.classList.contains('fullscreen')) return;
+    if (document.getElementById('unsavedOv')) return;
+    e.preventDefault();
+    closeModal();
+  });
+}
+
 /* Unsaved-changes confirm — standalone overlay so it stacks on top of the
    settings modal instead of replacing it (openModal would wipe the modal). */
 function unsavedPrompt(handlers){
