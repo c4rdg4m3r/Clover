@@ -19615,8 +19615,12 @@ auth.onAuthStateChanged(async user=>{
         const desc = $('qcDiscDesc').value.trim().slice(0, 160);
         if (desc.length < 10) { toast('Write a short description (10+ characters)', 'error'); return; }
         if (_isBadName(desc) || _isBadName(srvData.name)) { toast('Name/description not allowed', 'error'); return; }
-        const bn = await smallDataUrl(SB_CACHE[srv] || await get('serverMedia/' + srv + '/banner'), 420);
-        const icon = srvData.iconUrl && srvData.iconUrl.length < 120000 ? srvData.iconUrl : '';
+        // Keep the original image URL as a fallback. Fetching a Firebase Storage
+        // image for client-side compression can fail when Storage CORS is not
+        // configured, which previously caused Discovery listings to lose banners.
+        const bannerSource = SB_CACHE[srv] || await get('serverMedia/' + srv + '/banner') || srvData.bannerUrl || srvData.banner || '';
+        const bn = (await smallDataUrl(bannerSource, 420)) || bannerSource;
+        const icon = srvData.iconUrl || srvData.serverIcon || srvData.icon || '';
         await db.ref('discovery/' + srv).set({ srvId: srv, name: srvData.name, description: desc, category: $('qcDiscCat').value, inviteCode: srvData.inviteCode || '', iconUrl: icon, iconEmoji: srvData.iconEmoji || '', banner: bn, official: !!srvData.official, discoveryTags: Array.isArray(srvData.discoveryTags) ? srvData.discoveryTags.slice(0, 5) : [], memberCount: Object.keys(srvData.members || {}).length, owner: srvData.owner || me.username, ts: Date.now() });
         toast('Listed in Discovery', 'success');
       } catch (e) { toast('Failed: ' + (e.message || e.code), 'error'); }
@@ -19662,8 +19666,8 @@ auth.onAuthStateChanged(async user=>{
   function discCard(d) {
     const iconSafe = _safeImgUrl(d.iconUrl), bn = _safeImgUrl(d.banner);
     const tags = Array.isArray(d.discoveryTags) ? d.discoveryTags.slice(0, 5) : [];
-    return `<div class="cl-dcard"><div class="cl-dcard-bn" style="${bn ? 'background-image:' + cssUrl(bn) : ''}"></div>
-      <div class="cl-dcard-ic" style="${iconSafe ? 'background-image:' + cssUrl(iconSafe) : ''}">${iconSafe ? '' : `<span style="font-weight:800">${esc(srvInitials(d.name))}</span>`}</div>
+    return `<div class="cl-dcard"><div class="cl-dcard-bn">${bn ? `<img src="${esc(bn)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;display:block;object-fit:cover;object-position:center"/>` : ''}</div>
+      <div class="cl-dcard-ic">${iconSafe ? `<img src="${esc(iconSafe)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit"/>` : `<span style="font-weight:800">${esc(srvInitials(d.name))}</span>`}</div>
       <div class="cl-dcard-b"><h3>${esc(d.name)}${d.official ? `<span class="cl-off" title="Official server" style="display:inline-flex;align-items:center;margin-left:7px;color:#23a55a;font-size:13px;vertical-align:-1px;filter:drop-shadow(0 0 5px rgba(35,165,90,.55))"><i class="fa-solid fa-circle-check"></i></span>` : ''}</h3><p>${esc(d.description || '')}</p>
         ${tags.length ? `<div style="font-size:10px;color:#94a49a;font-family:var(--mono);letter-spacing:.4px;overflow-wrap:anywhere">${tags.map(t => esc(t)).join(' · ')}</div>` : ''}
         <div class="cl-dcard-f"><span><i class="fa-solid fa-user-group"></i> ${d.memberCount || 0} members · ${esc(d.category || 'Community')}</span>
@@ -19718,30 +19722,29 @@ auth.onAuthStateChanged(async user=>{
     });
     DISC.all = _arr;
     paintDisc();
-    // Enrich cards with live server data (official flag, tags, icon, banner)
-    // so listings saved before those fields existed still render fully.
-    Promise.all(DISC.all.filter(d => d && d.srvId).slice(0, 40).map(async d => {
+    // Enrich cards with the latest server media. Do not reuse a cache from a
+    // previous Discovery visit: that cache could contain empty/old image URLs.
+    window._qcDiscSrvCache = {};
+    Promise.all(DISC.all.filter(d => d && d.srvId).slice(0, 100).map(async d => {
       try {
-        if (!window._qcDiscSrvCache) window._qcDiscSrvCache = {};
-        let sv = window._qcDiscSrvCache[d.srvId];
-        if (sv === undefined) { sv = (await get('servers/' + d.srvId)) || null; window._qcDiscSrvCache[d.srvId] = sv; }
-        if (!sv) return;
-        d.official = d.official || !!sv.official;
-        if (Array.isArray(sv.discoveryTags) && sv.discoveryTags.length) d.discoveryTags = sv.discoveryTags;
-        if (!d.iconUrl) d.iconUrl = sv.iconUrl || sv.serverIcon || sv.icon || '';
-        if (!d.banner) d.banner = sv.bannerUrl || sv.banner || '';
-        if (!d.banner) {
-          try {
-            const b = await get('serverMedia/' + d.srvId + '/banner');
-            if (b) d.banner = b;
-          } catch (e) {}
+        const sv = (await get('servers/' + d.srvId)) || null;
+        if (sv) {
+          window._qcDiscSrvCache[d.srvId] = sv;
+          d.official = d.official || !!sv.official;
+          if (Array.isArray(sv.discoveryTags) && sv.discoveryTags.length) d.discoveryTags = sv.discoveryTags;
+          if (!d.iconUrl) d.iconUrl = sv.iconUrl || sv.serverIcon || sv.icon || '';
+          if (!d.iconEmoji) d.iconEmoji = sv.iconEmoji || '';
+          if (!d.banner) d.banner = sv.bannerUrl || sv.banner || '';
         }
-        // Legacy media records may store a banner under the server's media node.
+        // The canonical banner location is serverMedia/{serverId}/banner.
         if (!d.banner) {
-          try {
-            const media = await get('serverMedia/' + d.srvId);
-            if (media && typeof media === 'object') d.banner = media.banner || media.bannerUrl || '';
-          } catch (e) {}
+          const b = await get('serverMedia/' + d.srvId + '/banner');
+          if (b) d.banner = b;
+        }
+        // Older builds sometimes stored media as an object at serverMedia/{id}.
+        if (!d.banner) {
+          const media = await get('serverMedia/' + d.srvId);
+          if (media && typeof media === 'object') d.banner = media.banner || media.bannerUrl || '';
         }
       } catch (e) {}
     })).then(() => { try { if (G.view === 'discover') paintDisc(); } catch (e) {} });
