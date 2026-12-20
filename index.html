@@ -5186,7 +5186,46 @@
            owns narrow-width navigation now and re-enables both columns. */
 
 
-    </style>
+    
+        /* Final presence-dot override: remove stacking contexts that were
+           allowing the avatar image to paint over the indicator. */
+        .mem-av{
+            isolation:auto!important;
+            overflow:visible!important;
+            contain:none!important;
+            clip-path:none!important;
+        }
+        .mem-av-inner{
+            isolation:auto!important;
+            z-index:auto!important;
+        }
+        .mem-av>.mem-dot{
+            display:block!important;
+            position:absolute!important;
+            inset:auto -3px -3px auto!important;
+            width:12px!important;
+            height:12px!important;
+            min-width:12px!important;
+            min-height:12px!important;
+            padding:0!important;
+            margin:0!important;
+            box-sizing:border-box!important;
+            border:0!important;
+            outline:0!important;
+            border-radius:50%!important;
+            clip-path:none!important;
+            transform:none!important;
+            opacity:1!important;
+            z-index:9999!important;
+            box-shadow:none!important;
+            pointer-events:none!important;
+        }
+        .mem-av>.mem-dot[data-status="online"]{background:#23d160!important}
+        .mem-av>.mem-dot[data-status="idle"]{background:#f59e0b!important}
+        .mem-av>.mem-dot[data-status="dnd"]{background:#ef4444!important}
+        .mem-av>.mem-dot[data-status="offline"],
+        .mem-av>.mem-dot[data-status="invisible"]{background:#53665a!important}
+</style>
 </head>
 
 <body>
