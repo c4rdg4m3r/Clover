@@ -12583,7 +12583,7 @@ function doSettings(){
           </div>
           <div class="acc-stats">
             <div class="acc-stat"><i class="fa-regular fa-calendar"></i><div><div class="acc-stat-n" id="accStatSince">—</div><div class="acc-stat-l">Member since</div></div></div>
-            <div class="acc-stat"><i class="fa-solid fa-bug"></i><div><div class="acc-stat-n" id="accStatBugs">…</div><div class="acc-stat-l">Bug Reports</div></div></div>
+            <div class="acc-stat"><i class="fa-solid fa-bug"></i><div><div class="acc-stat-n" id="accStatBugs">…</div><div class="acc-stat-l">${isPlatformOwner() ? 'Total Bug Reports' : 'Bug Reports'}</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-server"></i><div><div class="acc-stat-n" id="accStatServers">…</div><div class="acc-stat-l">Servers</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-award"></i><div><div class="acc-stat-n" id="accStatBadges">…</div><div class="acc-stat-l">Badges</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-cake-candles"></i><div><div class="acc-stat-n" id="accStatBday">Not yet</div><div class="acc-stat-l">Birthday</div></div></div>
@@ -12941,14 +12941,19 @@ function doSettings(){
     if(sc)db.ref('userServers/'+me.username).once('value').then(s=>{sc.textContent=Object.keys(s.val()||{}).length;}).catch(()=>{sc.textContent='—';});
     const bugC=$id('accStatBugs');
     if(bugC){
-      const u=me.username;
+      const u=me.username,ownerView=isPlatformOwner();
       Promise.all([
         db.ref('bugReports').once('value').then(s=>s.val()||{}).catch(()=>({})),
-        db.ref('openBugReports/'+u).once('value').then(s=>s.val()||{}).catch(()=>({})),
-        db.ref('userBugReports/'+u).once('value').then(s=>s.val()||{}).catch(()=>({})),
+        db.ref(ownerView?'openBugReports':'openBugReports/'+u).once('value').then(s=>s.val()||{}).catch(()=>({})),
+        db.ref(ownerView?'userBugReports':'userBugReports/'+u).once('value').then(s=>s.val()||{}).catch(()=>({})),
       ]).then(([d,a,p])=>{
-        const seen=new Set();const collect=r=>{if(r&&r.id)seen.add(r.id);};
-        Object.values(d||{}).forEach(collect);Object.values(a||{}).forEach(collect);Object.values(p||{}).forEach(collect);
+        const seen=new Set();
+        const collectTree=node=>{
+          if(!node||typeof node!=='object')return;
+          if(node.id){seen.add(String(node.id));return;}
+          Object.values(node).forEach(collectTree);
+        };
+        collectTree(d);collectTree(a);collectTree(p);
         bugC.textContent=seen.size;
       }).catch(()=>{bugC.textContent='—';});
     }
