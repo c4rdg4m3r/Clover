@@ -21076,7 +21076,7 @@ auth.onAuthStateChanged(async user=>{
       all.sort((a,b)=>b.at-a.at);
       const colors={Open:'#f0b232',Approved:'#22c55e',Accepted:'#22c55e',Declined:'#94a49a',Fixed:'#23a55a',Duplicate:'#86efac','Not a bug':'#94a49a'};
       const tagOf=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':raw==='not a bug'||raw==='not_a_bug'?'Not a bug':'Open';};
-      const filters=['Open','Approved','Declined','Duplicate','Fixed','Not a bug','All'];
+      const filters=['Open','Duplicate','Fixed','Not a bug','All'];
       const activeFilter=filters.includes(bugFilter)?bugFilter:'Open';
       const shown=all.filter(r=>activeFilter==='All'||tagOf(r)===activeFilter);
       body.innerHTML='<div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:8px">Bugs <span id="qcBugHeaderCount" style="color:var(--muted);font-size:14px">/ Bug Reports · '+shown.length+'</span></div><div class="cl-row" id="qcBugFilters" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+filters.map(f=>'<button type="button" data-bf="'+f+'" class="'+(f===activeFilter?'btn-sub':'btn-ghost')+'" style="padding:6px 10px;font-size:11px">'+f+' ('+all.filter(r=>f==='All'||tagOf(r)===f).length+')</button>').join('')+'</div><div id="qcBugList"></div>';
