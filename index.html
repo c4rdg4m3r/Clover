@@ -6427,7 +6427,12 @@ async function doAuth(){
       // Remember the credentials on this device so the next launch signs in
       // automatically (see the auto-login hook after onAuthStateChanged).
       try{localStorage.setItem('qc_autologin',JSON.stringify({email:_okEmail||uToEmail(realU),pass:p}));}catch(e){}
-      try{db.ref('uidIndex/'+cred.user.uid).set(realU);}catch(e){}
+      // Wait for the authenticated UID -> username mapping to finish before boot().
+      // _bootInner() immediately reads users/<username>, whose Firebase rule
+      // may require this uidIndex entry; firing set() without awaiting it
+      // creates a race that can surface as repeated PERMISSION_DENIED retries.
+      try{await db.ref('uidIndex/'+cred.user.uid).set(realU);}
+      catch(e){console.error('[auth] uidIndex write failed before boot:',e);throw e;}
     }
     try{window._flushBugQueue&&window._flushBugQueue();}catch(e){}
     boot();
