@@ -23928,6 +23928,61 @@ select.qc6-in{cursor:pointer}
 #meDot{z-index:5!important;pointer-events:none!important}
 </style>
 
+
+<style id="clover-fix-bottom-status-dot-covering-avatar">
+/* .me-av has TWO children: the avatar and the presence dot.
+   Do not apply avatar sizing to every child or the dot expands over the avatar. */
+#meAvWrap{
+  position:relative!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  flex:0 0 32px!important;
+  overflow:visible!important;
+  border-radius:50%!important;
+  background:transparent!important;
+}
+#meAvWrap>#meAv{
+  position:relative!important;
+  display:flex!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  flex:0 0 32px!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  background:transparent!important;
+  z-index:1!important;
+}
+#meAvWrap>#meAv>img,
+#meAvWrap>#meAv>div{
+  display:flex!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  max-width:32px!important;max-height:32px!important;
+  flex:0 0 32px!important;
+  align-items:center!important;justify-content:center!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+  border:0!important;outline:0!important;box-shadow:none!important;
+}
+#meAvWrap>#meDot{
+  position:absolute!important;
+  width:10px!important;height:10px!important;
+  min-width:10px!important;min-height:10px!important;
+  max-width:10px!important;max-height:10px!important;
+  flex:0 0 10px!important;
+  right:-1px!important;bottom:-1px!important;left:auto!important;top:auto!important;
+  display:block!important;
+  border-radius:50%!important;
+  border:2px solid rgba(6,18,10,.98)!important;
+  box-sizing:content-box!important;
+  z-index:4!important;
+  pointer-events:none!important;
+  overflow:visible!important;
+}
+/* Prevent generic avatar-child rules from turning the status dot into a full-size layer. */
+#meAvWrap>.me-dot{width:10px!important;height:10px!important}
+</style>
+
 </body>
 
 </html>
