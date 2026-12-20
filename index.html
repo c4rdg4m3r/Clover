@@ -3018,6 +3018,66 @@
             }
         }
 
+        /* Compact settings sizing and centered profile preview */
+        .modal-box.fullscreen .stabs {
+            width: 190px !important;
+            min-width: 190px !important;
+            padding: 26px 10px 18px !important;
+        }
+        .modal-box.fullscreen .stabs .stab {
+            min-height: 30px !important;
+            padding: 6px 9px !important;
+            font-size: 11px !important;
+        }
+        .modal-box.fullscreen .settings-panels {
+            padding: 28px 30px 34px !important;
+        }
+        .modal-box.fullscreen .settings-panel {
+            width: min(100%, 560px) !important;
+            max-width: 560px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        .modal-box.fullscreen .settings-panel > div:first-child {
+            margin-bottom: 16px !important;
+        }
+        .modal-box.fullscreen .settings-panel input:not([type="color"]):not([type="checkbox"]),
+        .modal-box.fullscreen .settings-panel textarea,
+        .modal-box.fullscreen .settings-panel select {
+            font-size: 12px !important;
+            padding-top: 8px;
+            padding-bottom: 8px;
+        }
+        .modal-box.fullscreen .cl-prof-side {
+            padding: 54px 18px 18px !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .modal-box.fullscreen .cl-prof-side > * {
+            width: min(100%, 390px) !important;
+            max-width: 390px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        @media (max-width: 760px) {
+            .modal-box.fullscreen .stabs {
+                width: 160px !important;
+                min-width: 160px !important;
+            }
+            .modal-box.fullscreen .settings-panels {
+                padding: 54px 16px 24px !important;
+            }
+        }
+        @media (max-width: 560px) {
+            .modal-box.fullscreen .stabs {
+                width: 58px !important;
+                min-width: 58px !important;
+            }
+            .modal-box.fullscreen .settings-panels {
+                padding: 54px 10px 20px !important;
+            }
+        }
+
         /* Profile modal styles are defined fully below (vertical Discord-style card). */
 
         @keyframes modalIn {
