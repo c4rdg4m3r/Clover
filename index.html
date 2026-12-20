@@ -15750,7 +15750,6 @@ function showProfile(username){
               <div class="qcp-head">
                 <div class="qcp-avwrap">
                   <div class="qcp-av" style="box-shadow:0 0 0 3px ${cardBgEff},0 0 16px ${_alphaHex(accent,.3)}">${avHtml(username,ud.avatarUrl||(isSelf&&me.avatarUrl)||((window._userAvCache||{})[username])||((window._userProfiles||{})[username]?.avatarUrl)||'',58)}<style>.qcp-av img{filter:blur(${Math.max(0,Math.min(20,Number(ud.avatarBlur)||0))}px);transform:scale(1.08)}</style></div>
-                  <span class="qcp-dot" style="background:${stColor(st)};box-shadow:0 0 0 3px ${cardBgEff}" title="${stLabel(st)}"></span>
                 </div>
                 <div class="qcp-id">
                   <div class="qcp-name" style="color:${cardText||'#fff'};text-shadow:0 0 12px ${_alphaHex(accent,.35)}">${esc(dn)}</div>
