@@ -12118,8 +12118,12 @@ function refreshMe(){
   slots.forEach(s=>{
     const av=document.getElementById(s.av);
     if(av){
-      av.innerHTML=avHtml(me.username,(me.avatarUrl&&String(me.avatarUrl).trim())?me.avatarUrl:'',32);
-      av.style.background='transparent';
+      const _bottomAvatarUrl=(me.avatarUrl&&String(me.avatarUrl).trim())?String(me.avatarUrl).trim():'';
+      av.innerHTML=_bottomAvatarUrl
+        ? `<img src="${esc(_bottomAvatarUrl)}" alt="" style="display:block;width:32px;height:32px;min-width:32px;min-height:32px;object-fit:cover;border-radius:50%" onerror="window._avErr&&window._avErr(this)"/>`
+        : `<div style="display:flex;width:32px;height:32px;min-width:32px;min-height:32px;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;background:${avatarColor(me.username)};color:#fff;font-size:11px;font-weight:700;line-height:1">${esc(inits(me.displayName||me.username))}</div>`;
+      av.style.setProperty('background','transparent','important');
+      av.style.setProperty('background-color','transparent','important');
     }
     const dot=document.getElementById(s.dot);
     if(dot){const st=me.status||'online';dot.dataset.status=st;dot.style.background='';}
@@ -23888,6 +23892,40 @@ select.qc6-in{cursor:pointer}
   position:relative!important;
   z-index:1!important;
 }
+</style>
+
+
+<style id="clover-bottom-avatar-layer-final">
+/* Keep the bottom account avatar as a transparent shell around one real avatar. */
+#meAvWrap,#meAv{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+#meAvWrap::before,#meAvWrap::after,#meAv::before,#meAv::after{
+  content:none!important;
+  display:none!important;
+}
+#meAv{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  border-radius:50%!important;
+}
+#meAv>img,#meAv>div{
+  position:relative!important;
+  z-index:2!important;
+  display:flex;
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;
+}
+#meAv>img{display:block!important;object-fit:cover!important}
+#meAv>.cl-deco{display:none!important}
+#meDot{z-index:5!important;pointer-events:none!important}
 </style>
 
 </body>
