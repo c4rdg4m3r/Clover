@@ -2881,6 +2881,92 @@
             }
         }
 
+        /* Three-column My Profile settings: preview left, editor center, tabs right. */
+        .modal-box.fullscreen .settings-body.cl-profile-layout-on {
+            display: grid !important;
+            grid-template-columns: minmax(250px, 310px) minmax(420px, 1fr) 224px !important;
+            grid-template-areas: "preview editor navigation";
+            align-items: stretch;
+            gap: 0;
+        }
+        .modal-box.fullscreen .settings-body.cl-profile-layout-on > .cl-prof-external {
+            grid-area: preview;
+            width: 100% !important;
+            min-width: 0;
+            max-height: 100%;
+            overflow-y: auto;
+            position: relative !important;
+            top: auto !important;
+            padding: 58px 18px 24px !important;
+            border-right: 1px solid rgba(148,163,184,.10);
+            background: #0c1711;
+            justify-content: flex-start !important;
+        }
+        .modal-box.fullscreen .settings-body.cl-profile-layout-on > .cl-prof-external > * {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        .modal-box.fullscreen .settings-body.cl-profile-layout-on > .settings-panels {
+            grid-area: editor;
+            min-width: 0;
+            width: 100%;
+            padding: 54px clamp(20px, 3vw, 46px) 42px !important;
+        }
+        .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs {
+            grid-area: navigation;
+            width: 224px !important;
+            min-width: 224px;
+            max-width: 224px;
+            border-right: 0 !important;
+            border-left: 1px solid rgba(148,163,184,.10);
+            padding: 58px 12px 22px !important;
+            background: #0c1711;
+        }
+        .modal-box.fullscreen .settings-body.cl-profile-layout-on .settings-panel {
+            margin-left: auto;
+            margin-right: auto;
+        }
+        @media (max-width: 1050px) {
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on {
+                grid-template-columns: minmax(210px, 260px) minmax(340px, 1fr) 190px !important;
+            }
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs {
+                width: 190px !important;
+                min-width: 190px;
+                max-width: 190px;
+            }
+        }
+        @media (max-width: 760px) {
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on {
+                grid-template-columns: minmax(0, 1fr) 68px !important;
+                grid-template-areas: "editor navigation" "preview preview";
+                overflow-y: auto;
+            }
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on > .cl-prof-external {
+                max-height: none;
+                border-right: 0;
+                border-top: 1px solid rgba(148,163,184,.10);
+                padding: 22px 14px !important;
+            }
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs {
+                width: 68px !important;
+                min-width: 68px;
+                max-width: 68px;
+                padding: 58px 4px 14px !important;
+            }
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs > div {
+                display: none;
+            }
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs .stab {
+                font-size: 0 !important;
+                text-align: center;
+                padding: 10px 3px;
+            }
+            .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs .stab i {
+                margin: 0 !important;
+            }
+        }
+
         /* Refined settings layout: compact navigation rail and readable content column. */
         .modal-box.fullscreen .settings-body {
             background: #101d15;
