@@ -6723,7 +6723,14 @@ async function _bootInner(){
   // Make sure QS exists FIRST, then sync membership
   // Only the platform owner may initialize or migrate the shared CloverServer.
   // Regular members must not run owner-only setup writes during login.
-  if(isQsOwner())await ensureQS();
+  if(isQsOwner()){
+    // Owner detection in the client can be ahead of the database's owner
+    // membership rule (for example after an account UID was recreated).
+    // A rejected server-wide migration must not prevent an authenticated
+    // user from entering Clover; member-scoped startup continues below.
+    try{await ensureQS();}
+    catch(e){console.warn('[QS] owner setup skipped; server rules rejected a server-level write:',e&& (e.code||e.message)||e);}
+  }
   // OWNER-ONLY backfill: every so often (weekly cap) sync registered users
   // into the CloverServer member list. SIGNUP ALREADY SELF-ENROLLS each new
   // account (see the signup flow's qs-member write), so this is only a
