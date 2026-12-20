@@ -12144,7 +12144,19 @@ function doSettings(){
   document.querySelector('.settings-body')?.addEventListener('change',unsSync);
   document.getElementById('unsBanSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
   document.getElementById('unsBanDiscard')?.addEventListener('click',()=>{forceClose();doSettings();});
-  document.getElementById('setEscPill')?.addEventListener('click',closeModal);
+  // Bind the visible close pill through a document-level capture handler.
+  // This remains reliable even if settings content is re-rendered or another
+  // child handler stops the normal click event.
+  if (!window._qcSettingsClosePillBound) {
+    window._qcSettingsClosePillBound = true;
+    document.addEventListener('click', function(e) {
+      const pill = e.target && e.target.closest ? e.target.closest('#setEscPill') : null;
+      if (!pill) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeModal();
+    }, true);
+  }
   document.getElementById('profTopSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
   // Bind settings events
   document.querySelectorAll('.stab[data-stab]').forEach(b=>b.addEventListener('click',()=>{
