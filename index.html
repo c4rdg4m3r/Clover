@@ -2725,6 +2725,13 @@
             flex-shrink: 0;
         }
 
+        /* Settings bar buttons: compact, right-aligned — no flex stretching */
+        .modal-box.fullscreen .modal-footer button {
+            flex: 0 0 auto;
+            padding: 10px 26px;
+            font-size: 12.5px
+        }
+
         /* ESC pill — pinned to the modal corner now, not the viewport */
         .fs-esc {
             position: absolute;
@@ -2919,6 +2926,33 @@
             transition: all .18s;
             font-family: var(--grotesk);
             letter-spacing: .5px
+        }
+
+        /* Elevated primary action (settings footer Save, dialog Save, profile CTAs) */
+        .btn-accent-solid {
+            padding: 10px 24px;
+            border: none;
+            border-radius: var(--r8);
+            background: linear-gradient(135deg, #34d399, #16a34a);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all .18s;
+            font-family: var(--grotesk);
+            letter-spacing: .5px;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, .3)
+        }
+
+        .btn-accent-solid:hover {
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(34, 197, 94, .4)
+        }
+
+        .btn-accent-solid:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(34, 197, 94, .3)
         }
 
         .btn-sub:hover {
