@@ -15750,6 +15750,7 @@ function showProfile(username){
               <div class="qcp-head">
                 <div class="qcp-avwrap">
                   <div class="qcp-av" style="box-shadow:0 0 0 3px ${cardBgEff},0 0 16px ${_alphaHex(accent,.3)}">${avHtml(username,ud.avatarUrl||(isSelf&&me.avatarUrl)||((window._userAvCache||{})[username])||((window._userProfiles||{})[username]?.avatarUrl)||'',58)}<style>.qcp-av img{filter:blur(${Math.max(0,Math.min(20,Number(ud.avatarBlur)||0))}px);transform:scale(1.08)}</style></div>
+                  <span class="qcp-dot" style="background:${stColor(st)};box-shadow:0 0 0 3px ${cardBgEff}" title="${stLabel(st)}"></span>
                 </div>
                 <div class="qcp-id">
                   <div class="qcp-name" style="color:${cardText||'#fff'};text-shadow:0 0 12px ${_alphaHex(accent,.35)}">${esc(dn)}</div>
@@ -19886,40 +19887,6 @@ auth.onAuthStateChanged(async user=>{
         /* ============ Clover add-on v3.0 (drawn cosmetics, cropper, glow theme, Discord sizing) ============ */
 /* ======================================================================
    Clover add-on v3.0  —  append as a NEW <script> block before 
-<style id="clover-profile-view-discord-header">
-/* Profile view: place the large avatar on the left, with identity beside it. */
-.modal-box.profile .qcp-head{
-  display:flex!important;
-  align-items:center!important;
-  gap:16px!important;
-  margin-top:0!important;
-  min-width:0!important;
-}
-.modal-box.profile .qcp-avwrap{
-  width:104px!important;
-  height:104px!important;
-  flex:0 0 104px!important;
-  margin:-52px 0 8px!important;
-  display:block!important;
-}
-.modal-box.profile .qcp-av{
-  width:104px!important;
-  height:104px!important;
-  margin:0!important;
-}
-.modal-box.profile .qcp-id{
-  flex:1 1 auto!important;
-  min-width:0!important;
-  padding:0 0 4px!important;
-  text-align:left!important;
-}
-.modal-box.profile .qcp-name,
-.modal-box.profile .qcp-handle{
-  text-align:left!important;
-  justify-content:flex-start!important;
-}
-</style>
-
 </body>.
    Part 1: QC_ART — the built-in artwork pack. Every decoration, name banner
    and profile-animation sprite is now an actual DRAWING (inline SVG), not an
