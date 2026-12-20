@@ -14059,7 +14059,12 @@ function roleColorFor(username){
   const m=srvData.members[username];
   if(!m)return hue(username);
   let best=null;
-  const baseKey=m.role||'member';
+  // Match the member-list owner display lock: only the actual platform owner
+  // may receive the built-in Owner color. Stale/incorrect owner flags must not
+  // turn TreehouseAlt (or another regular member) orange.
+  const isActualOwner=String(username).toLowerCase()===String(OWNER||'').toLowerCase();
+  const rawBaseKey=m.role||'member';
+  const baseKey=(rawBaseKey==='owner'&&!isActualOwner)?'member':rawBaseKey;
   const base=ROLES[baseKey];
   if(base){
     const baseCol=(srvData.builtinColors&&srvData.builtinColors[baseKey])||base.color;
