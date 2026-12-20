@@ -18466,7 +18466,7 @@ auth.onAuthStateChanged(async user=>{
         for (let i = 0; i < count; i++) {
           const a = start + i * 360 / count, rad = a * Math.PI / 180;
           const g = count === 1 ? gs1 : gs;
-          s += `<img src="${art.glyph}" alt="" style="position:absolute;left:${(R + Math.cos(rad) * r - g / 2).toFixed(1)}px;top:${(R + Math.sin(rad) * r - g / 2).toFixed(1)}px;width:${g}px;height:${g}px;filter:drop-shadow(0 0 4px ${b.glow})"/>`;
+          s += `<img src="${art.glyph}" alt="" style="position:absolute;left:${(R + Math.cos(rad) * r - g / 2).toFixed(1)}px;top:${(R + Math.sin(rad) * r - g / 2).toFixed(1)}px;width:${g}px!important;height:${g}px!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important;object-fit:contain!important;filter:drop-shadow(0 0 4px ${b.glow})"/>`;
         }
         return `<div class="cl-deco" style="${box}">${s}</div>`;
       }
@@ -18479,7 +18479,7 @@ auth.onAuthStateChanged(async user=>{
       return `<div class="cl-deco" style="${box}">${s}</div>`;
     }
     const u = cust && _safeImgUrl(cust.media);
-    return u ? `<div class="cl-deco" style="${box}"><img src="${esc(u)}" style="width:100%;height:100%;object-fit:contain"/></div>` : '';
+    return u ? `<div class="cl-deco" style="${box}"><img src="${esc(u)}" style="width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important;object-fit:contain!important"/></div>` : '';
   }
   async function paintDecoId(host, id, sz) {
     if (!host) return;
@@ -18579,7 +18579,10 @@ auth.onAuthStateChanged(async user=>{
       el.dataset.qcd = key; jobs.push(paintDecoId(el, id, sz));
     };
     document.querySelectorAll('#msgs .msg-av[data-profile]').forEach(el => mark(el, el.dataset.profile, 40));
-    document.querySelectorAll('#members .mem-av-inner').forEach(el => { const r = el.closest('[data-memname]'); if (r) mark(el, r.dataset.memname, 30); });
+    /* Decorations stick out past the avatar edge, so they must live on the outer .mem-av
+       (overflow:visible), NOT on .mem-av-inner (round + overflow:hidden), which chopped them off. */
+    document.querySelectorAll('#members .mem-av-inner>.cl-deco').forEach(x => x.remove());
+    document.querySelectorAll('#members .mem-av').forEach(el => { const r = el.closest('[data-memname]'); if (r) mark(el, r.dataset.memname, 32); });
     ['meAv', 'dmMeAv'].forEach(i => { const el = $(i); if (el && me.username) mark(el, me.username, 32); });
     document.querySelectorAll('#members .mem-row[data-memname]').forEach(row => {
       const u = row.dataset.memname, id = (EQ[u] || {}).nameBanner || '', key = u + '|' + id;
@@ -19187,7 +19190,7 @@ auth.onAuthStateChanged(async user=>{
     const box = document.createElement('div'); box.className = 'cl-adm-prev';
     if (!media) { box.textContent = 'No media'; return box; }
     if (s.type === 'decoration') box.innerHTML = `<div style="position:relative;width:84px;height:84px"><div class="cl-adm-avbase"></div>${decoHtml('custom', 84, { media })}</div>`;
-    else if (s.type === 'nameBanner') box.innerHTML = `<div class="cl-npstrip" style="background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,.05)),${cssUrl(media)};background-size:cover;margin:0 8px">${esc(s.byDisplay || s.by)}</div>`;
+    else if (s.type === 'nameBanner') box.innerHTML = `<div class="cl-npstrip" style="${eattr('background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,.05)),' + cssUrl(media) + ';background-size:cover;margin:0 8px')}">${esc(s.byDisplay || s.by)}</div>`;
     else { const p = s.params || {}, sp = clamp(p.speed || 8, 3, 16), sz = clamp(p.size || 20, 10, 48); const h = document.createElement('div'); h.className = 'cl-abs cl-animhost'; box.appendChild(h); buildAnim(h, { img: media, motion: p.motion || 'fall', count: clamp(p.count || 12, 3, 28), dur: [sp * .7, sp * 1.3], size: [sz * .7, sz * 1.2] }); }
     return box;
   }
@@ -19525,8 +19528,10 @@ auth.onAuthStateChanged(async user=>{
   function discCard(d) {
     const iconSafe = _safeImgUrl(d.iconUrl), bn = _safeImgUrl(d.banner);
     const tags = Array.isArray(d.discoveryTags) ? d.discoveryTags.slice(0, 5) : [];
-    return `<div class="cl-dcard"><div class="cl-dcard-bn" style="${bn ? 'background-image:' + cssUrl(bn) : ''}"></div>
-      <div class="cl-dcard-ic" style="${iconSafe ? 'background-image:' + cssUrl(iconSafe) : ''}">${iconSafe ? '' : `<span style="font-weight:800">${esc(srvInitials(d.name))}</span>`}</div>
+    /* url("…") contains double quotes, so the whole style string must be attribute-escaped
+       or the style="" attribute ends early and the banner/icon never render. */
+    return `<div class="cl-dcard"><div class="cl-dcard-bn" style="${bn ? eattr('background-image:' + cssUrl(bn) + ';background-size:cover;background-position:center') : ''}"></div>
+      <div class="cl-dcard-ic" style="${iconSafe ? eattr('background-image:' + cssUrl(iconSafe) + ';background-size:cover;background-position:center') : ''}">${iconSafe ? '' : (d.iconEmoji ? `<span style="font-size:22px;line-height:1">${esc(d.iconEmoji)}</span>` : `<span style="font-weight:800">${esc(srvInitials(d.name))}</span>`)}</div>
       <div class="cl-dcard-b"><h3>${esc(d.name)}${d.official ? `<span class="cl-off" title="Official server" style="display:inline-flex;align-items:center;margin-left:7px;color:#23a55a;font-size:13px;vertical-align:-1px;filter:drop-shadow(0 0 5px rgba(35,165,90,.55))"><i class="fa-solid fa-circle-check"></i></span>` : ''}</h3><p>${esc(d.description || '')}</p>
         ${tags.length ? `<div style="font-size:10px;color:#94a49a;font-family:var(--mono);letter-spacing:.4px;overflow-wrap:anywhere">${tags.map(t => esc(t)).join(' · ')}</div>` : ''}
         <div class="cl-dcard-f"><span><i class="fa-solid fa-user-group"></i> ${d.memberCount || 0} members · ${esc(d.category || 'Community')}</span>
@@ -19733,7 +19738,7 @@ auth.onAuthStateChanged(async user=>{
           if(!ok){
             try{var q=JSON.parse(localStorage.getItem(_bugKey)||'[]');q.push(rec);localStorage.setItem(_bugKey,JSON.stringify(q));}catch(e){}
             toast('Report saved on this device — it will be sent next time you sign in','info');
-          }else{toast('Report sent — thank you!','success');try{window.qcGrantBadge&&window.qcGrantBadge(me.username,'reporter','Submitted a bug report');}catch(e){}}
+          }else{toast('Report sent — thank you!','success');}
           if(ok){try{window.qcNotifyStaff&&window.qcNotifyStaff('🐞 New bug report from @'+me.username+': '+t,'info');}catch(e){}}
           closeModal();
         }
@@ -20602,7 +20607,7 @@ auth.onAuthStateChanged(async user=>{
     supporter: { name: 'Supporter',   emoji: '💚', color: '#16a34a', desc: 'Supports the platform', icon: QC_BADGE_ICONS.supporter },
     early:     { name: 'Early Member',emoji: '🌱', color: '#fbbf24', desc: 'Joined in the early days', icon: QC_BADGE_ICONS.early },
     winner:    { name: 'Event Winner',emoji: '🏆', color: '#fbbf24', desc: 'Won a community event', icon: QC_BADGE_ICONS.winner },
-    reporter:  { name: 'Reporter',    emoji: '🚩', color: '#f0b232', desc: 'Sent a bug report', icon: QC_BADGE_ICONS.reporter }
+    reporter:  { name: 'Reporter',    emoji: '🚩', color: '#f0b232', desc: 'Had a bug report approved', icon: QC_BADGE_ICONS.reporter }
   };
   /* Bug-report badge ladder: [fixedCountRequired, badgeId], ascending. */
   const QC_BUG_TIERS = [[1,'bughunter'],[5,'bugsprayer'],[10,'bugkiller'],[20,'bugexterminator'],[35,'bugapocalypse']];
@@ -20664,6 +20669,7 @@ auth.onAuthStateChanged(async user=>{
       Object.values(perUser || {}).forEach(group => Object.values(group || {}).forEach(tally));
       for (const u of Object.keys(byUser)) {
         const fixed = await window.qcCountFixedBugs(u);
+        if (fixed >= 1) await window.qcGrantBadge(u, 'reporter', 'Bug report approved');
         for (const [need, bid] of QC_BUG_TIERS) {
           if (fixed >= need) await window.qcGrantBadge(u, bid, fixed + ' fixed bug reports');
         }
@@ -20903,7 +20909,6 @@ auth.onAuthStateChanged(async user=>{
       try { await activeRef.child(id).set(rec); }
       catch (e) { toast('Could not submit report. You may already have 5 open reports.', 'error'); return; }
       try { qnotify(OWNER, '🐞 New bug report from @' + me.username + ': ' + title, 'info'); } catch (e) {}
-      try { window.qcGrantBadge(me.username, 'reporter'); } catch (e) {}
       toast('Report sent — thank you!', 'success');
       closeModal();
     }
@@ -20939,6 +20944,7 @@ auth.onAuthStateChanged(async user=>{
           // all three stores (records users who submitted bugs before the ladder
           // existed) and grant every earned tier: 1 Bug Hunter, 5 Bug Sprayer,
           // 10 Bug Killer, 20 Bug Exterminator, 35 Bug Apocalypse.
+          await window.qcGrantBadge(r.by,'reporter','Bug report approved: \"'+r.title+'\"');
           const fixedCount=await window.qcCountFixedBugs(r.by);
           const note='Bug \"'+r.title+'\" fixed';
           for(const [need,bid] of QC_BUG_TIERS){
