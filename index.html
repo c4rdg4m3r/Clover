@@ -6620,11 +6620,15 @@ async function _bootInner(){
     // Rebuild the lookup indexes too — these were wiped along with the profile.
     try{await db.ref('usernames/'+me.username.toLowerCase()).set(me.username);}catch(e){}
     try{await db.ref('uidIndex/'+me.uid).set(me.username);}catch(e){}
-    // If their email lookup is missing, write that back so future logins
-    // via email-instead-of-username work.
+    // Only persist a real contact email here. Password accounts use a
+    // synthetic username@quantumchat.app Firebase Auth address; saving that
+    // as the profile email overwrites the real address entered at signup.
     try{
-      const email=auth.currentUser&&auth.currentUser.email;
-      if(email){
+      const user=auth.currentUser;
+      const email=user&&user.email;
+      const isGoogle=!!(user&&user.providerData&&user.providerData.some(p=>p.providerId==='google.com'));
+      const isSynthetic=!!(email&&email.toLowerCase()===uToEmail(me.username).toLowerCase());
+      if(email&&isGoogle&&!isSynthetic){
         const ek=String(email).replace(/\./g,'_').toLowerCase();
         await db.ref('users/'+me.username).update({email: email, emailKey: ek});
         await db.ref('emailIndex/'+ek).set(me.username);
@@ -6648,7 +6652,12 @@ async function _bootInner(){
   me.displayName=ud.displayName||me.username;
   me.avatarUrl=ud.avatarUrl||me.avatarUrl||'';
   me.role=ud.role||'member';
-  me.email=ud.email||me.email||(auth.currentUser&&auth.currentUser.providerData&&auth.currentUser.providerData.some(p=>p.providerId==='google.com')?auth.currentUser.email:'')||'';
+  // Never show the synthetic Firebase login address as a contact email.
+  // Prefer the real profile email; OAuth email is a fallback only for Google.
+  const _profileEmail=String(ud.email||'').trim();
+  const _syntheticEmail=_profileEmail.toLowerCase()===uToEmail(me.username).toLowerCase();
+  const _googleEmail=(auth.currentUser&&auth.currentUser.providerData&&auth.currentUser.providerData.some(p=>p.providerId==='google.com'))?auth.currentUser.email:'';
+  me.email=(!_syntheticEmail&&_profileEmail)?_profileEmail:(_googleEmail||'');
   // ── POST-BOOT: auto-enter CloverServer after a fresh registration ──
   try{ if(localStorage.getItem('qc_enterQS')==='1'){ localStorage.removeItem('qc_enterQS'); (function _goQS(tries){ setTimeout(function(){ try{ const qs=(typeof myServers!=='undefined'&&Array.isArray(myServers))?myServers.find(function(s){return s&&s.id===QS_ID;}):null; if(qs){ joinServer(QS_ID); const gen=(qs.channels||[]).find(function(c){return c&&c.type==='text'&&c.id;}); if(gen)setTimeout(function(){try{joinCh(gen.id);}catch(e){}},120); } else if(tries<10)_goQS(tries+1); }catch(e){} },500); })(0); } }catch(e){}
   // ── POST-BOOT: accounts without an email on file must add one ──
