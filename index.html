@@ -12076,16 +12076,29 @@ function doSettings(){
   // unsaved-changes guard (Close button, ESC key and backdrop click all
   // route through closeModal, which consults the guard).
   clean=snap();
+  // Keep the warning directly at the top of Edit Profile. Pressing Escape
+  // with pending edits reveals it and smoothly returns the user to the save control.
+  const unsBan=document.getElementById('setUnsavedBanner');
+  const profilePanel=document.getElementById('s-profile');
+  if(unsBan&&profilePanel) profilePanel.insertBefore(unsBan,profilePanel.firstChild);
+  const revealUnsaved=()=>{
+    if(unsBan)unsBan.style.display='flex';
+    const profileTab=document.querySelector('.stab[data-stab="s-profile"]');
+    const panels=document.querySelector('.settings-panels');
+    if(profileTab&&!profileTab.classList.contains('on')) profileTab.click();
+    requestAnimationFrame(()=>{
+      const target=document.getElementById('s-profile');
+      if(panels) panels.scrollTo({top:0,behavior:'smooth'});
+      if(target) target.scrollTo({top:0,behavior:'smooth'});
+      if(unsBan) unsBan.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  };
   window._closeGuard=()=>{
     if(snap()===clean)return 'ok';
-    unsavedPrompt({
-      save:async()=>{const ok=await saveSettings();if(ok!==false){clean=snap();forceClose();}},
-      discard:()=>{clean=snap();forceClose();}
-    });
+    revealUnsaved();
     return 'blocked';
   };
   // Top unsaved-changes banner + ESC pill + profile-tab Save (bottom bar is gone)
-  const unsBan=document.getElementById('setUnsavedBanner');
   const unsSync=()=>{if(unsBan)unsBan.style.display=snap()===clean?'none':'flex';};
   document.querySelector('.settings-body')?.addEventListener('input',unsSync);
   document.querySelector('.settings-body')?.addEventListener('change',unsSync);
