@@ -19312,18 +19312,53 @@ auth.onAuthStateChanged(async user=>{
     badges: { title: 'Badges', sub: 'Grant or revoke member badges.' },
     stats: { title: 'Overview', sub: 'A quick pulse on art submissions.' }
   };
-  /* Live pending counts for the tab badges (mirrors installAdminWatch rules). */
+  /* Live pending counts for the admin sidebar. Bug reports are watched in
+     all three storage locations and deduplicated by report ID, so marking a
+     report Fixed removes it from the badge as soon as Firebase syncs. */
   async function paintAdmCounts() {
+    // Remove listeners from a previous opening of the admin panel.
+    if (window._qcAdmBugCountWatch) {
+      Object.entries(window._qcAdmBugCountWatch).forEach(([path, cb]) => {
+        try { db.ref(path).off('value', cb); } catch (e) {}
+      });
+    }
+    const bugSources = {
+      bugReports: null,
+      openBugReports: null,
+      userBugReports: null
+    };
+    const paintBugs = () => {
+      const seen = {};
+      const isOpen = r => {
+        if (!r || !r.id) return false;
+        const raw = String(r.tag || r.status || 'open').toLowerCase();
+        return !['accepted', 'approved', 'declined', 'dismissed', 'duplicate', 'fixed'].includes(raw);
+      };
+      Object.values(bugSources.bugReports || {}).forEach(r => {
+        if (isOpen(r)) seen[r.id] = 1;
+      });
+      Object.values(bugSources.openBugReports || {}).forEach(rows => {
+        Object.values(rows || {}).forEach(r => { if (isOpen(r)) seen[r.id] = 1; });
+      });
+      Object.values(bugSources.userBugReports || {}).forEach(rows => {
+        Object.values(rows || {}).forEach(r => { if (isOpen(r)) seen[r.id] = 1; });
+      });
+      const el = document.querySelector('#modalBox .qc-adm-tabcount[data-cnt="bugs"]');
+      if (el) {
+        const n = Object.keys(seen).length;
+        el.textContent = String(n);
+        el.classList.toggle('zero', !n);
+      }
+    };
+    window._qcAdmBugCountWatch = {};
+    Object.keys(bugSources).forEach(path => {
+      const cb = snap => { bugSources[path] = snap.val() || {}; paintBugs(); };
+      window._qcAdmBugCountWatch[path] = cb;
+      db.ref(path).on('value', cb, () => {});
+    });
+
+    // Suggestions and art keep their existing pending-only counts.
     const jobs = [
-      ['bugs', async () => {
-        const [a, b] = await Promise.all([
-          db.ref('bugReports').once('value').catch(() => null),
-          db.ref('userBugReports').once('value').catch(() => null)]);
-        const seen = {};
-        Object.values((a && a.val()) || {}).forEach(r => { if (isBug(r)) seen[r.id] = 1; });
-        Object.values((b && b.val()) || {}).forEach(rows => Object.values(rows || {}).forEach(r => { if (isBug(r)) seen[r.id] = 1; }));
-        return Object.keys(seen).length;
-      }],
       ['sugg', async () => { const s = await db.ref('suggestions').once('value').catch(() => null); return Object.values((s && s.val()) || {}).filter(r => String((r && r.status) || 'pending') === 'pending').length; }],
       ['art', async () => { const s = await db.ref('cosmeticSubmissions').once('value').catch(() => null); return Object.values((s && s.val()) || {}).filter(r => r && r.status === 'pending').length; }]
     ];
