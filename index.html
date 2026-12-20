@@ -21065,17 +21065,47 @@ auth.onAuthStateChanged(async user=>{
     body.innerHTML = '<div style="color:var(--muted);padding:30px;text-align:center">Loading…</div>';
     if (tab === 'bugs') {
       const [_active,_direct,_perUser]=await Promise.all([qget('openBugReports'),qget('bugReports'),qget('userBugReports')]);
-      const seen={},all=[];
-      Object.values(_active||{}).forEach(reps=>Object.values(reps||{}).forEach(r=>{if(r&&r.id&&!seen[r.id]){seen[r.id]=1;all.push({...r,_active:true});}}));
-      Object.values(_direct||{}).forEach(r=>{if(r&&r.id&&!seen[r.id]){seen[r.id]=1;all.push({...r,_active:false});}});
-      Object.entries(_perUser||{}).forEach(([u2,reps])=>Object.values(reps||{}).forEach(r=>{if(r&&r.id&&!seen[r.id]){seen[r.id]=1;all.push({...r,_active:false,_ubr:u2});}}));
+      // Merge duplicate copies by ID, preferring the canonical bugReports
+      // record so a stale openBugReports/userBugReports copy cannot resurrect
+      // a report that staff already marked Fixed, Declined or Duplicate.
+      const latest={};
+      Object.entries(_perUser||{}).forEach(([u2,reps])=>Object.values(reps||{}).forEach(r=>{if(r&&r.id)latest[r.id]={...r,_active:false,_ubr:u2};}));
+      Object.values(_active||{}).forEach(reps=>Object.values(reps||{}).forEach(r=>{if(r&&r.id)latest[r.id]={...r,_active:true};}));
+      Object.values(_direct||{}).forEach(r=>{if(r&&r.id)latest[r.id]={...r,_active:false};});
+      const all=Object.values(latest);
       all.sort((a,b)=>b.at-a.at);
       const colors={Open:'#f0b232',Approved:'#22c55e',Accepted:'#22c55e',Declined:'#94a49a',Fixed:'#23a55a',Duplicate:'#86efac'};
       const tagOf=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':'Open';};
       const filters=['Open','Approved','Declined','Duplicate','Fixed','All'];
       const activeFilter=filters.includes(bugFilter)?bugFilter:'Open';
       const shown=all.filter(r=>activeFilter==='All'||tagOf(r)===activeFilter);
-      body.innerHTML='<div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:8px">Bugs <span style="color:var(--muted);font-size:14px">/ Bug Reports · '+all.length+'</span></div><div class="cl-row" id="qcBugFilters" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+filters.map(f=>'<button type="button" data-bf="'+f+'" class="'+(f===activeFilter?'btn-sub':'btn-ghost')+'" style="padding:6px 10px;font-size:11px">'+f+' ('+all.filter(r=>f==='All'||tagOf(r)===f).length+')</button>').join('')+'</div><div id="qcBugList"></div>';
+      body.innerHTML='<div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:8px">Bugs <span id="qcBugHeaderCount" style="color:var(--muted);font-size:14px">/ Bug Reports · '+shown.length+'</span></div><div class="cl-row" id="qcBugFilters" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+filters.map(f=>'<button type="button" data-bf="'+f+'" class="'+(f===activeFilter?'btn-sub':'btn-ghost')+'" style="padding:6px 10px;font-size:11px">'+f+' ('+all.filter(r=>f==='All'||tagOf(r)===f).length+')</button>').join('')+'</div><div id="qcBugList"></div>';
+      // Keep the displayed count and filter totals synced with Firebase while
+      // the Bug Reports page is open. Detach listeners from the prior render.
+      if(window._qcBugQueueWatch)Object.entries(window._qcBugQueueWatch).forEach(([p,cb])=>{try{db.ref(p).off('value',cb);}catch(e){}});
+      const live={bugReports:_direct||{},openBugReports:_active||{},userBugReports:_perUser||{}};
+      const paintLiveBugCounts=()=>{
+        const merged={};
+        Object.values(live.userBugReports||{}).forEach(rows=>Object.values(rows||{}).forEach(r=>{if(r&&r.id)merged[r.id]=r;}));
+        Object.values(live.openBugReports||{}).forEach(rows=>Object.values(rows||{}).forEach(r=>{if(r&&r.id)merged[r.id]=r;}));
+        Object.values(live.bugReports||{}).forEach(r=>{if(r&&r.id)merged[r.id]=r;});
+        const rows=Object.values(merged);
+        const liveTag=r=>{const raw=String(r.tag||r.status||'open').toLowerCase();return raw==='accepted'||raw==='approved'?'Approved':raw==='declined'||raw==='dismissed'?'Declined':raw==='duplicate'?'Duplicate':raw==='fixed'?'Fixed':'Open';};
+        const count=rows.filter(r=>activeFilter==='All'||liveTag(r)===activeFilter).length;
+        const head=body.querySelector('#qcBugHeaderCount');
+        if(head)head.textContent='/ Bug Reports · '+count;
+        body.querySelectorAll('[data-bf]').forEach(btn=>{
+          const f=btn.dataset.bf;
+          btn.textContent=f+' ('+rows.filter(r=>f==='All'||liveTag(r)===f).length+')';
+        });
+      };
+      window._qcBugQueueWatch={};
+      Object.keys(live).forEach(path=>{
+        const cb=snap=>{live[path]=snap.val()||{};paintLiveBugCounts();};
+        window._qcBugQueueWatch[path]=cb;
+        db.ref(path).on('value',cb,()=>{});
+      });
+      paintLiveBugCounts();
       body.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>window.qcAdminTab('bugs',body,b.dataset.bf));
       const wrap=$('qcBugList');
       wrap.innerHTML=shown.length?shown.map(r=>{const tag=tagOf(r);return '<div class="cl-bug" data-bug="'+eattr(r.id)+'"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="cl-status" style="background:'+rgba(colors[tag]||'#999',.15)+';color:'+(colors[tag]||'#999')+'">'+esc(tag.toUpperCase())+'</span>'+((r.labels||[]).map(l=>{const f=(window.QC_BUG_LABELS||[]).find(x=>x[0]===l);const c=(f||[0,'#94a49a'])[1];return '<span class="cl-status" style="background:'+rgba(c,.15)+';color:'+c+'">'+esc(l)+'</span>';}).join(''))+'<span class="t">'+esc(r.title)+'</span></div><div class="m">by <strong style="color:'+hue(r.by)+'">'+esc(r.byName||r.by)+'</strong> (@'+esc(r.by)+') · '+fmtTimeFull(r.at)+'</div><div style="font-size:12px;color:#c9dccd;line-height:1.5;white-space:pre-wrap">'+esc(r.desc)+'</div>'+((r.atts&&r.atts.length)?r.atts.map(a=>a.kind==='video'?'<video src="'+esc(a.url)+'" controls preload="metadata" style="max-width:100%;max-height:190px;border-radius:8px;border:1px solid rgba(34,197,94,.25);margin-top:8px;display:block;background:#000"></video>':(qSafeImg(a.url)?'<img src="'+esc(a.url)+'" alt="attachment" style="max-width:100%;max-height:190px;border-radius:8px;border:1px solid rgba(34,197,94,.25);margin-top:8px;display:block"/>':'')).join(''):(r.img&&qSafeImg(r.img)?'<img src="'+esc(r.img)+'" alt="attachment" style="max-width:100%;max-height:190px;border-radius:8px;border:1px solid rgba(34,197,94,.25);margin-top:8px;display:block"/>':''))+(r.reply?'<div style="font-size:11.5px;color:#4ade80;margin-top:6px"><strong>Staff message:</strong> '+esc(r.reply)+'</div>':'')+'<div class="cl-row" style="margin-top:8px;align-items:flex-start;flex-wrap:wrap" data-acts></div></div>';}).join(''):'<div style="padding:40px;text-align:center;color:var(--muted)">No reports in this tab.</div>';
