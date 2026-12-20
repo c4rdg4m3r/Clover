@@ -18665,7 +18665,11 @@ auth.onAuthStateChanged(async user=>{
       sp = sp || {};
     }
     if (!card.isConnected) return;
-    const eq = udata.equip || {};
+    // Cosmetics are mirrored as flat public fields, but older accounts may
+    // still have the equipped decoration only under users/<name>/equip.
+    let privateEquip = {};
+    try { privateEquip = (await get('users/' + u + '/equip')) || {}; } catch (e) {}
+    const eq = Object.assign({}, privateEquip, udata.equip || {});
     const bnEl = card.querySelector('.qcp-banner');
     const bnSafe = _safeImgUrl(spBn || '') || _safeImgUrl(bn || '') || _safeImgUrl(bg || '');
     if (bnEl && bnSafe) {
@@ -18676,7 +18680,7 @@ auth.onAuthStateChanged(async user=>{
     }
     // Public profile mirrors store cosmetics/theme as flat fields; older profiles
     // only have them in equip. Support both shapes without changing the schema.
-    const decoId = udata.avatarDecoration || eq.decoration || '';
+    const decoId = (udata.avatarDecoration && udata.avatarDecoration !== 'none') ? udata.avatarDecoration : (eq.decoration || '');
     const avHost = card.querySelector('.qcp-av');
     if (avHost) {
       avHost.style.overflow = 'visible';
@@ -18735,7 +18739,7 @@ auth.onAuthStateChanged(async user=>{
         av.innerHTML = `<img src="${esc(sa)}" style="width:100%;height:100%;object-fit:cover"/>`;
         av.style.overflow = 'visible';
         av.style.position = 'relative';
-        paintDecoId(av, udata.avatarDecoration || eq.decoration || '', 58).catch(() => {});
+        paintDecoId(av, decoId, 58).catch(() => {});
       }
     }
     if (handleEl && sp.nick) { const t = document.createElement('span'); t.className = 'cl-srv-tag'; t.style.cssText = 'font-size:9px;color:#88c4a0;font-family:var(--mono);opacity:.85'; t.textContent = ' · Server profile'; handleEl.appendChild(t); }
@@ -24098,6 +24102,32 @@ select.qc6-in{cursor:pointer}
 </style>
 
 
+
+<style id="clover-profile-avatar-decoration-fix">
+/* Profile decorations sit centered over the avatar without being clipped.
+   The avatar image itself stays circular; only the overlay host overflows. */
+.qcp-av{
+  position:relative!important;
+  overflow:visible!important;
+  display:block!important;
+  flex:0 0 58px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+.qcp-av>.cl-deco{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  pointer-events:none!important;
+  z-index:8!important;
+}
+.qcp-av>img,.qcp-av>div:not(.cl-deco){
+  position:relative;
+  z-index:1;
+}
+.qcp-av>.cl-deco img{object-fit:contain!important}
+</style>
 <style id="clover-avatar-no-outline">
 /* Remove decorative rings/outlines from avatars throughout Clover. */
 .msg-av,.av-img,.me-av,.mem-av,.qcp-av,.profile-avatar,.profile-pic,
