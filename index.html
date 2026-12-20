@@ -19328,24 +19328,26 @@ auth.onAuthStateChanged(async user=>{
       userBugReports: null
     };
     const paintBugs = () => {
-      const seen = {};
+      const latest = {};
       const isOpen = r => {
         if (!r || !r.id) return false;
         const raw = String(r.tag || r.status || 'open').toLowerCase();
         return !['accepted', 'approved', 'declined', 'dismissed', 'duplicate', 'fixed'].includes(raw);
       };
-      Object.values(bugSources.bugReports || {}).forEach(r => {
-        if (isOpen(r)) seen[r.id] = 1;
+      // Apply lower-priority legacy copies first. bugReports is the canonical
+      // record and must win when an older userBugReports copy is still open.
+      Object.values(bugSources.userBugReports || {}).forEach(rows => {
+        Object.values(rows || {}).forEach(r => { if (r && r.id) latest[r.id] = r; });
       });
       Object.values(bugSources.openBugReports || {}).forEach(rows => {
-        Object.values(rows || {}).forEach(r => { if (isOpen(r)) seen[r.id] = 1; });
+        Object.values(rows || {}).forEach(r => { if (r && r.id) latest[r.id] = r; });
       });
-      Object.values(bugSources.userBugReports || {}).forEach(rows => {
-        Object.values(rows || {}).forEach(r => { if (isOpen(r)) seen[r.id] = 1; });
+      Object.values(bugSources.bugReports || {}).forEach(r => {
+        if (r && r.id) latest[r.id] = r;
       });
+      const n = Object.values(latest).filter(isOpen).length;
       const el = document.querySelector('#modalBox .qc-adm-tabcount[data-cnt="bugs"]');
       if (el) {
-        const n = Object.keys(seen).length;
         el.textContent = String(n);
         el.classList.toggle('zero', !n);
       }
