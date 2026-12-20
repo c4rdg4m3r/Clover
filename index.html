@@ -12213,8 +12213,9 @@ function doSettings(){
   }
   document.getElementById('profTopSave')?.addEventListener('click',async()=>{await onSetSave();unsSync();});
   // Explicitly reset the landing tab on every Settings open.
-  document.querySelectorAll('.stab[data-stab]').forEach(b=>b.classList.toggle('on', b.dataset.stab === 's-profile'));
-  document.querySelectorAll('.settings-panel').forEach(panel=>panel.classList.toggle('on', panel.id === 's-profile'));
+  // Settings gear opens directly to My Account.
+  document.querySelectorAll('.stab[data-stab]').forEach(b=>b.classList.toggle('on', b.dataset.stab === 's-account'));
+  document.querySelectorAll('.settings-panel').forEach(panel=>panel.classList.toggle('on', panel.id === 's-account'));
   const settingsPanelScroller = document.querySelector('.settings-panels');
   if (settingsPanelScroller) settingsPanelScroller.scrollTop = 0;
   // Bind settings events
