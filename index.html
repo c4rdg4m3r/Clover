@@ -6639,7 +6639,7 @@ async function _bootInner(){
     try{const fresh=await db.ref('users/'+me.username).once('value');ud=fresh.val()||ud;}catch(e){}
   }
   me.displayName=ud.displayName||me.username;
-  me.avatarUrl=ud.avatarUrl||'';
+  me.avatarUrl=ud.avatarUrl||me.avatarUrl||'';
   me.role=ud.role||'member';
   me.email=ud.email||'';
   // ── POST-BOOT: auto-enter CloverServer after a fresh registration ──
@@ -12093,19 +12093,20 @@ function refreshMe(){
   if(me.username&&!me.avatarUrl&&window._myPublicAvatarFetch!==me.username){
     const _avatarUser=me.username;
     window._myPublicAvatarFetch=_avatarUser;
-    db.ref('publicProfiles/'+_avatarUser+'/avatarUrl').once('value').then(snap=>{
+    Promise.all([
+      db.ref('publicProfiles/'+_avatarUser+'/avatarUrl').once('value').catch(()=>null),
+      db.ref('users/'+_avatarUser+'/avatarUrl').once('value').catch(()=>null)
+    ]).then(([publicSnap,privateSnap])=>{
       if(me.username!==_avatarUser)return;
-      const publicAvatar=snap.val();
-      if(typeof publicAvatar==='string'&&publicAvatar.trim()){
-        me.avatarUrl=publicAvatar;
-        refreshMe();
-      }else{
-        window._myPublicAvatarFetch='';
-        console.warn('[profile] no public avatar found for current user:',_avatarUser);
-      }
+      const publicAvatar=publicSnap&&publicSnap.val();
+      const privateAvatar=privateSnap&&privateSnap.val();
+      const found=(typeof publicAvatar==='string'&&publicAvatar.trim())?publicAvatar:
+        ((typeof privateAvatar==='string'&&privateAvatar.trim())?privateAvatar:'');
+      if(found){me.avatarUrl=found;refreshMe();}
+      else{window._myPublicAvatarFetch='';console.warn('[profile] no saved avatar found for current user:',_avatarUser);}
     }).catch(err=>{
       if(me.username===_avatarUser)window._myPublicAvatarFetch='';
-      console.warn('[profile] could not read own public avatar:',err&&err.code||err);
+      console.warn('[profile] could not read own avatar:',err&&err.code||err);
     });
   }
   const col=hue(me.username);
