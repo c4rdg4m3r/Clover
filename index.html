@@ -22858,6 +22858,22 @@ select.qc6-in{cursor:pointer}
 <style id="clover-profile-image-centering">
 .av-img img,.me-av img,.mem-av img,.qcp-av img,.qcp-banner img,.profile-avatar img,.profile-pic img{object-fit:cover!important;object-position:50% 50%!important}
 .qcp-av img,.me-av img,.mem-av img{width:100%;height:100%;display:block}
+
+/* Keep default/fallback profile avatars perfectly round, never stretched into ovals. */
+.av-img,.me-av,.mem-av,.qcp-av,.profile-avatar,.profile-pic{
+  width:var(--avatar-size, 40px)!important;
+  height:var(--avatar-size, 40px)!important;
+  aspect-ratio:1 / 1!important;
+  flex:0 0 auto!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+}
+.av-img img,.me-av img,.mem-av img,.qcp-av img,.profile-avatar img,.profile-pic img{
+  width:100%!important;height:100%!important;
+  aspect-ratio:1 / 1!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
 </style>
 <script>
 /* ═══════════ Clover add-on v14 — 2026-11-23 mega-update ═══════════
