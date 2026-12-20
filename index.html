@@ -15127,12 +15127,12 @@ async function _seedRulesAndWelcome(srvId,tpl){
 
 function showJoinServer(){
   openModal({html:`<div class="modal-title">Join a Server</div>
-    <div class="modal-sub">Enter the invite code. You'll be added if the server owner accepts your application.</div>
+    <div class="modal-sub">Enter the invite code. Enter an invite code to join the server immediately.</div>
     <label class="modal-label">Invite Code</label>
     <input class="modal-inp" id="joinCodeInp" placeholder="8-character code" autocomplete="off"/>
     <label class="modal-label">Optional Note <span style="color:var(--muted);font-weight:400;font-size:10px">(why you want to join — owner sees this)</span></label>
     <textarea class="modal-inp" id="joinNoteInp" rows="2" maxlength="300" placeholder="e.g. 'Alex told me about this server'" style="resize:vertical;min-height:50px"></textarea>`,
-    footer:[{label:'Apply to Join',cls:'btn-cta',fn:async()=>{
+    footer:[{label:'Join Server',cls:'btn-cta',fn:async()=>{
       const codeRaw=document.getElementById('joinCodeInp').value.trim();
       const note=(document.getElementById('joinNoteInp')?.value||'').trim().slice(0,300);
       if(!codeRaw){toast('Enter a code','error');return;}
@@ -15174,7 +15174,7 @@ function showJoinServer(){
       // Auto-join unless the server has explicitly opted IN to applications.
       // CloverServer is hardcoded auto-join for backwards compat. Every
       // other server defaults to `requireApplication:false` (auto-join).
-      const requiresApp=found!==QS_ID&&!!foundData.requireApplication;
+      const requiresApp=false; // Joining a server is immediate; no application or approval step.
       if(!requiresApp){
         await db.ref().update({
           ['servers/'+found+'/members/'+me.username]:{role:'member',joinedAt:Date.now()},
