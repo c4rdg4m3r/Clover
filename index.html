@@ -6321,7 +6321,14 @@ async function doAuth(){
           });
         }catch(e){console.warn('application record failed',e);}
       }
-      me.username=u;me.role=role;
+      me.username=u;me.role=role;me.email=recoveryEmail||'';
+      // Keep the real email entered in the non-Google signup form on the
+      // live account model as well as the profile record. Firebase Auth uses
+      // a synthetic username address for this flow, so never display that.
+      if(recoveryEmail){
+        try{await db.ref('users/'+u).update({email:recoveryEmail,emailKey:recoveryEmail.replace(/\\./g,'_').toLowerCase()});}
+        catch(e){console.warn('[signup] could not persist contact email',e&&e.code||e);}
+      }
       // Fresh registration → drop straight into CloverServer after boot.
       try{localStorage.setItem('qc_enterQS','1');}catch(e){}
       try{localStorage.setItem('qc_session',JSON.stringify({uid:cred.user.uid,username:u}));}catch(e){}
@@ -6641,7 +6648,7 @@ async function _bootInner(){
   me.displayName=ud.displayName||me.username;
   me.avatarUrl=ud.avatarUrl||me.avatarUrl||'';
   me.role=ud.role||'member';
-  me.email=ud.email||'';
+  me.email=ud.email||me.email||(auth.currentUser&&auth.currentUser.providerData&&auth.currentUser.providerData.some(p=>p.providerId==='google.com')?auth.currentUser.email:'')||'';
   // ── POST-BOOT: auto-enter CloverServer after a fresh registration ──
   try{ if(localStorage.getItem('qc_enterQS')==='1'){ localStorage.removeItem('qc_enterQS'); (function _goQS(tries){ setTimeout(function(){ try{ const qs=(typeof myServers!=='undefined'&&Array.isArray(myServers))?myServers.find(function(s){return s&&s.id===QS_ID;}):null; if(qs){ joinServer(QS_ID); const gen=(qs.channels||[]).find(function(c){return c&&c.type==='text'&&c.id;}); if(gen)setTimeout(function(){try{joinCh(gen.id);}catch(e){}},120); } else if(tries<10)_goQS(tries+1); }catch(e){} },500); })(0); } }catch(e){}
   // ── POST-BOOT: accounts without an email on file must add one ──
