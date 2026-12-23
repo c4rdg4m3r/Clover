@@ -25096,7 +25096,12 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
   }
   const oldAdmin = window.qcShowAdminPanel;
   window.qcStaffPanel = () => open();
-  window.qcShowAdminPanel = () => open();
+  // Keep the owner Admin Panel separate from the Staff dashboard.
+  // Non-owner staff continue to use the Staff Panel entry point.
+  window.qcShowAdminPanel = () => {
+    if (isPlatformOwner() && typeof oldAdmin === 'function') return oldAdmin();
+    return open();
+  };
 
   /* Settings entry for people the older staff check misses (roster or badge managers). */
   const _ds = window.doSettings;
