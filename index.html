@@ -12278,6 +12278,31 @@ function applyTheme(name){
   root.style.setProperty('--cl-accent-tertiary',prefs.accent3||t['--purple']);
   root.style.setProperty('--cl-theme-intensity',String(Math.max(20,Math.min(100,Number(prefs.intensity??75))))+'%');
   root.style.setProperty('--cl-accent-soft',`color-mix(in srgb, ${accent} ${Math.max(20,Math.min(100,Number(prefs.intensity??75)))}%, transparent)`);
+  // Several legacy Clover screens define their own variables on body.cl-dc.
+  // Mirror the selected palette onto body so those screens cannot fall back
+  // to the original green palette.
+  const body=document.body;
+  if(body){
+    Object.entries(t).forEach(([k,v])=>body.style.setProperty(k,v));
+    body.style.setProperty('--cyan',accent);
+    body.style.setProperty('--pink',accent2);
+    body.style.setProperty('--purple',prefs.accent3||t['--purple']);
+    body.style.setProperty('--cl-accent',accent);
+    body.style.setProperty('--cl-accent-secondary',accent2);
+    body.style.setProperty('--cl-accent-tertiary',prefs.accent3||t['--purple']);
+    body.style.setProperty('--cl-btn-primary',accent);
+    body.style.setProperty('--cl-btn-primary-hover',accent2);
+    body.style.setProperty('--cl-btn-primary-active',accent2);
+    body.style.setProperty('--cl-btn-primary-border',accent);
+    body.style.setProperty('--cl-btn-primary-shadow',`color-mix(in srgb, ${accent} 28%, transparent)`);
+    body.style.setProperty('--cl-toggle-on',accent);
+  }
+  root.style.setProperty('--cl-btn-primary',accent);
+  root.style.setProperty('--cl-btn-primary-hover',accent2);
+  root.style.setProperty('--cl-btn-primary-active',accent2);
+  root.style.setProperty('--cl-btn-primary-border',accent);
+  root.style.setProperty('--cl-btn-primary-shadow',`color-mix(in srgb, ${accent} 28%, transparent)`);
+  root.style.setProperty('--cl-toggle-on',accent);
   root.dataset.cloverMode=mode;
   root.dataset.cloverTheme=name;
   document.body.dataset.cloverMode=mode;
@@ -20607,6 +20632,9 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
    Clover add-on v4.0  —  append as a NEW <script> block before 
 
 
+
+
+
 </body>.
    • User Settings rebuilt to Discord's modern layout: bigger box, compact
      icon nav with a search box and grouped sections, dense content, custom
@@ -25854,6 +25882,20 @@ setInterval(() => {
   }, 1000);
 })();
 </script>
+<style id="clover-global-palette-enforcement-20261223">
+/* Final palette layer: keep legacy panels, account settings, discovery and
+   dynamically-rendered controls on the user's selected theme. */
+:root,body{--cl-btn-primary:var(--cl-accent,var(--cyan));--cl-btn-primary-hover:var(--cl-accent-secondary,var(--pink));--cl-btn-primary-active:var(--cl-accent-secondary,var(--pink));--cl-btn-primary-border:var(--cl-accent,var(--cyan));--cl-toggle-on:var(--cl-accent,var(--cyan));}
+html[data-clover-theme] :is(.btn-cta,.btn-primary,.btn-sub,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,.cl-modes button.on,.cl-tile.on,.cl-seg button.on,#sdRoot .sd-btn.on){background:var(--cl-accent,var(--cyan))!important;border-color:var(--cl-accent,var(--cyan))!important;}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.theme-btn.on,.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span){border-color:var(--cl-accent,var(--cyan))!important;}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on){box-shadow:0 0 0 1px color-mix(in srgb,var(--cl-accent,var(--cyan)) 35%,transparent)!important;}
+html[data-clover-theme] :is(.btn-ghost:hover,.btn-sub:hover,.stab:hover,.tab-btn:hover,.nav-item:hover,.input-box:focus,.modal-inp:focus,.search-inp:focus){border-color:var(--cl-accent,var(--cyan))!important;}
+html[data-clover-theme] :is(.cl-appearance-label,.cl-appearance-heading i,.cl-sec-t i,.rail-logo,.cl-empty i,.cl-disc-brand i){color:var(--cl-accent,var(--cyan));}
+html[data-clover-theme] :is(.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span){background:var(--cl-accent,var(--cyan))!important;}
+html[data-clover-theme] :is(.cl-neonring){background:conic-gradient(from 0deg,var(--cl-accent,var(--cyan)),var(--cl-accent-secondary,var(--pink)),var(--cl-accent-tertiary,var(--purple)),var(--cl-accent,var(--cyan)))!important;}
+html[data-clover-theme] :is(.cl-modes button.on,.cl-tile.on,.cl-seg button.on){color:var(--text)!important;}
+html[data-clover-theme] .cl-palette.active{outline:2px solid var(--cl-accent,var(--cyan))!important;}
+</style>
 </body>
 
 </html>
