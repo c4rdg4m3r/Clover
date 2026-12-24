@@ -26279,6 +26279,120 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
 .qc-cols #qcChecks:empty{display:none}
 .qc-cols #qcCsPrev .cl-npstrip{width:100%;margin:0}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@700&family=Fredoka:wght@600&family=Lobster&family=Orbitron:wght@800&family=Pacifico&family=Playfair+Display:ital,wght@1,700&family=Press+Start+2P&display=swap">
+<style id="qc-v32-nick-css">
+.qc-nick{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;padding:0 1px}
+.qc-nf-bubble{font-family:'QCFlags','Fredoka',sans-serif}.qc-nf-script{font-family:'QCFlags','Pacifico',cursive}.qc-nf-hand{font-family:'QCFlags','Caveat',cursive;font-size:1.15em}
+.qc-nf-retro{font-family:'QCFlags','Lobster',cursive}.qc-nf-comic{font-family:'QCFlags','Bangers',cursive;letter-spacing:.04em}.qc-nf-space{font-family:'QCFlags','Orbitron',sans-serif}
+.qc-nf-elegant{font-family:'QCFlags','Playfair Display',serif;font-style:italic}.qc-nf-pixel{font-family:'QCFlags','Press Start 2P',monospace;font-size:.75em}
+.qc-ne-solid{color:var(--n1)!important;-webkit-text-fill-color:var(--n1)}
+.qc-ne-gradient,.qc-ne-shimmer,.qc-ne-rainbow{background-image:linear-gradient(90deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;text-shadow:none!important}
+.qc-ne-rainbow{background-image:linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#38bdf8,#c084fc,#f87171)}
+.qc-ne-shimmer{background-image:linear-gradient(100deg,var(--n1) 30%,var(--n2) 50%,var(--n1) 70%)}
+.qc-ne-rainbow,.qc-ne-shimmer{background-size:200% 100%;animation:qcNick 3s linear infinite}
+.qc-ne-neon{color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:0 0 4px var(--n1),0 0 9px var(--n1),0 0 14px var(--n2)!important}
+.qc-ne-outline{color:var(--n1)!important;-webkit-text-fill-color:var(--n1);text-shadow:-1px -1px 0 var(--n2),1px -1px 0 var(--n2),-1px 1px 0 var(--n2),1px 1px 0 var(--n2)!important}
+@keyframes qcNick{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.qc-nick{animation:none!important}}
+.qc-nickbox{margin:0 0 16px;padding:14px;border-radius:14px;border:1px solid rgba(34,197,94,.25);background:rgba(34,197,94,.06);display:flex;flex-direction:column;gap:10px}
+.qc-nickbox .prev{font-size:22px;font-weight:800;padding:14px;text-align:center;border-radius:10px;background:#0a0f0c;overflow:hidden}
+.qc-nickbox .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qc-nickbox select{flex:1;min-width:120px}.qc-nickbox input[type=color]{width:44px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+.qc-nickbox .sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer}
+</style>
+<script id="qc-v32-nick-styles">
+(function () {
+  const FONTS = { default: 'Default', bubble: 'Bubble', script: 'Script', hand: 'Handwritten', retro: 'Retro', comic: 'Comic', space: 'Space', elegant: 'Elegant', pixel: 'Pixel' };
+  const FX = { none: 'No colour', solid: 'Solid colour', gradient: 'Gradient', shimmer: 'Shimmer', rainbow: 'Rainbow', neon: 'Neon glow', outline: 'Outline' };
+  const PRESETS = [['#4ade80', '#22d3ee'], ['#f472b6', '#a78bfa'], ['#fb923c', '#f43f5e'], ['#fde047', '#f59e0b'], ['#60a5fa', '#e0f2fe'], ['#ef4444', '#22c55e']];
+  const hex = c => /^#[0-9a-f]{6}$/i.test(c);
+  const parse = v => {
+    const [f, e, a, b] = String(v || '').split('|');
+    return { font: Object.hasOwn(FONTS, f) ? f : 'default', fx: Object.hasOwn(FX, e) ? e : 'none', c1: hex(a) ? a : '#4ade80', c2: hex(b) ? b : '#22d3ee' };
+  };
+  function paint(el, raw) {
+    const s = parse(raw);
+    el.className = 'qc-nick' + (s.font !== 'default' ? ' qc-nf-' + s.font : '') + (s.fx !== 'none' ? ' qc-ne-' + s.fx : '');
+    el.style.setProperty('--n1', s.c1); el.style.setProperty('--n2', s.c2);
+  }
+  /* one live listener per name, shared by every place that name appears */
+  const cache = {};
+  function styleOf(u) {
+    if (!(u in cache)) {
+      cache[u] = '';
+      db.ref('publicProfiles/' + u + '/nick').on('value', s => { cache[u] = s.val() || ''; schedule(); }, () => { delete cache[u]; });
+    }
+    return cache[u];
+  }
+  function apply(host, u) {
+    if (!u || /[.#$\[\]\/]/.test(u)) return;
+    const raw = styleOf(u);
+    let span = host.querySelector(':scope > .qc-nick');
+    if (!span) {
+      if (!raw) return;
+      const first = host.firstChild;
+      if (!first || !first.textContent.trim()) return;
+      span = document.createElement('span'); span.textContent = first.textContent;
+      host.replaceChild(span, first);
+    }
+    if (span.dataset.raw !== raw) { span.dataset.raw = raw; paint(span, raw); }
+  }
+  let timer = 0;
+  function schedule() { if (!timer) timer = setTimeout(run, 80); }
+  function run() {
+    timer = 0;
+    if (typeof me === 'undefined' || !me.username || !auth.currentUser) return;
+    document.querySelectorAll('.msg-author[data-profile]').forEach(e => apply(e, e.dataset.profile));
+    document.querySelectorAll('.mem-row[data-memname] .mem-name').forEach(e => apply(e, e.closest('.mem-row').dataset.memname));
+    document.querySelectorAll('#meName, #dmMeName').forEach(e => apply(e, me.username));
+    document.querySelectorAll('[data-nick-user]').forEach(e => apply(e, e.dataset.nickUser));
+    editor();
+  }
+  function editor() {
+    const panel = document.getElementById('s-profile');
+    if (!panel || panel.querySelector('.qc-nickbox')) return;
+    const box = document.createElement('div'); box.className = 'qc-nickbox';
+    const options = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    box.innerHTML = `<strong>Nickname style</strong><div class="prev"><span></span></div>
+      <div class="row"><select class="modal-inp" data-k="font" aria-label="Font">${options(FONTS)}</select><select class="modal-inp" data-k="fx" aria-label="Effect">${options(FX)}</select></div>
+      <div class="row"><input type="color" data-k="c1" aria-label="First colour"><input type="color" data-k="c2" aria-label="Second colour">${PRESETS.map(([a, b]) => `<button type="button" class="sw" data-a="${a}" data-b="${b}" aria-label="Colours ${a} and ${b}" style="background:linear-gradient(135deg,${a},${b})"></button>`).join('')}</div>
+      <div class="row"><button type="button" class="btn-cta" data-save>Save style</button><button type="button" class="btn-ghost" data-reset>Reset</button></div>`;
+    panel.prepend(box);
+    const fields = [...box.querySelectorAll('[data-k]')], prev = box.querySelector('.prev span');
+    prev.textContent = me.displayName || me.username;
+    const value = () => fields.map(f => f.value).join('|');
+    const load = raw => { const s = parse(raw); fields.forEach(f => { f.value = s[f.dataset.k]; }); paint(prev, value()); };
+    load(styleOf(me.username));
+    db.ref('publicProfiles/' + me.username + '/nick').once('value').then(s => load(s.val())).catch(() => {});
+    box.addEventListener('input', () => paint(prev, value()));
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a) {
+        fields[2].value = b.dataset.a; fields[3].value = b.dataset.b;
+        if (fields[1].value === 'none' || fields[1].value === 'rainbow') fields[1].value = 'gradient';
+        return paint(prev, value());
+      }
+      if (b.hasAttribute('data-reset')) load('');
+      const raw = b.hasAttribute('data-reset') ? null : value();
+      try { await db.ref('publicProfiles/' + me.username + '/nick').set(raw); cache[me.username] = raw || ''; schedule(); toast(raw ? 'Nickname style saved' : 'Nickname style removed', 'success'); }
+      catch (err) { toast('Could not save: ' + (err.code || err.message), 'error'); }
+    });
+  }
+  /* profile cards: mark the display name so it gets styled too */
+  const _profile = showProfile;
+  showProfile = function (u) {
+    const r = _profile.apply(this, arguments);
+    let tries = 0;
+    const t = setInterval(() => {
+      const n = document.querySelector('#modalBox .qcp-card [class*="qcp-name"]');
+      if (n) { n.dataset.nickUser = u; schedule(); }
+      if (n || ++tries > 30) clearInterval(t);
+    }, 100);
+    return r;
+  };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 
 </html>
