@@ -20708,6 +20708,74 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   #modalBox.fullscreen .settings-body>.settings-panels{overflow:visible!important;padding:22px 14px!important}
 }
 </style>
+
+<style id="clover-settings-account-layout-hotfix">
+/* Normal settings pages use a simple sidebar + content layout.
+   The live profile preview is reserved for the My Profile tab only. */
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on){
+  display:grid!important;
+  grid-template-columns:224px minmax(0,1fr)!important;
+  grid-template-areas:"navigation editor"!important;
+  align-items:stretch!important;
+}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs{
+  grid-area:navigation!important;width:224px!important;min-width:224px!important;
+  max-width:224px!important;border-right:1px solid rgba(190,181,220,.12)!important;
+  border-left:0!important;background:#191725!important;
+}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels{
+  grid-area:editor!important;display:block!important;min-width:0!important;
+  width:100%!important;max-width:none!important;overflow-y:auto!important;
+  padding:28px clamp(20px,3vw,42px) 38px!important;
+}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel{
+  display:none;
+  width:100%!important;max-width:900px!important;margin:0 auto!important;
+  box-sizing:border-box!important;
+}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel.active,
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel[style*="display: block"]{
+  display:block!important;
+}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.cl-prof-external{display:none!important}
+@media(max-width:760px){
+  #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on){display:flex!important;flex-direction:column!important}
+  #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs{
+    width:100%!important;min-width:0!important;max-width:none!important;max-height:190px!important;
+    border-right:0!important;border-bottom:1px solid rgba(190,181,220,.12)!important
+  }
+  #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels{
+    overflow:visible!important;padding:22px 14px!important
+  }
+}
+</style>
+<script id="clover-settings-layout-state-fix">
+(function(){
+  if(window.__cloverSettingsLayoutStateFix)return;
+  window.__cloverSettingsLayoutStateFix=true;
+  function sync(){
+    const body=document.querySelector('#modalBox .settings-body');
+    if(!body)return;
+    const profile=body.querySelector('.stabs .stab[data-stab="s-profile"]');
+    const isProfile=!!(profile&&profile.classList.contains('on'));
+    body.classList.toggle('cl-profile-layout-on',isProfile);
+  }
+  const root=document.getElementById('modalBox');
+  if(root){
+    new MutationObserver(sync).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#modalBox .stabs .stab[data-stab]'))requestAnimationFrame(sync);
+  },true);
+  window.addEventListener('resize',sync);
+  sync();
+  const timer=setInterval(()=>{
+    if(!document.getElementById('modalBox'))return;
+    sync();
+  },700);
+  setTimeout(()=>clearInterval(timer),15000);
+})();
+</script>
 </body>.
    • User Settings rebuilt to Discord's modern layout: bigger box, compact
      icon nav with a search box and grouped sections, dense content, custom
