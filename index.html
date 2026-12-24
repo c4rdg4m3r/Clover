@@ -20635,6 +20635,69 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
 
 
 
+
+<style id="clover-palette-final-lock">
+/* Palette contract: all app surfaces inherit the selected palette tokens. */
+html[data-clover-theme],html[data-clover-theme] body{
+ --accent:var(--cl-accent,var(--cyan));
+ --accent2:var(--cl-accent-secondary,var(--pink));
+ --accent3:var(--cl-accent-tertiary,var(--purple));
+ --focus:var(--cl-accent);
+ --cl-btn-primary:var(--cl-accent)!important;
+ --cl-btn-primary-hover:var(--cl-accent-secondary)!important;
+ --cl-btn-primary-active:var(--cl-accent-secondary)!important;
+ --cl-btn-primary-border:var(--cl-accent)!important;
+ --cl-toggle-on:var(--cl-accent)!important;
+}
+/* App-wide interactive accents, including legacy and dynamically-built areas. */
+html[data-clover-theme] :is(a:not(.btn):not(.button),.link,.mention,.msg-txt .mention,.text-accent,.accent-text,.fa-palette,.fa-wand-magic-sparkles){color:var(--cl-accent)!important}
+html[data-clover-theme] :is(button,.btn,.button,[role=button],.tab-btn,.stab,.nav-item,.theme-btn,.cl-tile,.cl-seg button,.cl-modes button,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,#sdRoot .sd-btn){--local-accent:var(--cl-accent)}
+html[data-clover-theme] :is(.btn-primary,.btn-cta,.btn-accent-solid,.btn-sub,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,.cl-modes button.on,.cl-tile.on,.cl-seg button.on,#sdRoot .sd-btn.on){background:var(--cl-accent)!important;border-color:var(--cl-accent)!important;color:#fff!important}
+html[data-clover-theme] :is(.btn-primary:hover,.btn-cta:hover,.btn-accent-solid:hover,.btn-sub:hover,.qc6-btn:hover,#qc7BotGo:hover,[data-bsend]:hover){background:var(--cl-accent-secondary)!important;border-color:var(--cl-accent-secondary)!important}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.theme-btn.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on,.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span){border-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on){box-shadow:0 0 0 1px color-mix(in srgb,var(--cl-accent) 42%,transparent)!important}
+html[data-clover-theme] :is(.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span,.checkbox input:checked,.radio input:checked){background-color:var(--cl-accent)!important;accent-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(input,textarea,select,button,[tabindex]):focus-visible{outline-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(input:focus,textarea:focus,select:focus,.input-box:focus,.modal-inp:focus,.search-inp:focus){border-color:var(--cl-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--cl-accent) 22%,transparent)!important}
+html[data-clover-theme] :is(progress,meter,input[type=range],input[type=checkbox],input[type=radio]){accent-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.cl-appearance-label,.cl-appearance-heading i,.cl-sec-t i,.rail-logo,.cl-empty i,.cl-disc-brand i,.section-icon,.settings-icon){color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.cl-neonring){background:conic-gradient(from 0deg,var(--cl-accent),var(--cl-accent-secondary),var(--cl-accent-tertiary),var(--cl-accent))!important}
+html[data-clover-theme] ::selection{background:color-mix(in srgb,var(--cl-accent) 35%,transparent);color:var(--text)}
+/* Light/system mode must also recolour nested/legacy app containers. */
+html[data-clover-mode="light"],html[data-clover-mode="system"]{color-scheme:dark}
+html[data-clover-mode="light"]{color-scheme:light}
+@media(prefers-color-scheme:light){html[data-clover-mode="system"]{color-scheme:light}}
+html[data-clover-mode="light"] :is(.modal-box,.settings-panel,.sidebar,.panel,.card,.modal-content,.modal-inner,.channel-list,.dm-list,.server-list,.chat-area,.chat-main,.topbar,.toolbar,.dropdown,.context-menu,.popover,.menu,.profile-card,.user-card,.cl-sec,.cl-dcard,.perm-row,.ch-row,.stab,.tab-btn,.nav-item){background-color:var(--panel)!important;color:var(--text)!important;border-color:var(--cl-surface-line,rgba(25,32,48,.13))!important}
+@media(prefers-color-scheme:light){html[data-clover-mode="system"] :is(.modal-box,.settings-panel,.sidebar,.panel,.card,.modal-content,.modal-inner,.channel-list,.dm-list,.server-list,.chat-area,.chat-main,.topbar,.toolbar,.dropdown,.context-menu,.popover,.menu,.profile-card,.user-card,.cl-sec,.cl-dcard,.perm-row,.ch-row){background-color:var(--panel)!important;color:var(--text)!important;border-color:var(--cl-surface-line,rgba(25,32,48,.13))!important}}
+</style>
+<script id="clover-palette-persistence-guard">
+(function(){
+  if(window.__cloverPaletteGuardInstalled)return;
+  window.__cloverPaletteGuardInstalled=true;
+  function sync(){
+    try{
+      var root=document.documentElement,body=document.body;if(!root||!body)return;
+      var name=(window.me&&window.me.theme)||root.dataset.cloverTheme||'synthwave';
+      if(typeof window.applyTheme==='function' && root.dataset.cloverTheme!==String(name).toLowerCase())window.applyTheme(name);
+      var prefs={};try{prefs=JSON.parse(localStorage.getItem('clover_appearance_'+((window.me&&window.me.username)||'guest'))||'{}')}catch(_e){}
+      var mode=['dark','light','system'].includes(prefs.mode)?prefs.mode:'dark';
+      root.dataset.cloverMode=mode;body.dataset.cloverMode=mode;
+      if(root.dataset.cloverTheme)body.dataset.cloverTheme=root.dataset.cloverTheme;
+      ['--cyan','--pink','--purple','--cl-accent','--cl-accent-secondary','--cl-accent-tertiary','--cl-btn-primary','--cl-btn-primary-hover','--cl-btn-primary-active','--cl-btn-primary-border','--cl-toggle-on'].forEach(function(k){
+        var v=getComputedStyle(root).getPropertyValue(k).trim();if(v)body.style.setProperty(k,v);
+      });
+    }catch(e){console.warn('[Clover palette guard]',e)}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();
+  window.addEventListener('storage',function(e){if(e.key&&e.key.indexOf('clover_appearance_')===0)sync()});
+  var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
+  if(mq){var onMode=function(){try{var p=JSON.parse(localStorage.getItem('clover_appearance_'+((window.me&&window.me.username)||'guest'))||'{}');if(p.mode==='system')sync()}catch(_e){}};if(mq.addEventListener)mq.addEventListener('change',onMode);else if(mq.addListener)mq.addListener(onMode)}
+  /* Reapply tokens after Clover replaces body content or mounts new screens. */
+  var queued=false;new MutationObserver(function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;sync()})}).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('focus',sync);window.addEventListener('pageshow',sync);
+})();
+</script>
+
 </body>.
    • User Settings rebuilt to Discord's modern layout: bigger box, compact
      icon nav with a search box and grouped sections, dense content, custom
@@ -20937,7 +21000,70 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     <script>
         /* ============ Clover add-on v5.0 (merged My Profile, server tags, badges, bug reports, admin, rename) ============ */
 /* ======================================================================
-   Clover add-on v5.0 — append as a NEW <script> block before </body>.
+   Clover add-on v5.0 — append as a NEW <script> block before 
+<style id="clover-palette-final-lock">
+/* Palette contract: all app surfaces inherit the selected palette tokens. */
+html[data-clover-theme],html[data-clover-theme] body{
+ --accent:var(--cl-accent,var(--cyan));
+ --accent2:var(--cl-accent-secondary,var(--pink));
+ --accent3:var(--cl-accent-tertiary,var(--purple));
+ --focus:var(--cl-accent);
+ --cl-btn-primary:var(--cl-accent)!important;
+ --cl-btn-primary-hover:var(--cl-accent-secondary)!important;
+ --cl-btn-primary-active:var(--cl-accent-secondary)!important;
+ --cl-btn-primary-border:var(--cl-accent)!important;
+ --cl-toggle-on:var(--cl-accent)!important;
+}
+/* App-wide interactive accents, including legacy and dynamically-built areas. */
+html[data-clover-theme] :is(a:not(.btn):not(.button),.link,.mention,.msg-txt .mention,.text-accent,.accent-text,.fa-palette,.fa-wand-magic-sparkles){color:var(--cl-accent)!important}
+html[data-clover-theme] :is(button,.btn,.button,[role=button],.tab-btn,.stab,.nav-item,.theme-btn,.cl-tile,.cl-seg button,.cl-modes button,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,#sdRoot .sd-btn){--local-accent:var(--cl-accent)}
+html[data-clover-theme] :is(.btn-primary,.btn-cta,.btn-accent-solid,.btn-sub,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,.cl-modes button.on,.cl-tile.on,.cl-seg button.on,#sdRoot .sd-btn.on){background:var(--cl-accent)!important;border-color:var(--cl-accent)!important;color:#fff!important}
+html[data-clover-theme] :is(.btn-primary:hover,.btn-cta:hover,.btn-accent-solid:hover,.btn-sub:hover,.qc6-btn:hover,#qc7BotGo:hover,[data-bsend]:hover){background:var(--cl-accent-secondary)!important;border-color:var(--cl-accent-secondary)!important}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.theme-btn.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on,.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span){border-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on){box-shadow:0 0 0 1px color-mix(in srgb,var(--cl-accent) 42%,transparent)!important}
+html[data-clover-theme] :is(.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span,.checkbox input:checked,.radio input:checked){background-color:var(--cl-accent)!important;accent-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(input,textarea,select,button,[tabindex]):focus-visible{outline-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(input:focus,textarea:focus,select:focus,.input-box:focus,.modal-inp:focus,.search-inp:focus){border-color:var(--cl-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--cl-accent) 22%,transparent)!important}
+html[data-clover-theme] :is(progress,meter,input[type=range],input[type=checkbox],input[type=radio]){accent-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.cl-appearance-label,.cl-appearance-heading i,.cl-sec-t i,.rail-logo,.cl-empty i,.cl-disc-brand i,.section-icon,.settings-icon){color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.cl-neonring){background:conic-gradient(from 0deg,var(--cl-accent),var(--cl-accent-secondary),var(--cl-accent-tertiary),var(--cl-accent))!important}
+html[data-clover-theme] ::selection{background:color-mix(in srgb,var(--cl-accent) 35%,transparent);color:var(--text)}
+/* Light/system mode must also recolour nested/legacy app containers. */
+html[data-clover-mode="light"],html[data-clover-mode="system"]{color-scheme:dark}
+html[data-clover-mode="light"]{color-scheme:light}
+@media(prefers-color-scheme:light){html[data-clover-mode="system"]{color-scheme:light}}
+html[data-clover-mode="light"] :is(.modal-box,.settings-panel,.sidebar,.panel,.card,.modal-content,.modal-inner,.channel-list,.dm-list,.server-list,.chat-area,.chat-main,.topbar,.toolbar,.dropdown,.context-menu,.popover,.menu,.profile-card,.user-card,.cl-sec,.cl-dcard,.perm-row,.ch-row,.stab,.tab-btn,.nav-item){background-color:var(--panel)!important;color:var(--text)!important;border-color:var(--cl-surface-line,rgba(25,32,48,.13))!important}
+@media(prefers-color-scheme:light){html[data-clover-mode="system"] :is(.modal-box,.settings-panel,.sidebar,.panel,.card,.modal-content,.modal-inner,.channel-list,.dm-list,.server-list,.chat-area,.chat-main,.topbar,.toolbar,.dropdown,.context-menu,.popover,.menu,.profile-card,.user-card,.cl-sec,.cl-dcard,.perm-row,.ch-row){background-color:var(--panel)!important;color:var(--text)!important;border-color:var(--cl-surface-line,rgba(25,32,48,.13))!important}}
+</style>
+<script id="clover-palette-persistence-guard">
+(function(){
+  if(window.__cloverPaletteGuardInstalled)return;
+  window.__cloverPaletteGuardInstalled=true;
+  function sync(){
+    try{
+      var root=document.documentElement,body=document.body;if(!root||!body)return;
+      var name=(window.me&&window.me.theme)||root.dataset.cloverTheme||'synthwave';
+      if(typeof window.applyTheme==='function' && root.dataset.cloverTheme!==String(name).toLowerCase())window.applyTheme(name);
+      var prefs={};try{prefs=JSON.parse(localStorage.getItem('clover_appearance_'+((window.me&&window.me.username)||'guest'))||'{}')}catch(_e){}
+      var mode=['dark','light','system'].includes(prefs.mode)?prefs.mode:'dark';
+      root.dataset.cloverMode=mode;body.dataset.cloverMode=mode;
+      if(root.dataset.cloverTheme)body.dataset.cloverTheme=root.dataset.cloverTheme;
+      ['--cyan','--pink','--purple','--cl-accent','--cl-accent-secondary','--cl-accent-tertiary','--cl-btn-primary','--cl-btn-primary-hover','--cl-btn-primary-active','--cl-btn-primary-border','--cl-toggle-on'].forEach(function(k){
+        var v=getComputedStyle(root).getPropertyValue(k).trim();if(v)body.style.setProperty(k,v);
+      });
+    }catch(e){console.warn('[Clover palette guard]',e)}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();
+  window.addEventListener('storage',function(e){if(e.key&&e.key.indexOf('clover_appearance_')===0)sync()});
+  var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
+  if(mq){var onMode=function(){try{var p=JSON.parse(localStorage.getItem('clover_appearance_'+((window.me&&window.me.username)||'guest'))||'{}');if(p.mode==='system')sync()}catch(_e){}};if(mq.addEventListener)mq.addEventListener('change',onMode);else if(mq.addListener)mq.addListener(onMode)}
+  /* Reapply tokens after Clover replaces body content or mounts new screens. */
+  var queued=false;new MutationObserver(function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;sync()})}).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('focus',sync);window.addEventListener('pageshow',sync);
+})();
+</script>
+
+</body>.
    • One merged "My Profile" tab (Identity + Looks removed) in exact order:
      1 Username · 2 Display Name · 3 Pronouns · 4 Profile Picture ·
      5 Profile Banner · 6 Server Tags · 7 Badges · 8 Avatar Decorations ·
@@ -25896,6 +26022,69 @@ html[data-clover-theme] :is(.cl-neonring){background:conic-gradient(from 0deg,va
 html[data-clover-theme] :is(.cl-modes button.on,.cl-tile.on,.cl-seg button.on){color:var(--text)!important;}
 html[data-clover-theme] .cl-palette.active{outline:2px solid var(--cl-accent,var(--cyan))!important;}
 </style>
+
+<style id="clover-palette-final-lock">
+/* Palette contract: all app surfaces inherit the selected palette tokens. */
+html[data-clover-theme],html[data-clover-theme] body{
+ --accent:var(--cl-accent,var(--cyan));
+ --accent2:var(--cl-accent-secondary,var(--pink));
+ --accent3:var(--cl-accent-tertiary,var(--purple));
+ --focus:var(--cl-accent);
+ --cl-btn-primary:var(--cl-accent)!important;
+ --cl-btn-primary-hover:var(--cl-accent-secondary)!important;
+ --cl-btn-primary-active:var(--cl-accent-secondary)!important;
+ --cl-btn-primary-border:var(--cl-accent)!important;
+ --cl-toggle-on:var(--cl-accent)!important;
+}
+/* App-wide interactive accents, including legacy and dynamically-built areas. */
+html[data-clover-theme] :is(a:not(.btn):not(.button),.link,.mention,.msg-txt .mention,.text-accent,.accent-text,.fa-palette,.fa-wand-magic-sparkles){color:var(--cl-accent)!important}
+html[data-clover-theme] :is(button,.btn,.button,[role=button],.tab-btn,.stab,.nav-item,.theme-btn,.cl-tile,.cl-seg button,.cl-modes button,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,#sdRoot .sd-btn){--local-accent:var(--cl-accent)}
+html[data-clover-theme] :is(.btn-primary,.btn-cta,.btn-accent-solid,.btn-sub,.qc6-btn,#qc7BotGo,[data-bsend],#qc11JsDl,.cl-modes button.on,.cl-tile.on,.cl-seg button.on,#sdRoot .sd-btn.on){background:var(--cl-accent)!important;border-color:var(--cl-accent)!important;color:#fff!important}
+html[data-clover-theme] :is(.btn-primary:hover,.btn-cta:hover,.btn-accent-solid:hover,.btn-sub:hover,.qc6-btn:hover,#qc7BotGo:hover,[data-bsend]:hover){background:var(--cl-accent-secondary)!important;border-color:var(--cl-accent-secondary)!important}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.theme-btn.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on,.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span){border-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.stab.on,.tab-btn.on,.nav-item.on,.cl-mode-card.active,.cl-palette.active,.cl-tile.on,.cl-seg button.on){box-shadow:0 0 0 1px color-mix(in srgb,var(--cl-accent) 42%,transparent)!important}
+html[data-clover-theme] :is(.switch input:checked+.slider,.toggle input:checked+.toggle-slider,.cl-switch input:checked+span,.checkbox input:checked,.radio input:checked){background-color:var(--cl-accent)!important;accent-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(input,textarea,select,button,[tabindex]):focus-visible{outline-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(input:focus,textarea:focus,select:focus,.input-box:focus,.modal-inp:focus,.search-inp:focus){border-color:var(--cl-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--cl-accent) 22%,transparent)!important}
+html[data-clover-theme] :is(progress,meter,input[type=range],input[type=checkbox],input[type=radio]){accent-color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.cl-appearance-label,.cl-appearance-heading i,.cl-sec-t i,.rail-logo,.cl-empty i,.cl-disc-brand i,.section-icon,.settings-icon){color:var(--cl-accent)!important}
+html[data-clover-theme] :is(.cl-neonring){background:conic-gradient(from 0deg,var(--cl-accent),var(--cl-accent-secondary),var(--cl-accent-tertiary),var(--cl-accent))!important}
+html[data-clover-theme] ::selection{background:color-mix(in srgb,var(--cl-accent) 35%,transparent);color:var(--text)}
+/* Light/system mode must also recolour nested/legacy app containers. */
+html[data-clover-mode="light"],html[data-clover-mode="system"]{color-scheme:dark}
+html[data-clover-mode="light"]{color-scheme:light}
+@media(prefers-color-scheme:light){html[data-clover-mode="system"]{color-scheme:light}}
+html[data-clover-mode="light"] :is(.modal-box,.settings-panel,.sidebar,.panel,.card,.modal-content,.modal-inner,.channel-list,.dm-list,.server-list,.chat-area,.chat-main,.topbar,.toolbar,.dropdown,.context-menu,.popover,.menu,.profile-card,.user-card,.cl-sec,.cl-dcard,.perm-row,.ch-row,.stab,.tab-btn,.nav-item){background-color:var(--panel)!important;color:var(--text)!important;border-color:var(--cl-surface-line,rgba(25,32,48,.13))!important}
+@media(prefers-color-scheme:light){html[data-clover-mode="system"] :is(.modal-box,.settings-panel,.sidebar,.panel,.card,.modal-content,.modal-inner,.channel-list,.dm-list,.server-list,.chat-area,.chat-main,.topbar,.toolbar,.dropdown,.context-menu,.popover,.menu,.profile-card,.user-card,.cl-sec,.cl-dcard,.perm-row,.ch-row){background-color:var(--panel)!important;color:var(--text)!important;border-color:var(--cl-surface-line,rgba(25,32,48,.13))!important}}
+</style>
+<script id="clover-palette-persistence-guard">
+(function(){
+  if(window.__cloverPaletteGuardInstalled)return;
+  window.__cloverPaletteGuardInstalled=true;
+  function sync(){
+    try{
+      var root=document.documentElement,body=document.body;if(!root||!body)return;
+      var name=(window.me&&window.me.theme)||root.dataset.cloverTheme||'synthwave';
+      if(typeof window.applyTheme==='function' && root.dataset.cloverTheme!==String(name).toLowerCase())window.applyTheme(name);
+      var prefs={};try{prefs=JSON.parse(localStorage.getItem('clover_appearance_'+((window.me&&window.me.username)||'guest'))||'{}')}catch(_e){}
+      var mode=['dark','light','system'].includes(prefs.mode)?prefs.mode:'dark';
+      root.dataset.cloverMode=mode;body.dataset.cloverMode=mode;
+      if(root.dataset.cloverTheme)body.dataset.cloverTheme=root.dataset.cloverTheme;
+      ['--cyan','--pink','--purple','--cl-accent','--cl-accent-secondary','--cl-accent-tertiary','--cl-btn-primary','--cl-btn-primary-hover','--cl-btn-primary-active','--cl-btn-primary-border','--cl-toggle-on'].forEach(function(k){
+        var v=getComputedStyle(root).getPropertyValue(k).trim();if(v)body.style.setProperty(k,v);
+      });
+    }catch(e){console.warn('[Clover palette guard]',e)}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();
+  window.addEventListener('storage',function(e){if(e.key&&e.key.indexOf('clover_appearance_')===0)sync()});
+  var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
+  if(mq){var onMode=function(){try{var p=JSON.parse(localStorage.getItem('clover_appearance_'+((window.me&&window.me.username)||'guest'))||'{}');if(p.mode==='system')sync()}catch(_e){}};if(mq.addEventListener)mq.addEventListener('change',onMode);else if(mq.addListener)mq.addListener(onMode)}
+  /* Reapply tokens after Clover replaces body content or mounts new screens. */
+  var queued=false;new MutationObserver(function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;sync()})}).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('focus',sync);window.addEventListener('pageshow',sync);
+})();
+</script>
+
 </body>
 
 </html>
