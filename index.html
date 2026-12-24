@@ -19214,30 +19214,56 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     paintBody();
   }
 
-  /* ---------- Notifications (appended) ---------- */
+  /* ---------- Notifications ---------- */
   function buildNotifs(p) {
+    p.innerHTML = '';
     const sec = document.createElement('div');
-    sec.innerHTML = `<div class="cl-sec"><h4>Sounds</h4>
-      <div class="perm-row"><div><div class="perm-lbl">Notification sounds</div><div class="perm-desc">Muted automatically while Do Not Disturb.</div></div><label class="toggle"><input type="checkbox" id="qcSndOn" ${SND.enabled ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
-      ${range('qcSndVol', 'Volume', 0, 100, Math.round(SND.volume * 100), '%')}
-      <div class="perm-row"><div><div class="perm-lbl">Sound</div></div><div class="cl-row"><select class="modal-sel" id="qcSndTheme" style="width:130px">${Object.keys(NOTES).map(k => `<option value="${k}" ${SND.theme === k ? 'selected' : ''}>${k}</option>`).join('')}</select><button class="btn-ghost" id="qcSndTest" style="padding:7px 12px;font-size:11px">Test</button><button class="btn-ghost" id="qcSndTestM" style="padding:7px 12px;font-size:11px">Test mention</button></div></div>
-      <div class="perm-row"><div><div class="perm-lbl">Mentions</div></div><label class="toggle"><input type="checkbox" id="qcSndMention" ${SND.mention ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
-      <div class="perm-row"><div><div class="perm-lbl">Direct messages</div></div><label class="toggle"><input type="checkbox" id="qcSndDm" ${SND.dm ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
-      <div class="perm-row"><div><div class="perm-lbl">Every message in the open channel</div></div><label class="toggle"><input type="checkbox" id="qcSndMsg" ${SND.msg ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
-      <div class="perm-row"><div><div class="perm-lbl">Desktop notifications</div><div class="perm-desc">Shown only when this tab is in the background.</div></div><label class="toggle"><input type="checkbox" id="qcSndDesk" ${SND.desktop ? 'checked' : ''}/><span class="toggle-slider"></span></label></div></div>`;
+    sec.innerHTML = `<div class="cl-settings-heading">Notifications</div>
+      <p class="cl-settings-sub">Choose how Clover keeps you informed.</p>
+      <div class="cl-sec"><h4>Desktop notifications</h4>
+        <div class="perm-row"><div><div class="perm-lbl">Allow desktop notifications</div><div class="perm-desc">Show alerts when Clover is running in the background.</div></div><label class="toggle"><input type="checkbox" id="qcSndDesk" ${SND.desktop ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
+      </div>
+      <div class="cl-sec"><h4>Notification preferences</h4>
+        <div class="perm-row"><div><div class="perm-lbl">Mentions</div><div class="perm-desc">Receive alerts when someone mentions you.</div></div><span class="cl-settings-note">Managed by Clover</span></div>
+        <div class="perm-row"><div><div class="perm-lbl">Direct messages</div><div class="perm-desc">Receive alerts when someone sends you a DM.</div></div><span class="cl-settings-note">Managed by Clover</span></div>
+      </div>`;
+    p.appendChild(sec);
+    $('qcSndDesk').onchange = async e => {
+      if (e.target.checked && 'Notification' in window) {
+        const r = await Notification.requestPermission();
+        if (r !== 'granted') { e.target.checked = false; toast('Notifications were blocked by the browser', 'error'); return; }
+      }
+      SND.desktop = e.target.checked; sdb('qc_snd', SND);
+    };
+  }
+
+  /* ---------- Sounds ---------- */
+  function buildSounds(p) {
+    p.innerHTML = '';
+    const sec = document.createElement('div');
+    sec.innerHTML = `<div class="cl-settings-heading">Sounds</div>
+      <p class="cl-settings-sub">Control the sounds Clover plays while you use the app.</p>
+      <div class="cl-sec"><h4>Sound settings</h4>
+        <div class="perm-row"><div><div class="perm-lbl">Notification sounds</div><div class="perm-desc">Muted automatically while Do Not Disturb is enabled.</div></div><label class="toggle"><input type="checkbox" id="qcSndOn" ${SND.enabled ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
+        ${range('qcSndVol', 'Volume', 0, 100, Math.round(SND.volume * 100), '%')}
+        <div class="perm-row"><div><div class="perm-lbl">Sound theme</div><div class="perm-desc">Choose the sound style used by Clover.</div></div><select class="modal-sel" id="qcSndTheme" style="width:150px">${Object.keys(NOTES).map(k => `<option value="${k}" ${SND.theme === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="perm-row"><div><div class="perm-lbl">Preview sounds</div><div class="perm-desc">Test the selected sound theme.</div></div><div class="cl-row"><button class="btn-ghost" id="qcSndTest" style="padding:7px 12px;font-size:11px">Test message</button><button class="btn-ghost" id="qcSndTestM" style="padding:7px 12px;font-size:11px">Test mention</button></div></div>
+      </div>
+      <div class="cl-sec"><h4>Sound events</h4>
+        <div class="perm-row"><div><div class="perm-lbl">Mentions</div><div class="perm-desc">Play a sound when you are mentioned.</div></div><label class="toggle"><input type="checkbox" id="qcSndMention" ${SND.mention ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
+        <div class="perm-row"><div><div class="perm-lbl">Direct messages</div><div class="perm-desc">Play a sound when a new DM arrives.</div></div><label class="toggle"><input type="checkbox" id="qcSndDm" ${SND.dm ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
+        <div class="perm-row"><div><div class="perm-lbl">Channel messages</div><div class="perm-desc">Play a sound for messages in the open channel.</div></div><label class="toggle"><input type="checkbox" id="qcSndMsg" ${SND.msg ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
+      </div>`;
     p.appendChild(sec);
     const save = () => sdb('qc_snd', SND);
     $('qcSndOn').onchange = e => { SND.enabled = e.target.checked; save(); };
     $('qcSndVol').oninput = e => { SND.volume = +e.target.value / 100; $('qcSndVolV').textContent = e.target.value + '%'; save(); };
     $('qcSndTheme').onchange = e => { SND.theme = e.target.value; save(); playSound('dm', true); };
-    if ($('qcSndTest')) $('qcSndTest').onclick = () => playSound('dm', true); if ($('qcSndTestM')) $('qcSndTestM').onclick = () => playSound('mention', true);
+    $('qcSndTest').onclick = () => playSound('dm', true);
+    $('qcSndTestM').onclick = () => playSound('mention', true);
     $('qcSndMention').onchange = e => { SND.mention = e.target.checked; save(); };
     $('qcSndDm').onchange = e => { SND.dm = e.target.checked; save(); };
     $('qcSndMsg').onchange = e => { SND.msg = e.target.checked; save(); };
-    $('qcSndDesk').onchange = async e => {
-      if (e.target.checked && 'Notification' in window) { const r = await Notification.requestPermission(); if (r !== 'granted') { e.target.checked = false; toast('Notifications were blocked by the browser', 'error'); return; } }
-      SND.desktop = e.target.checked; save();
-    };
   }
 
   /* ---------- Server profile block in Profile tab ---------- */
@@ -19772,6 +19798,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       buildOverview(addPanel('s-overview')); buildStyle(addPanel('s-style')); buildSecurity(addPanel('s-security'));
       const ap = $('s-appearance'); if (ap) buildAppearance(ap);
       const np = $('s-notifs'); if (np) buildNotifs(np);
+      const sp = $('s-sounds') || addPanel('s-sounds'); if (sp) buildSounds(sp);
       const pp = $('s-profile'); if (pp) buildServerProfile(pp);
       // security tab's "open blocked" shortcut and overview shortcuts use activateTab, fine
     } catch (e) { console.warn('addon settings', e); }
@@ -20601,6 +20628,33 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
    Clover add-on v4.0  —  append as a NEW <script> block before 
 
 
+
+<style id="clover-settings-clean-refresh">
+.modal-box.fullscreen .settings-body{background:#171522!important;grid-template-columns:226px minmax(0,1fr)!important}
+.modal-box.fullscreen .settings-body>.stabs{background:#191725!important;border-right:1px solid rgba(190,181,220,.12)!important;padding:18px 10px 14px!important;gap:3px!important}
+.modal-box.fullscreen .settings-body>.stabs .cl-nav-searchwrap{margin:0 3px 12px}
+.modal-box.fullscreen .settings-body>.stabs .cl-nav-search{background:#292637!important;border:1px solid rgba(205,197,230,.13)!important;color:#eeeaf7!important;border-radius:7px!important;padding:8px 10px!important}
+.modal-box.fullscreen .settings-body>.stabs .cl-nav-kbd{display:none!important}
+.modal-box.fullscreen .settings-body>.stabs .cl-nav-hd{padding:12px 10px 5px!important;color:#888398!important;font:800 9px var(--grotesk)!important;letter-spacing:1.15px!important}
+.modal-box.fullscreen .settings-body>.stabs .stab{min-height:32px!important;padding:7px 9px!important;border-radius:7px!important;color:#c2bdce!important;font-size:11.5px!important;font-weight:600!important}
+.modal-box.fullscreen .settings-body>.stabs .stab i{color:#9690a6!important;width:15px!important;margin-right:8px!important}
+.modal-box.fullscreen .settings-body>.stabs .stab:hover{background:rgba(255,255,255,.055)!important;color:#fff!important;transform:none!important}
+.modal-box.fullscreen .settings-body>.stabs .stab.on{color:#fff!important;background:rgba(255,255,255,.105)!important;box-shadow:inset 2px 0 var(--cl-accent,var(--cyan))!important}
+.modal-box.fullscreen .settings-body>.stabs .stab.on i{color:var(--cl-accent,var(--cyan))!important}
+.modal-box.fullscreen .settings-body>.settings-panels{background:#211e2d!important;padding:28px clamp(18px,3vw,34px) 38px!important}
+.modal-box.fullscreen .settings-body>.settings-panels>.settings-panel{width:min(100%,900px)!important;max-width:900px!important;color:#eeeaf5!important}
+.modal-box.fullscreen .settings-body .cl-settings-heading{font:800 19px var(--grotesk)!important;color:#f5f2fb!important;margin:0 0 5px!important}
+.modal-box.fullscreen .settings-body .cl-settings-sub{color:#aaa4b8!important;font:11px var(--grotesk)!important;margin:0 0 18px!important}
+.modal-box.fullscreen .settings-body .cl-sec{background:#242132!important;border:1px solid rgba(206,197,230,.13)!important;border-radius:10px!important;padding:13px 14px!important;margin:0 0 12px!important}
+.modal-box.fullscreen .settings-body .cl-sec h4{color:#f0edf7!important;font:750 12px var(--grotesk)!important;margin:0 0 8px!important}
+.modal-box.fullscreen .settings-body .perm-row{border-top:1px solid rgba(205,197,230,.11)!important;padding:11px 0!important;background:transparent!important}
+.modal-box.fullscreen .settings-body .perm-lbl{color:#eeeaf5!important;font-size:11px!important}
+.modal-box.fullscreen .settings-body .perm-desc,.modal-box.fullscreen .settings-body .cl-settings-note{color:#aaa4b8!important;font-size:10px!important}
+.modal-box.fullscreen .settings-body .modal-inp,.modal-box.fullscreen .settings-body input:not([type=color]):not([type=checkbox]),.modal-box.fullscreen .settings-body textarea,.modal-box.fullscreen .settings-body select{background:#191725!important;border-color:rgba(205,197,230,.15)!important;color:#f1eef7!important}
+.modal-box.fullscreen .settings-body .toggle-slider{background:#555064!important}
+.modal-box.fullscreen .settings-body .toggle input:checked+.toggle-slider{background:var(--cl-accent,var(--cyan))!important}
+@media(max-width:760px){.modal-box.fullscreen .settings-body{grid-template-columns:1fr!important}.modal-box.fullscreen .settings-body>.stabs{width:100%!important;max-height:190px!important}}
+</style>
 </body>.
    • User Settings rebuilt to Discord's modern layout: bigger box, compact
      icon nav with a search box and grouped sections, dense content, custom
@@ -20776,7 +20830,14 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     const grab = id => stabs.querySelector(`.stab[data-stab="${id}"]`);
     const N = {};
     ['s-account', 's-overview', 's-profile', 's-style', 's-security', 's-applications',
-     's-appearance', 's-notifs', 's-friends', 's-backup', 's-support-legal', 's-support-bugs'].forEach(id => { N[id] = grab(id); });
+     's-appearance', 's-notifs', 's-sounds', 's-friends', 's-backup', 's-support-legal', 's-support-bugs'].forEach(id => { N[id] = grab(id); });
+    if (!N['s-sounds']) {
+      const b = document.createElement('button');
+      b.className = 'stab'; b.dataset.stab = 's-sounds';
+      b.innerHTML = '<i class="fa-solid fa-volume-high" style="margin-right:8px;width:14px"></i>Sounds';
+      b.onclick = () => activateTab('s-sounds');
+      N['s-sounds'] = b;
+    }
     const logout = stabs.querySelector('#logoutStab');
     const rename = (b, t) => {
       if (!b) return;
@@ -20806,17 +20867,18 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       return d;
     };
     const put = b => { if (b) stabs.appendChild(b); };
-    grp('User Settings');
+    grp('YOU');
     rename(N['s-account'], 'My Account'); put(N['s-account']);
-    rename(N['s-overview'], 'Summary'); put(N['s-overview']);
     rename(N['s-profile'], 'My Profile'); put(N['s-profile']);
-    rename(N['s-style'], 'Looks'); put(N['s-style']);
-    rename(N['s-security'], 'Privacy'); put(N['s-security']);
-    rename(N['s-applications'], 'Authorized Apps'); put(N['s-applications']);
-    grp('App Settings');
-    rename(N['s-appearance'], 'Appearance'); put(N['s-appearance']);
-    rename(N['s-notifs'], 'Notifications & Sounds'); put(N['s-notifs']);
+    rename(N['s-security'], 'Privacy & Safety'); put(N['s-security']);
     rename(N['s-friends'], 'Blocked Users'); put(N['s-friends']);
+    grp('APP');
+    rename(N['s-appearance'], 'Appearance'); put(N['s-appearance']);
+    rename(N['s-style'], 'Profile Style'); put(N['s-style']);
+    rename(N['s-notifs'], 'Notifications'); put(N['s-notifs']);
+    rename(N['s-sounds'], 'Sounds'); put(N['s-sounds']);
+    rename(N['s-overview'], 'Settings Overview'); put(N['s-overview']);
+    rename(N['s-applications'], 'Authorized Apps'); put(N['s-applications']);
     rename(N['s-backup'], 'Backup & Restore'); put(N['s-backup']);
     // Support group — NO 'sub' class: the v5 settings wrapper strips every
     // .cl-nav-hd.sub header, which used to delete this heading entirely.
