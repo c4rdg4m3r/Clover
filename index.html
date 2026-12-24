@@ -20601,6 +20601,40 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
    Clover add-on v4.0  —  append as a NEW <script> block before 
 
 
+
+<style id="clover-compact-rectangular-settings">
+/* Compact centered settings dialog, matching the reference proportions. */
+#modalBox.fullscreen{
+  position:relative!important;width:min(820px,calc(100vw - 36px))!important;
+  max-width:calc(100vw - 36px)!important;height:min(570px,calc(100dvh - 36px))!important;
+  max-height:calc(100dvh - 36px)!important;min-height:360px!important;
+  margin:auto!important;border:1px solid rgba(125,155,135,.22)!important;
+  border-radius:14px!important;padding:0!important;overflow:hidden!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.62)!important;animation:none!important;
+  background:#0e1b13!important;
+}
+#modalBg.fullscreen-modal{padding:18px!important;align-items:center!important;justify-content:center!important;background:rgba(0,0,0,.62)!important;backdrop-filter:blur(7px)!important}
+#modalBox.fullscreen>.settings-body{height:100%!important;min-height:0!important;flex:1 1 auto!important;overflow:hidden!important}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs{width:190px!important;min-width:190px!important;padding:22px 11px 16px!important}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels{min-width:0!important;padding:30px 28px 28px!important}
+#modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel{width:100%!important;max-width:560px!important}
+#modalBox.fullscreen .settings-body.cl-profile-layout-on{grid-template-columns:168px minmax(0,1fr) 236px!important}
+#modalBox.fullscreen .settings-body.cl-profile-layout-on>.stabs{width:168px!important;min-width:168px!important;padding:22px 9px 16px!important}
+#modalBox.fullscreen .settings-body.cl-profile-layout-on>.settings-panels{padding:28px 16px 24px!important}
+#modalBox.fullscreen .settings-body.cl-profile-layout-on>.cl-prof-external{max-width:236px!important;padding:58px 10px 16px!important}
+#modalBox.fullscreen .settings-body.cl-profile-layout-on>.cl-prof-external>*{max-width:214px!important}
+#modalBox.fullscreen .modal-footer{padding:9px 14px!important;min-height:44px!important;box-sizing:border-box!important}
+#modalBox.fullscreen .modal-footer::before{width:190px!important}
+#modalBox.fullscreen .modal-footer button{padding:7px 16px!important}
+#modalBox.fullscreen .fs-esc{top:9px!important;right:10px!important}
+#modalBox.fullscreen .fs-esc-btn{width:28px!important;height:28px!important}
+@media(max-width:760px){
+ #modalBg.fullscreen-modal{padding:10px!important}
+ #modalBox.fullscreen{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;height:calc(100dvh - 20px)!important;max-height:calc(100dvh - 20px)!important;min-height:0!important;border-radius:12px!important}
+ #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs{width:148px!important;min-width:148px!important}
+ #modalBox.fullscreen .modal-footer::before{width:148px!important}
+}
+</style>
 </body>.
    • User Settings rebuilt to Discord's modern layout: bigger box, compact
      icon nav with a search box and grouped sections, dense content, custom
