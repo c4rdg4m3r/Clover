@@ -18914,11 +18914,11 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       }
       return wrap(out);
     }
-    /* Uploaded community decorations should read at avatar scale, not as a
-       small thumbnail. Extend the art farther beyond the avatar footprint;
-       this same renderer is used by the picker and the live profile preview. */
+    /* Community-uploaded decorations use a separately centred image layer.
+       Do not position this through the background-piece helper: the helper's
+       percentage box can inherit sizing differences from the avatar wrapper. */
     const u = cust && _safeImgUrl(cust.media);
-    return u ? wrap(piece(esc(u), -30, -30, 160)) : '';
+    return u ? wrap(`<img class="cl-custom-deco-art" src="${esc(u)}" alt="" draggable="false">`) : '';
   }
   async function paintDecoId(host, id, sz) {
     if (!host) return;
@@ -25017,6 +25017,7 @@ html body #modalBox .qcp-avwrap,html body .msg-av,html body .mem-av-inner,html b
 /* Avatar decorations: the only layout rules for them. */
 .cl-deco{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;overflow:visible!important;pointer-events:none!important;z-index:30!important;display:block}
 .cl-deco>.cl-dg{position:absolute;display:block;background-size:contain;background-repeat:no-repeat;background-position:center}
+.cl-deco>.cl-custom-deco-art{position:absolute!important;left:50%!important;top:50%!important;width:180%!important;height:180%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;transform:translate(-50%,-50%)!important;margin:0!important;padding:0!important;display:block!important;pointer-events:none!important}
 .cl-deco>.cl-dring{position:absolute;display:block;left:-7%;top:-7%;width:114%;height:114%}
 .cl-dring>.cl-neonring{display:block}
 .qcp-avwrap>.qcp-dot{z-index:31!important}
