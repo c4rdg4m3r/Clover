@@ -5375,6 +5375,11 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-badge-row .cl-bpill-unknown{co
 @media(max-width:600px){html body :is(#modalBox.profile,#qcLiveCard) .qcp-avwrap{width:84px!important;height:84px!important;flex-basis:84px!important;}html body :is(#modalBox.profile,#qcLiveCard) .qcp-av{width:84px!important;height:84px!important;}}
 </style>
 
+<style id="clover-hd-animated-profile-banners">
+/* Use a real image element so profile GIFs stay animated and retain source resolution. */
+html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner{position:relative!important;overflow:hidden!important;background-position:center!important;background-size:cover!important;isolation:isolate}
+html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{position:absolute!important;inset:0!important;z-index:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;image-rendering:auto!important;filter:blur(var(--qcp-banner-blur,0px))!important;transform:scale(1.02)!important;transform-origin:center!important;pointer-events:none!important}
+</style>
 </head>
 
 <body>
@@ -16071,11 +16076,16 @@ function showProfile(username,pv){
         // Profile revamp: banner color (customizable in settings), pronouns and
         // earned badges now surface on the card too.
         const bannerCol=(ud.profileBanner&&/^#[0-9a-f]{6}$/i.test(ud.profileBanner))?ud.profileBanner:'#16a34a';
+        // Use the original banner URL directly so animated GIFs remain animated
+        // and are not flattened or recompressed during profile rendering.
+        const bannerCandidate=[ud.bannerUrl,ud.profileBannerUrl,ud.banner,ud.profileBanner].find(v=>typeof v==='string'&&/^https?:\/\//i.test(v.trim()));
+        const bannerUrl=bannerCandidate?bannerCandidate.trim():'';
+        const bannerBlur=Math.max(0,Math.min(20,Number(ud.bannerBlur)||0));
         const pron=ud.pronouns||'';
         const badgeRecs=(ud.badges&&typeof ud.badges==='object')?Object.keys(ud.badges):[];
         (pv?pv.render:openModal)({profile:true,accent,html:`
           <div class="qcp-card${profEff}" style="${cardStyle}">
-            <div class="qcp-banner" style="background:linear-gradient(135deg,${bannerCol} 0%,${accent} 100%);filter:blur(${Math.max(0,Math.min(20,Number(ud.bannerBlur)||0))}px);transform:scale(1.03)"></div>
+            <div class="qcp-banner" style="background:linear-gradient(135deg,${bannerCol} 0%,${accent} 100%);--qcp-banner-blur:${bannerBlur}px">${bannerUrl?`<img class="qcp-banner-media" src="${eattr(bannerUrl)}" alt="" loading="eager" decoding="async" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()"/>`:``}</div>
             <div id="qcpActBar" data-qcp-user="${eattr(username)}" style="display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:6px 10px 0;position:relative;flex:none">
               ${!isSelf?`<button type="button" class="btn-ghost" id="qcpMoreBtn" title="More actions" style="padding:5px 12px;border-radius:8px;font-size:13px"><i class="fa-solid fa-ellipsis"></i></button>`:''}
             </div>
