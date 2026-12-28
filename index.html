@@ -12470,7 +12470,83 @@ function applyColorMode(mode){
       html.clover-light .cl-modes button.on{background:#dcebe0!important;color:#176b3a!important}
       html.clover-light .side-scroll,html.clover-light .settings-panels{scrollbar-color:#c4d1c7 transparent}
     `;
+    style.textContent += `
+      /* Catch legacy components whose own styles bypass the theme variables. */
+      html.clover-light .qc-auto-light-surface{background-color:#fff!important;background-image:none!important;color:#26372c!important;border-color:#dce5de!important;box-shadow:0 2px 10px rgba(30,55,38,.06)!important}
+      html.clover-light .qc-auto-light-text{color:#26372c!important}
+      html.clover-light .qc-auto-light-border{border-color:#d5dfd7!important}
+    `;
     document.head.appendChild(style);
+  }
+  // Many older Clover panels use one-off inline colors. Re-skin dark surfaces
+  // and pale text after each view is rendered, while leaving artwork/media alone.
+  const refreshAutoLight=()=>{
+    const root=document.getElementById('app')||document.body;
+    const skip='img,video,canvas,svg,svg *,iframe,object,embed,input[type="color"],.avatar,.av,.banner,.profile-banner,.cosmetic-preview,.theme-preview,.emoji,.emoji-grid img';
+    root.querySelectorAll('*').forEach(el=>{
+      if(el.matches(skip)||el.closest(skip))return;
+      const cs=getComputedStyle(el);
+      if(cs.display==='none'||cs.visibility==='hidden')return;
+      const bg=cs.backgroundColor;
+      if(bg&&bg!=='transparent'&&!cs.backgroundImage.includes('url(')){
+        const m=bg.match(/[\\d.]+/g);
+        if(m&&m.length>=3){
+          const [rr,gg,bb]=m.slice(0,3).map(Number);
+          const max=Math.max(rr,gg,bb),min=Math.min(rr,gg,bb);
+          const luminance=(.2126*rr+.7152*gg+.0722*bb);
+          const saturation=max===0?0:(max-min)/max;
+          if(luminance<105 && saturation<.72)el.classList.add('qc-auto-light-surface');
+        }
+      }
+      const fg=cs.color;
+      const fm=fg&&fg.match(/[\\d.]+/g);
+      if(fm&&fm.length>=3){
+        const [rr,gg,bb]=fm.slice(0,3).map(Number);
+        const max=Math.max(rr,gg,bb),min=Math.min(rr,gg,bb);
+        if((.2126*rr+.7152*gg+.0722*bb)>190 && (max-min)<75)el.classList.add('qc-auto-light-text');
+      }
+      const border=cs.borderTopColor, bm=border&&border.match(/[\\d.]+/g);
+      if(bm&&bm.length>=3){
+        const [rr,gg,bb]=bm.slice(0,3).map(Number);
+        if((.2126*rr+.7152*gg+.0722*bb)<85)el.classList.add('qc-auto-light-border');
+      }
+    });
+  };
+  if(mode==='light'||(mode==='system'&&light)){
+    refreshAutoLight();
+    if(!window._qcLightObserver){
+      window._qcLightObserver=new MutationObserver(records=>{
+        for(const rec of records){
+          if(rec.type==='childList'){
+            rec.addedNodes.forEach(node=>{
+              if(node.nodeType===1){
+                const root=node;
+                const scan=el=>{
+                  if(el.matches&&el.matches('img,video,canvas,svg,svg *,iframe,object,embed'))return;
+                  const cs=getComputedStyle(el),bg=cs.backgroundColor;
+                  if(bg&&bg!=='transparent'&&!cs.backgroundImage.includes('url(')){
+                    const m=bg.match(/[\\d.]+/g);
+                    if(m&&m.length>=3){
+                      const [rr,gg,bb]=m.slice(0,3).map(Number),max=Math.max(rr,gg,bb),min=Math.min(rr,gg,bb);
+                      if(.2126*rr+.7152*gg+.0722*bb<105&&(max-min)/Math.max(max,1)<.72)el.classList.add('qc-auto-light-surface');
+                    }
+                  }
+                  const fm=cs.color.match(/[\\d.]+/g);
+                  if(fm&&fm.length>=3){
+                    const [rr,gg,bb]=fm.slice(0,3).map(Number);
+                    if(.2126*rr+.7152*gg+.0722*bb>190&&Math.max(rr,gg,bb)-Math.min(rr,gg,bb)<75)el.classList.add('qc-auto-light-text');
+                  }
+                };
+                scan(root);root.querySelectorAll('*').forEach(scan);
+              }
+            });
+          }
+        }
+      });
+      window._qcLightObserver.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+    }
+  }else{
+    document.querySelectorAll('.qc-auto-light-surface,.qc-auto-light-text,.qc-auto-light-border').forEach(el=>el.classList.remove('qc-auto-light-surface','qc-auto-light-text','qc-auto-light-border'));
   }
   if(mode==='system'&&window.matchMedia){
     if(!_cloverSystemQuery){
