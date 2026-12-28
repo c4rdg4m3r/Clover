@@ -29042,6 +29042,50 @@ html body #modalBox.fullscreen .settings-body>.stabs{
 }
 </style>
 
+<style id="clover-light-mode-body-theme-fix">
+/* Light mode must also beat the body-level theme layer (body.cl-dc ...), which
+   re-declares the surface variables and paints #sidebar/#main/#members etc. on
+   <body>, outranking the html.clover-light rules. Re-apply the light palette at
+   body level so cards, inputs and side panels follow the appearance mode. */
+html.clover-light body.cl-dc{
+  --bg:#f3f6f4!important;--panel:#ffffff!important;--panel2:#eef3ef!important;
+  --text:#17231b!important;--muted:#52665a!important;--muted2:#718278!important;--gold:#b7791f!important;
+  background:#f3f6f4!important;color:#17231b!important;
+}
+html.clover-light body.cl-dc #rail{background:#e8eee9!important;border-color:#d5dfd7!important}
+html.clover-light body.cl-dc #sidebar{background:#ffffff!important;border-color:#dce5de!important}
+html.clover-light body.cl-dc #main{background:#f4f7f5!important;backdrop-filter:none!important;color:#1c2b21!important}
+html.clover-light body.cl-dc #members{background:#ffffff!important;border-color:#dce5de!important}
+html.clover-light body.cl-dc .topbar{background:rgba(255,255,255,.96)!important;border-bottom:1px solid #dce5de!important;box-shadow:none!important;color:#1c2b21!important}
+html.clover-light body.cl-dc .srv-hd{background:#f7faf8!important;border-bottom:1px solid #e1e8e2!important}
+html.clover-light body.cl-dc .input-box{background:#ffffff!important;border:1px solid #cbd5ce!important;color:#1c2b21!important;box-shadow:0 2px 10px rgba(23,35,27,.06)!important}
+html.clover-light body.cl-dc .user-zone{background:#ffffff!important;border-top:1px solid #dce5de!important;color:#1c2b21!important}
+html.clover-light body.cl-dc .rail-srv{background:#e8eee9!important;color:#26372c!important}
+html.clover-light body.cl-dc .rail-srv:hover,
+html.clover-light body.cl-dc .rail-srv.on{background:rgba(34,197,94,.16)!important;color:#15803d!important;box-shadow:none!important}
+html.clover-light body.cl-dc .rail-div{background:#cbd5ce!important}
+html.clover-light body.cl-dc .ch-row:hover{background:rgba(34,197,94,.08)!important}
+html.clover-light body.cl-dc .ch-row.on{background:rgba(34,197,94,.14)!important;color:#17231b!important;box-shadow:inset 2px 0 0 #22c55e!important}
+html.clover-light body.cl-dc .msg-row:hover{background:rgba(34,197,94,.05)!important}
+html.clover-light body.cl-dc .modal-bg{background:rgba(23,35,27,.45)!important}
+html.clover-light body.cl-dc .modal-box{background:#ffffff!important;border:1px solid #dce5de!important;box-shadow:0 24px 70px rgba(23,35,27,.25)!important;color:#17231b!important}
+html.clover-light body.cl-dc .modal-box.fullscreen{background:#ffffff!important;border-color:#dce5de!important}
+html.clover-light body.cl-dc .modal-box.fullscreen .stabs{background:#f3f6f4!important;border-right:1px solid #dce5de!important}
+html.clover-light body.cl-dc .modal-title,
+html.clover-light body.cl-dc .welcome-h{color:#17231b!important;-webkit-text-fill-color:#17231b!important;text-shadow:none!important}
+html.clover-light body.cl-dc .modal-inp,
+html.clover-light body.cl-dc .modal-sel,
+html.clover-light body.cl-dc .finput,
+html.clover-light body.cl-dc .search-inp{background:#ffffff!important;border:1px solid #cbd5ce!important;color:#17231b!important}
+html.clover-light body.cl-dc .stab.on{background:rgba(34,197,94,.14)!important;color:#15803d!important;box-shadow:inset 2px 0 0 #22c55e!important}
+html.clover-light body.cl-dc .toast,
+html.clover-light body.cl-dc .ctx{background:#ffffff!important;border:1px solid #dce5de!important;color:#17231b!important;box-shadow:0 12px 36px rgba(23,35,27,.2)!important}
+/* Home cards built from the variables (stats, server cards) */
+html.clover-light body.cl-dc :is(.home-stat,.home-srv-card){background:#ffffff!important;border-color:#dce5de!important;color:#17231b!important;box-shadow:0 2px 10px rgba(23,35,27,.05)!important}
+html.clover-light body.cl-dc :is(.home-stat,.home-srv-card):hover{border-color:var(--cyan)!important;box-shadow:0 10px 24px rgba(23,35,27,.12)!important}
+html.clover-light body.cl-dc .home-stat-n{text-shadow:none!important}
+html.clover-light body.cl-dc .me-tag{color:#52665a!important}
+</style>
 </body>
 
 </html>
