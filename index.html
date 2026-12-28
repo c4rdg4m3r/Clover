@@ -20836,7 +20836,34 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     <script>
         /* ============ Clover add-on v4.0 (Discord-style settings, upload-only images, banner fit) ============ */
 /* ======================================================================
-   Clover add-on v4.0 — appended as a script block before </body>.
+   Clover add-on v4.0 — appended as a script block before <style id="clover-profile-nav-width-fix">
+@media (min-width:761px){
+  .modal-box.fullscreen .settings-body.cl-profile-layout-on{
+    display:grid!important;
+    grid-template-columns:200px minmax(0,1fr) minmax(220px,280px)!important;
+    grid-template-areas:"navigation editor preview"!important;
+    gap:0!important;
+  }
+  .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs{
+    grid-area:navigation!important;width:200px!important;min-width:200px!important;max-width:200px!important;
+    flex:0 0 200px!important;box-sizing:border-box!important;
+    border-left:0!important;border-right:1px solid rgba(34,197,94,.10)!important;
+    padding:42px 10px 16px!important;
+  }
+  .modal-box.fullscreen .settings-body.cl-profile-layout-on > .settings-panels{
+    grid-area:editor!important;min-width:0!important;width:auto!important;
+  }
+  .modal-box.fullscreen .settings-body.cl-profile-layout-on > .cl-prof-external{
+    grid-area:preview!important;min-width:0!important;width:auto!important;
+    border-right:0!important;border-left:1px solid rgba(148,163,184,.10)!important;
+  }
+}
+@media (min-width:761px) and (max-width:1050px){
+  .modal-box.fullscreen .settings-body.cl-profile-layout-on{grid-template-columns:180px minmax(0,1fr) 220px!important}
+  .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs{width:180px!important;min-width:180px!important;max-width:180px!important;flex-basis:180px!important}
+}
+</style>
+</body>.
    • User Settings rebuilt with compact icon navigation, grouped sections,
      dense content, custom glow scroller, and a live PREVIEW panel.
    • Name banners fit their strips exactly (no cropping/overflow).
