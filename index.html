@@ -25901,11 +25901,11 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
     openModal({ wide: true, html: `<div class="modal-title">Permissions for ${esc(cat.name)}</div>
       <div class="modal-sub">Applies to every channel in this category. A channel's own setting overrides it.</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px">
-        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','public')">Public</button>
-        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','private')">Private</button>
-        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','readonly')">Read only</button>
-        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','announcement')">Announcement</button>
-        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','staff')">Staff only</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('${eattr(catId)}','public')">Public</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('${eattr(catId)}','private')">Private</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('${eattr(catId)}','readonly')">Read only</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('${eattr(catId)}','announcement')">Announcement</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('${eattr(catId)}','staff')">Staff only</button>
       </div>
       <div style="font-size:10px;color:var(--muted);margin-bottom:8px">Presets update @everyone (members). Staff and custom-role access can still be adjusted below.</div>
       <div style="max-height:55vh;overflow-y:auto">${targets.map(([k, label]) => `<div style="border:1px solid rgba(34,197,94,.15);border-radius:8px;padding:8px 10px;margin-bottom:6px">
