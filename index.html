@@ -12471,6 +12471,23 @@ function applyColorMode(mode){
       html.clover-light .side-scroll,html.clover-light .settings-panels{scrollbar-color:#c4d1c7 transparent}
     `;
     style.textContent += `
+      /* In light mode, enforce black text everywhere, including legacy inline styles. */
+      html.clover-light body,
+      html.clover-light body *,
+      html.clover-light body *::before,
+      html.clover-light body *::after{
+        color:#000!important;
+        -webkit-text-fill-color:#000!important;
+        text-shadow:none!important;
+      }
+      html.clover-light body input::placeholder,
+      html.clover-light body textarea::placeholder{
+        color:#555!important;
+        -webkit-text-fill-color:#555!important;
+        opacity:1!important;
+      }
+      html.clover-light body svg text,
+      html.clover-light body svg tspan{fill:#000!important}
       /* Catch legacy components whose own styles bypass the theme variables. */
       html.clover-light .qc-auto-light-surface{background-color:#fff!important;background-image:none!important;color:#26372c!important;border-color:#dce5de!important;box-shadow:0 2px 10px rgba(30,55,38,.06)!important}
       html.clover-light .qc-auto-light-text{color:#26372c!important}
