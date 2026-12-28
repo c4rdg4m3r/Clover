@@ -12929,94 +12929,6 @@ function doSettings(){
         border:1px solid rgba(145,175,151,.25)!important;
         background:rgba(7,17,10,.9)!important;backdrop-filter:blur(12px)!important;
       }
-      /* Non-profile tabs use one full-height editor with its own visible scrollbar. */
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on){
-        display:grid!important;
-        grid-template-columns:228px minmax(0,1fr)!important;
-        grid-template-areas:"navigation editor"!important;
-        align-items:stretch!important;
-        height:100%!important;
-        min-height:0!important;
-        overflow:hidden!important;
-      }
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs{
-        grid-area:navigation!important;
-        height:100%!important;
-        min-height:0!important;
-        overflow-y:auto!important;
-        overflow-x:hidden!important;
-        scrollbar-width:thin!important;
-        scrollbar-color:rgba(120,150,130,.65) transparent!important;
-      }
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels{
-        grid-area:editor!important;
-        display:block!important;
-        height:100%!important;
-        min-height:0!important;
-        max-height:none!important;
-        overflow-y:scroll!important;
-        overflow-x:hidden!important;
-        overscroll-behavior:contain!important;
-        scrollbar-width:thin!important;
-        scrollbar-color:rgba(120,150,130,.75) rgba(120,150,130,.08)!important;
-        padding-bottom:64px!important;
-      }
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel{
-        display:none!important;
-        height:auto!important;
-        min-height:0!important;
-        max-height:none!important;
-        overflow:visible!important;
-        padding-bottom:24px!important;
-      }
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel.on{
-        display:block!important;
-      }
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels::-webkit-scrollbar,
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs::-webkit-scrollbar{
-        width:8px!important;
-      }
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels::-webkit-scrollbar-thumb,
-      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs::-webkit-scrollbar-thumb{
-        background:rgba(120,150,130,.55)!important;border-radius:8px!important;
-      }
-      /* Explicitly show the editor scrollbar on every non-profile tab.
-         This selector also wins when older profile-layout rules remain active. */
-      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels{
-        display:block!important;
-        height:100%!important;
-        min-height:0!important;
-        max-height:100%!important;
-        align-self:stretch!important;
-        overflow-y:scroll!important;
-        overflow-x:hidden!important;
-        scrollbar-width:auto!important;
-        scrollbar-color:#82968a #e5ebe6!important;
-        scrollbar-gutter:stable!important;
-        overscroll-behavior-y:contain!important;
-      }
-      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels::-webkit-scrollbar{
-        display:block!important;
-        width:12px!important;
-        height:12px!important;
-      }
-      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels::-webkit-scrollbar-track{
-        display:block!important;
-        background:#e5ebe6!important;
-        border-radius:10px!important;
-      }
-      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels::-webkit-scrollbar-thumb{
-        display:block!important;
-        background:#82968a!important;
-        border:3px solid #e5ebe6!important;
-        border-radius:10px!important;
-      }
-      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels > .settings-panel.on{
-        display:block!important;
-        height:auto!important;
-        max-height:none!important;
-        overflow:visible!important;
-      }
       @media(max-width:1050px){
         #modalBox.fullscreen .settings-body.cl-profile-layout-on{
           grid-template-columns:190px minmax(0,1fr) 270px!important;
@@ -13043,54 +12955,10 @@ function doSettings(){
           border-left:0!important;border-top:1px solid rgba(74,222,128,.13)!important;
         }
       }
-    
-      /* User Settings adopts the Admin Panel's polished navigation and surface language. */
-      #modalBox:has(#clover-settings-redesign) .qc-us-brand{
-        display:flex;align-items:center;gap:10px;
-        padding:3px 10px 15px;margin:0 0 10px;
-        border-bottom:1px solid rgba(255,255,255,.075);
-      }
-      #modalBox:has(#clover-settings-redesign) .qc-us-brand-icon{
-        width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;
-        border:1px solid rgba(74,222,128,.25);border-radius:10px;
-        color:#4ade80;background:linear-gradient(145deg,rgba(74,222,128,.17),rgba(34,197,94,.05));
-        box-shadow:0 0 18px rgba(74,222,128,.09);font-size:14px;
-      }
-      #modalBox:has(#clover-settings-redesign) .qc-us-brand-copy b{
-        display:block;color:#f1fff4;font:800 14px/1.2 var(--grotesk);
-      }
-      #modalBox:has(#clover-settings-redesign) .qc-us-brand-copy span{
-        display:block;margin-top:3px;color:#829b89;font-size:10px;line-height:1.35;
-      }
-      #modalBox:has(#clover-settings-redesign) .settings-body>.stabs .stab{
-        position:relative;border:1px solid transparent!important;
-      }
-      #modalBox:has(#clover-settings-redesign) .settings-body>.stabs .stab.on{
-        border-color:rgba(74,222,128,.12)!important;
-      }
-      #modalBox:has(#clover-settings-redesign) .settings-body>.settings-panels{
-        background:
-          radial-gradient(ellipse at 12% 0%,rgba(74,222,128,.065),transparent 36%),
-          radial-gradient(ellipse at 92% 100%,rgba(34,197,94,.035),transparent 38%),
-          #0d1912!important;
-      }
-      #modalBox:has(#clover-settings-redesign) .settings-panel>div[style*="border-radius"]{
-        box-shadow:0 8px 24px rgba(0,0,0,.12);
-      }
-      #modalBox:has(#clover-settings-redesign) .settings-panel .modal-label{
-        font-family:var(--mono)!important;font-weight:700!important;
-      }
-      #modalBox:has(#clover-settings-redesign) .settings-panel button{
-        font-weight:650;
-      }
-      @media(max-width:760px){
-        #modalBox:has(#clover-settings-redesign) .qc-us-brand{padding:0 8px 8px;margin:0 4px 4px}
-        #modalBox:has(#clover-settings-redesign) .qc-us-brand-copy span{display:none}
-      }
-</style>
+    </style>
     <div class="settings-body">
       <div class="stabs">
-        <div class="qc-us-brand"><div class="qc-us-brand-icon"><i class="fa-solid fa-sliders"></i></div><div class="qc-us-brand-copy"><b>User Settings</b><span>Manage your Clover account</span></div></div>
+        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--muted);padding:0 10px 8px;text-transform:uppercase">User Settings</div>
         <button class="stab on" data-stab="s-profile"><i class="fa-solid fa-user" style="margin-right:8px;width:14px"></i>Profile</button>
         <button class="stab" data-stab="s-account"><i class="fa-solid fa-id-card" style="margin-right:8px;width:14px"></i>Account</button>
         <button class="stab" data-stab="s-appearance"><i class="fa-solid fa-palette" style="margin-right:8px;width:14px"></i>Appearance</button>
@@ -13496,21 +13364,6 @@ function doSettings(){
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
     document.querySelectorAll('.settings-panel').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');document.getElementById(b.dataset.stab)?.classList.add('on');
-    const settingsBody=b.closest('.settings-body');
-    const settingsScroller=settingsBody?.querySelector(':scope > .settings-panels');
-    if(settingsScroller){
-      settingsScroller.scrollTop=0;
-      if(b.dataset.stab!=='s-profile'){
-        settingsScroller.style.setProperty('display','block','important');
-        settingsScroller.style.setProperty('height','100%','important');
-        settingsScroller.style.setProperty('min-height','0','important');
-        settingsScroller.style.setProperty('overflow-y','scroll','important');
-        settingsScroller.style.setProperty('overflow-x','hidden','important');
-        settingsScroller.style.setProperty('scrollbar-width','auto','important');
-      }else{
-        ['display','height','min-height','overflow-y','overflow-x','scrollbar-width'].forEach(p=>settingsScroller.style.removeProperty(p));
-      }
-    }
     if(b.dataset.stab==='s-applications')loadApplicationsList();
     if(b.dataset.stab==='s-support-bugs')loadMyBugStats();
   }));
