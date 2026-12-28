@@ -19894,7 +19894,12 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     const pub = {};
     if (status !== 'approved') Object.keys(up).forEach(k => { if (!k.startsWith(base + '/')) { pub[k] = up[k]; delete up[k]; } });
     try { await db.ref().update(up); }
-    catch (e) { toast('Not saved: your database refused it (' + (e.code || e.message) + '). Check the cosmetics rules and your staffUids entry.', 'error'); return; }
+    catch (e) {
+      // Never swallow a rejected review write: callers must not refresh the
+      // queue or act as if the artwork was approved when Firebase denied it.
+      console.error('[art review] update denied', { id: s.id, status, code: e && e.code, message: e && e.message });
+      throw e;
+    }
     if (Object.keys(pub).length) {
       try { await db.ref().update(pub); }
       catch (e) { if (status === 'removed' || s.status === 'approved') toast('Status saved, but the public copy could not be deleted. Check the cosmetics rules.', 'error'); }
@@ -25188,10 +25193,15 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
         const pv = h('div', {}, h('div', { class: 'sd-m' }, 'Loading preview…'));
         window.qcCosmeticPreview(s).then(el => pv.replaceChildren(el)).catch(() => pv.replaceChildren(empty('No preview')));
         const decide = async (status, reason) => {
-          await window.qcDecideCosmetic(s, status, reason);
-          const now = await tryGet('cosmeticSubmissions/' + s.id + '/status');
-          if (now === status) await logAction(status + ' the ' + label.toLowerCase().replace(/s$/, '') + ' "' + s.name + '" by', s.by, reason);
-          reload();
+          try {
+            await window.qcDecideCosmetic(s, status, reason);
+            const now = await tryGet('cosmeticSubmissions/' + s.id + '/status');
+            if (now !== status) throw new Error('Firebase did not confirm the updated status.');
+            await logAction(status + ' the ' + label.toLowerCase().replace(/s$/, '') + ' "' + s.name + '" by', s.by, reason);
+            reload();
+          } catch (e) {
+            toast('Could not ' + (status === 'approved' ? 'approve' : status === 'declined' ? 'decline' : 'update') + ' art: ' + ((e && (e.code || e.message)) || 'Firebase permission denied') + '. Check cosmeticSubmissions, cosmetics, and cosmeticMedia write rules.', 'error');
+          }
         };
         const acts = h('div', { class: 'sd-row' });
         if ((s.status || 'pending') === 'pending') acts.append(
