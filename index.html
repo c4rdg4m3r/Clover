@@ -12481,7 +12481,7 @@ function applyColorMode(mode){
   // Many older Clover panels use one-off inline colors. Re-skin dark surfaces
   // and pale text after each view is rendered, while leaving artwork/media alone.
   const refreshAutoLight=()=>{
-    const root=document.getElementById('app')||document.body;
+    const root=document.body;
     const skip='img,video,canvas,svg,svg *,iframe,object,embed,input[type="color"],.avatar,.av,.banner,.profile-banner,.cosmetic-preview,.theme-preview,.emoji,.emoji-grid img';
     root.querySelectorAll('*').forEach(el=>{
       if(el.matches(skip)||el.closest(skip))return;
@@ -12543,7 +12543,7 @@ function applyColorMode(mode){
           }
         }
       });
-      window._qcLightObserver.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+      window._qcLightObserver.observe(document.body,{childList:true,subtree:true});
     }
   }else{
     document.querySelectorAll('.qc-auto-light-surface,.qc-auto-light-text,.qc-auto-light-border').forEach(el=>el.classList.remove('qc-auto-light-surface','qc-auto-light-text','qc-auto-light-border'));
