@@ -20729,36 +20729,9 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     <script>
         /* ============ Clover add-on v4.0 (Discord-style settings, upload-only images, banner fit) ============ */
 /* ======================================================================
-   Clover add-on v4.0  —  append as a NEW <script> block before 
-
-
-
-<style id="clover-profile-esc-hitbox-fix">
-/* Keep the settings close control above the My Profile editor/preview layers. */
-#modalBox #setEscPill {
-  position: absolute !important;
-  top: 14px !important;
-  right: 18px !important;
-  z-index: 2147483000 !important;
-  pointer-events: auto !important;
-  touch-action: manipulation;
-  isolation: isolate;
-}
-#modalBox #setEscPill .fs-esc-btn,
-#modalBox #setEscPill .fs-esc-label,
-#modalBox #setEscPill i {
-  pointer-events: none !important;
-}
-#modalBox #setEscPill:focus-visible {
-  outline: 2px solid var(--cyan, #22c55e) !important;
-  outline-offset: 4px;
-}
-</style>
-
-</body>.
-   • User Settings rebuilt to Discord's modern layout: bigger box, compact
-     icon nav with a search box and grouped sections, dense content, custom
-     glow scroller, and a live PREVIEW panel beside the profile-style tab.
+   Clover add-on v4.0 — appended as a script block before </body>.
+   • User Settings rebuilt with compact icon navigation, grouped sections,
+     dense content, custom glow scroller, and a live PREVIEW panel.
    • Name banners fit their strips exactly (no cropping/overflow).
    ====================================================================== */
 (function () {
@@ -20767,6 +20740,25 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
 
   /* ===================== CSS ===================== */
   const css = `
+  /* Desktop-only My Profile close control fix. Keep the ESC pill above
+     the profile editor/preview stacking contexts and ensure it receives clicks. */
+  @media (min-width: 821px) and (pointer: fine) {
+    html:not(.qm) #modalBox #setEscPill {
+      position: fixed !important;
+      top: 18px !important;
+      right: 22px !important;
+      z-index: 2147483647 !important;
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      cursor: pointer !important;
+      touch-action: manipulation;
+    }
+    html:not(.qm) #modalBox #setEscPill > * {
+      pointer-events: none !important;
+    }
+  }
   /* ── settings box size: the base .modal-box.fullscreen rule makes
      settings fill the whole screen now — the old 97vw × 94vh cap
      (and the even older 92vw × 88vh and cl-small 880×640 cards) are gone ── */
