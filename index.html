@@ -10009,7 +10009,7 @@ function buildSide(){
   const catMap={};
   // Sort categories by .position (fallback to array order); drop staff-only for non-staff.
   const sortedCats=(srvData.categories||[]).slice().sort((a,b)=>(a.position||0)-(b.position||0))
-    .filter(c=>!hiddenCatIds.has(c.id));
+    .filter(c=>!hiddenCatIds.has(c.id)&&chPermAllows({categoryId:c.id},'view'));
   sortedCats.forEach(c=>{catMap[c.id]=[];});
   const uncatd=[];
   srvData.channels.forEach(ch=>{
@@ -25871,6 +25871,20 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
   };
 
   /* ---------- category permissions ---------- */
+  window.qcCategoryPreset = async (catId, preset) => {
+    if (!hasPerm('manageChannels')) { toast('No permission', 'error'); return; }
+    const cat = (srvData.categories || []).find(c => c.id === catId); if (!cat) return;
+    const out = Object.assign({}, cat.permOverwrites || {});
+    if (preset === 'public') delete out['role:member'];
+    if (preset === 'private' || preset === 'staff') out['role:member'] = Object.assign({}, out['role:member'] || {}, { view: false });
+    if (preset === 'readonly') out['role:member'] = Object.assign({}, out['role:member'] || {}, { view: true, send: false });
+    if (preset === 'announcement') out['role:member'] = Object.assign({}, out['role:member'] || {}, { view: true, send: false, react: true });
+    try {
+      await db.ref('servers/' + G.srvId + '/categories/' + catId + '/permOverwrites').set(out);
+      cat.permOverwrites = out; buildSide(); window.qcRefreshComposer();
+      toast('Category preset applied', 'success'); window.qcCategoryPerms(catId);
+    } catch (e) { toast('Save failed: ' + (e.message || e.code), 'error'); }
+  };
   window.qcCategoryPerms = catId => {
     if (!hasPerm('manageChannels')) { toast('No permission', 'error'); return; }
     const cat = (srvData.categories || []).find(c => c.id === catId); if (!cat) return;
@@ -25886,6 +25900,14 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
     };
     openModal({ wide: true, html: `<div class="modal-title">Permissions for ${esc(cat.name)}</div>
       <div class="modal-sub">Applies to every channel in this category. A channel's own setting overrides it.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px">
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','public')">Public</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','private')">Private</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','readonly')">Read only</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','announcement')">Announcement</button>
+        <button class="btn-sub" type="button" onclick="window.qcCategoryPreset('\${eattr(catId)}','staff')">Staff only</button>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px">Presets update @everyone (members). Staff and custom-role access can still be adjusted below.</div>
       <div style="max-height:55vh;overflow-y:auto">${targets.map(([k, label]) => `<div style="border:1px solid rgba(34,197,94,.15);border-radius:8px;padding:8px 10px;margin-bottom:6px">
         <div style="font-size:12px;font-weight:700;margin-bottom:4px">${esc(label)}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${['view', 'send', 'react'].map(a => sel(k, a)).join('')}</div></div>`).join('')}</div>`,
       footer: [{ label: 'Save', cls: 'btn-sub', fn: async () => {
