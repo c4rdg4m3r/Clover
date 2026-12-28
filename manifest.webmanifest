@@ -7,7 +7,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#07120b",
-  "theme_color": "#22c55e",
+  "theme_color": "#86efac",
   "icons": [
     {
       "src": "/clover-app-icon.svg",
