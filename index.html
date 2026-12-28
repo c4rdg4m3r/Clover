@@ -19493,22 +19493,26 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   function tileHtml(type, it, on) {
     let pv = '';
     if (type === 'decoration') {
-      const html = it.id === 'none' ? '' : decoHtml(it.id, 40, it.custom ? { media: it.thumb } : null);
-      pv = `<div style="position:relative;width:40px;height:40px;margin:8px auto 4px"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#eb459e)"></div>${html}</div>`;
+      // Community artwork gets a larger, full-circle preview. Use the full
+      // approved media rather than its tiny listing thumbnail.
+      const size = it.custom ? 56 : 40;
+      const html = it.id === 'none' ? '' : decoHtml(it.id, size, it.custom ? { media: it.media || it.thumb } : null);
+      pv = `<div style="position:relative;width:${size}px;height:${size}px;margin:8px auto 4px"><div style="width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#22c55e,#eb459e)"></div>${html}</div>`;
     } else if (type === 'nameBanner') {
-      // Drawn 600×120 banners preview at their true 5:1 aspect
+      // Drawn 600×120 banners preview at their true 5:1 aspect.
       let bg = '#35373c', inner = '';
       if (it.id !== 'none') {
         const art = (window.QC_ART && window.QC_ART.np[it.id]) || null;
         if (art) bg = `url(&quot;${art}&quot;) center/100% 100% no-repeat`;
         else if (it.b) { bg = `${it.b.css};background-size:cover;background-position:center`; inner = it.b.emoji || ''; }
-        else if (it.thumb) { bg = `url(&quot;${it.thumb}&quot;) center/100% 100% no-repeat`; }
+        else if (it.media || it.thumb) { bg = `url(&quot;${it.media || it.thumb}&quot;) center/100% 100% no-repeat`; }
       }
       pv = `<div style="width:100%;height:30px;border-radius:6px;margin:8px 0 4px;background:${bg};display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:14px">${inner}</div>`;
     } else {
       const art = (window.QC_ART && window.QC_ART.anim[it.id]) || null;
       const sprite = it.id !== 'none' && art ? art.sprites[0] : '';
-      pv = `<div style="width:40px;height:40px;margin:8px auto 4px;display:flex;align-items:center;justify-content:center;font-size:24px;${sprite ? `background:url(&quot;${sprite}&quot;) center/contain no-repeat` : (it.thumb ? `background:${cssUrl(it.thumb)} center/contain no-repeat` : '')}">${sprite ? '' : (it.id === 'none' ? '∅' : (it.b ? it.b.emojis[0] : ''))}</div>`;
+      const media = it.media || it.thumb || '';
+      pv = `<div style="width:48px;height:48px;margin:8px auto 4px;display:flex;align-items:center;justify-content:center;font-size:24px;${sprite ? `background:url(&quot;${sprite}&quot;) center/contain no-repeat` : (media ? `background:${cssUrl(media)} center/contain no-repeat` : '')}">${sprite || media ? '' : (it.id === 'none' ? '∅' : (it.b ? it.b.emojis[0] : ''))}</div>`;
     }
     return `<button type="button" class="cl-tile${on ? ' on' : ''}" data-eq="${eattr(it.id)}">${pv}<span>${esc(it.name)}${it.by ? '<br>by ' + esc(it.by) : ''}</span></button>`;
   }
@@ -19516,24 +19520,63 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     const eq = EQ[me.username] || {};
     for (const type of ['decoration', 'nameBanner', 'animation']) {
       const box = p.querySelector('[data-grid="' + type + '"]'); if (!box) continue;
+      const tabs = p.querySelector('[data-cosmetic-tabs="' + type + '"]');
+      const active = tabs ? (tabs.dataset.active || 'built-in') : 'all';
       const builtins = type === 'decoration' ? B_DECO : type === 'nameBanner' ? B_NP : B_ANIM;
       const custom = (await get('cosmetics/' + type)) || {};
-      const items = [{ id: 'none', name: 'None' }].concat(Object.entries(builtins).map(([id, d]) => ({ id, name: d.name, b: d })), Object.entries(custom).map(([id, m]) => ({ id, name: m.name, by: m.byDisplay || m.by, thumb: m.thumb, custom: true })));
-      box.innerHTML = items.map(it => tileHtml(type, it, (eq[type] || 'none') === it.id)).join('') + `<button type="button" class="cl-tile cl-tile-add" data-submit="${type}"><i class="fa-solid fa-plus" style="font-size:18px"></i><span>Create yours</span></button>`;
+      const builtInItems = [{ id: 'none', name: 'None' }].concat(
+        Object.entries(builtins).map(([id, d]) => ({ id, name: d.name, b: d }))
+      );
+      // Only approved entries exist under cosmetics/. Resolve the full media
+      // record for each entry so community previews never fall back to tiny thumbs.
+      const communityItems = await Promise.all(Object.entries(custom).map(async ([id, m]) => {
+        const full = await getCosmetic(type, id).catch(() => null);
+        return {
+          id, name: m.name || 'Community creation',
+          by: m.byDisplay || m.by,
+          thumb: m.thumb || '',
+          media: (full && full.media) || m.media || m.thumb || '',
+          custom: true
+        };
+      }));
+      const items = active === 'community' ? communityItems
+        : active === 'built-in' ? builtInItems
+        : builtInItems.concat(communityItems);
+
+      if (tabs) {
+        tabs.querySelectorAll('[data-cosmetic-tab]').forEach(b => {
+          b.classList.toggle('on', b.dataset.cosmeticTab === active);
+          b.onclick = async () => {
+            tabs.dataset.active = b.dataset.cosmeticTab;
+            tabs.querySelectorAll('[data-cosmetic-tab]').forEach(x => x.classList.toggle('on', x === b));
+            await renderGrids(p);
+          };
+        });
+      }
+
+      const createButton = `<button type="button" class="cl-tile cl-tile-add" data-submit="${type}"><i class="fa-solid fa-plus" style="font-size:18px"></i><span>Create yours</span></button>`;
+      if (items.length) {
+        box.innerHTML = items.map(it => tileHtml(type, it, (eq[type] || 'none') === it.id)).join('') +
+          ((!tabs || active === 'community') ? createButton : '');
+      } else {
+        box.innerHTML = '<div style="grid-column:1/-1;padding:18px 12px;border:1px dashed rgba(127,127,127,.3);border-radius:12px;text-align:center;color:var(--muted);font-size:12px">No community creations yet. Be the first to submit one!</div>' +
+          createButton;
+      }
+
       box.querySelectorAll('[data-eq]').forEach(t => t.onclick = async () => {
         const id = t.dataset.eq;
-        try { await db.ref('users/' + me.username + '/equip/' + type).set(id === 'none' ? null : id); } catch (e) { toast('Save failed: ' + (e.message || e.code), 'error'); return; }
+        try { await db.ref('users/' + me.username + '/equip/' + type).set(id === 'none' ? null : id); }
+        catch (e) { toast('Save failed: ' + (e.message || e.code), 'error'); return; }
         EQ[me.username] = Object.assign({}, EQ[me.username], { [type]: id === 'none' ? '' : id });
-        // Mirror the equipped selection to the public profile immediately. The
-        // background mirror watcher may lag or be blocked by stricter DB rules;
-        // profile cards and other users' views need the same canonical value.
         const equipped = id === 'none' ? 'none' : id;
         const publicKey = type === 'decoration' ? 'avatarDecoration' : type === 'animation' ? 'profileEffect' : 'nameBanner';
-        try { await db.ref('publicProfiles/' + me.username + '/' + publicKey).set(equipped); } catch (mirrorErr) { console.warn('[cosmetic mirror]', mirrorErr); }
+        try { await db.ref('publicProfiles/' + me.username + '/' + publicKey).set(equipped); }
+        catch (mirrorErr) { console.warn('[cosmetic mirror]', mirrorErr); }
         box.querySelectorAll('.cl-tile').forEach(x => x.classList.toggle('on', x === t));
         renderPreview(p.querySelector('.cl-pv')); scanAvatars(); toast('Equipped', 'success');
       });
-      box.querySelector('[data-submit]').onclick = () => startSubmitFlow(type);
+      const submit = box.querySelector('[data-submit="' + type + '"]');
+      if (submit) submit.onclick = () => startSubmitFlow(type);
     }
   }
   async function buildStyle(p) {
@@ -21698,7 +21741,13 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       <div style="font-family:var(--grotesk);font-size:17px;font-weight:800;margin-bottom:2px"><i class="fa-solid ${icon}" style="color:#4ade80;margin-right:8px"></i>${esc(title)}</div>
       <p class="sub" style="font-size:10.5px;color:#8aa692;margin-bottom:10px">${esc(sub)}</p>
       <div class="cl-picker${slim ? ' cl-picker-slim' : ''}">
-        <div><div class="cl-grid" data-grid="${type}"></div></div>
+        <div>
+          <div class="cl-seg cl-cosmetic-tabs" data-cosmetic-tabs="${type}" data-active="built-in" style="margin-bottom:10px">
+            <button type="button" class="on" data-cosmetic-tab="built-in">Built-in</button>
+            <button type="button" data-cosmetic-tab="community">Community</button>
+          </div>
+          <div class="cl-grid" data-grid="${type}"></div>
+        </div>
         ${rightCol}
       </div>`;
     p.querySelector('[data-back]').onclick = () => qSetTab('s-profile');
