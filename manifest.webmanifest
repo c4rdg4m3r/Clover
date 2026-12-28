@@ -10,22 +10,16 @@
   "theme_color": "#22c55e",
   "icons": [
     {
-      "src": "/clover-app-icon-192.png",
+      "src": "/clover-app-icon.svg",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/clover-app-icon-512.png",
+      "src": "/clover-app-icon.svg",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "/clover-app-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
