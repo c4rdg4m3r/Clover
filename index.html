@@ -6092,7 +6092,7 @@ const srvInitials=n=>{const s=String(n||'').trim();return s?s[0].toUpperCase()+(
 const stColor=s=>({online:'var(--online)',idle:'var(--idle)',dnd:'var(--dnd)',invisible:'var(--invis)',offline:'var(--invis)'}[s]||'var(--invis)');
 const stLabel=s=>({online:'Online',idle:'Idle',dnd:'Do Not Disturb',invisible:'Invisible',offline:'Offline'}[s]||'Offline');
 // Invisible is a private preference: other users should only ever see Offline.
-const publicPresenceStatus=s=>s==='invisible'?'offline':(s||'offline');
+const publicPresenceStatus=(s,username='')=>username==='CloverOfficial'?'online':(s==='invisible'?'offline':(s||'offline'));
 const fmtTime=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const fmtTimeFull=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today at '+fmtTime(ts);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday at '+fmtTime(ts);return d.toLocaleDateString([],{month:'2-digit',day:'2-digit',year:'numeric'})+' '+fmtTime(ts);};
 const dayStr=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today';const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});};
@@ -8571,7 +8571,7 @@ function _fetchProfile(u,cb){
       displayName:v.displayName||u,
       avatarUrl:v.avatarUrl||avPriv||'',
       customStatus:v.customStatus||'',
-      status:publicPresenceStatus(p.status),
+      status:publicPresenceStatus(p.status,u),
       nameStyle:v.nameStyle||'solid',
       nameGradientFrom:v.nameGradientFrom||'',
       nameGradientTo:v.nameGradientTo||'',
@@ -8588,7 +8588,7 @@ function _fetchProfile(u,cb){
       db.ref('presence/'+u).on('value',ps=>{
         const v=(ps&&ps.val())||{};
         const cur=window._userProfiles[u]||{};
-        cur.presenceStatus=publicPresenceStatus(v.status);
+        cur.presenceStatus=publicPresenceStatus(v.status,u);
         window._userProfiles[u]=cur;
         // Re-render DM list so dots/status text reflect the change
         try{if(typeof renderDmList==='function'&&G.view==='dm')renderDmList();}catch(e){}
@@ -12213,7 +12213,7 @@ function _syncMemPresence(){
       const cb=s=>{
         if(G.srvId!==_memWatchSrv)return;
         const pv=s.val()||{};
-        const nextStatus=publicPresenceStatus(pv.status);
+        const nextStatus=publicPresenceStatus(pv.status,u);
         const previousStatus=_memCache.pres[u]?.status;
         // Presence heartbeats update timestamps frequently. Only repaint the
         // member list when the visible status actually changes.
