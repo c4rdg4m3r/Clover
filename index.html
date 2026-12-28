@@ -28726,6 +28726,24 @@ html.qm body #modalBox.fullscreen.qm-page .settings-body:not(.cl-profile-layout-
 }
 </style>
 
+
+<style id="clover-user-settings-sidebar-width">
+/* Widen the actual User Settings navigation sidebar (not the My Profile preview layout). */
+html body #modalBox.fullscreen>.settings-body>.stabs,
+html body #modalBox.fullscreen .settings-body>.stabs{
+  box-sizing:border-box!important;
+  width:290px!important;min-width:290px!important;max-width:290px!important;
+  flex:0 0 290px!important;
+}
+@media(max-width:720px){
+  html body #modalBox.fullscreen>.settings-body>.stabs,
+  html body #modalBox.fullscreen .settings-body>.stabs{
+    width:96px!important;min-width:96px!important;max-width:96px!important;
+    flex-basis:96px!important;
+  }
+}
+</style>
+
 </body>
 
 </html>
