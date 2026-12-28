@@ -29124,6 +29124,25 @@ html.clover-light body.cl-dc #modalBox .cl-prof-side .qcp-hint{color:#52665a!imp
 html.clover-light body.cl-dc #modalBox .cl-shoprow{background:#ffffff!important;border-color:#dce5de!important;color:#17231b!important}
 html.clover-light body.cl-dc #modalBox .theme-btn{color:#15803d!important;-webkit-text-fill-color:#15803d!important}
 </style>
+<style id="clover-settings-tabs-scroll-fix">
+/* Settings tab list: on every tab the column scrolls and shows a real
+   scrollbar, so the lower entries (Backup & Restore, Staff Panel, ...) are
+   reachable instead of looking cut off. Mobile (html.qm) keeps its own layout. */
+html body #modalBox.fullscreen .settings-body>.stabs{
+  overflow-y:auto!important;min-height:0!important;max-height:100%!important;
+  scrollbar-gutter:stable;scrollbar-width:thin!important;
+  padding-bottom:32px!important;
+}
+html body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar{width:10px!important}
+html body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-track{background:transparent!important}
+html.clover-dark body #modalBox.fullscreen .settings-body>.stabs,
+html:not(.clover-light) body #modalBox.fullscreen .settings-body>.stabs{scrollbar-color:rgba(74,222,128,.55) rgba(255,255,255,.05)!important}
+html.clover-dark body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb,
+html:not(.clover-light) body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{background:rgba(74,222,128,.55)!important;border-radius:6px!important;border:2px solid transparent!important;background-clip:padding-box!important}
+html.clover-light body #modalBox.fullscreen .settings-body>.stabs{scrollbar-color:#9db5a3 #eef3ef!important}
+html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{background:#9db5a3!important;border-radius:6px!important;border:2px solid #eef3ef!important;background-clip:padding-box!important}
+html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb:hover{background:#7c9884!important}
+</style>
 </body>
 
 </html>
