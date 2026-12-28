@@ -12929,6 +12929,57 @@ function doSettings(){
         border:1px solid rgba(145,175,151,.25)!important;
         background:rgba(7,17,10,.9)!important;backdrop-filter:blur(12px)!important;
       }
+      /* Non-profile tabs use one full-height editor with its own visible scrollbar. */
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on){
+        display:grid!important;
+        grid-template-columns:228px minmax(0,1fr)!important;
+        grid-template-areas:"navigation editor"!important;
+        align-items:stretch!important;
+        height:100%!important;
+        min-height:0!important;
+        overflow:hidden!important;
+      }
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs{
+        grid-area:navigation!important;
+        height:100%!important;
+        min-height:0!important;
+        overflow-y:auto!important;
+        overflow-x:hidden!important;
+        scrollbar-width:thin!important;
+        scrollbar-color:rgba(120,150,130,.65) transparent!important;
+      }
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels{
+        grid-area:editor!important;
+        display:block!important;
+        height:100%!important;
+        min-height:0!important;
+        max-height:none!important;
+        overflow-y:scroll!important;
+        overflow-x:hidden!important;
+        overscroll-behavior:contain!important;
+        scrollbar-width:thin!important;
+        scrollbar-color:rgba(120,150,130,.75) rgba(120,150,130,.08)!important;
+        padding-bottom:64px!important;
+      }
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel{
+        display:none!important;
+        height:auto!important;
+        min-height:0!important;
+        max-height:none!important;
+        overflow:visible!important;
+        padding-bottom:24px!important;
+      }
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels>.settings-panel.on{
+        display:block!important;
+      }
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels::-webkit-scrollbar,
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs::-webkit-scrollbar{
+        width:8px!important;
+      }
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.settings-panels::-webkit-scrollbar-thumb,
+      #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs::-webkit-scrollbar-thumb{
+        background:rgba(120,150,130,.55)!important;border-radius:8px!important;
+      }
       @media(max-width:1050px){
         #modalBox.fullscreen .settings-body.cl-profile-layout-on{
           grid-template-columns:190px minmax(0,1fr) 270px!important;
