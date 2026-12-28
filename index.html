@@ -26293,7 +26293,7 @@ setInterval(() => {
       icons:[{src:ROUNDED_LOGO,sizes:'192x192',type:'image/svg+xml',purpose:'any'},
              {src:ROUNDED_LOGO,sizes:'512x512',type:'image/svg+xml',purpose:'any'}]
     };
-    setLink('manifest','data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(manifest)));
+    setLink('manifest','./manifest.webmanifest','application/manifest+json');
   })();
   const _open = openDM;
   openDM = async function (id) {
