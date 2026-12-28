@@ -14963,6 +14963,42 @@ function loadSsChList(){
   el.querySelectorAll('[data-delch]').forEach(b=>b.onclick=async()=>{if(await uiConfirm('Delete channel?',{title:'Delete Channel',okLabel:'Delete',danger:true})){await deleteCh(b.dataset.delch);loadSsChList();}});
 }
 
+async function confirmDeleteCategory(cat){
+  if(!cat)return;
+  const channels=srvData.channels.filter(ch=>ch.categoryId===cat.id);
+  openModal({html:`<div class="modal-title">Delete Category</div><div class="modal-sub">Delete category "${esc(cat.name)}"? It contains ${channels.length} channel${channels.length===1?'':'s'}.</div><div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px">Choose whether the channels should also be permanently deleted or kept in the server without a category.</div>`,
+    footer:[
+      {label:'Do you want to delete the channels in this Category?',cls:'btn-danger',fn:async()=>{
+        try{
+          for(const ch of channels){
+            await db.ref('servers/'+G.srvId+'/channels/'+ch.id).remove();
+            await db.ref('messages/'+G.srvId+'/'+ch.id).remove();
+            await logAudit('channel_delete',{target:'#'+ch.name,reason:'category_delete'});
+          }
+          await db.ref('servers/'+G.srvId+'/categories/'+cat.id).remove();
+          await logAudit('category_delete',{target:cat.name,channelsDeleted:channels.length});
+          if(channels.some(ch=>G.channel===ch.id)){
+            const next=srvData.channels.find(ch=>!channels.some(dead=>dead.id===ch.id)&&ch.type==='text');
+            if(next)joinCh(next.id);else G.channel=null;
+          }
+          toast('Category and its channels deleted','success');
+          closeModal();loadSsCatList();loadSsChList();
+        }catch(err){console.error('[category delete] failed',err);toast('Could not delete category/channels: '+(err?.message||'Unknown error'),'error');}
+      }},
+      {label:'Keep Channels',cls:'btn-ghost',fn:async()=>{
+        try{
+          for(const ch of channels)await db.ref('servers/'+G.srvId+'/channels/'+ch.id+'/categoryId').remove();
+          await db.ref('servers/'+G.srvId+'/categories/'+cat.id).remove();
+          await logAudit('category_delete',{target:cat.name,channelsMoved:channels.length});
+          toast('Category deleted; channels kept','success');
+          closeModal();loadSsCatList();loadSsChList();
+        }catch(err){console.error('[category delete] failed',err);toast('Could not delete category: '+(err?.message||'Unknown error'),'error');}
+      }},
+      {label:'Cancel',cls:'btn-ghost',fn:closeModal}
+    ]
+  });
+}
+
 function loadSsCatList(){
   const el=document.getElementById('ssCatList');if(!el)return;
   el.innerHTML=srvData.categories.map(c=>{
@@ -14975,9 +15011,8 @@ function loadSsCatList(){
     if(n&&n.trim())db.ref('servers/'+G.srvId+'/categories/'+c.id+'/name').set(n.trim()).then(()=>{toast('Renamed','success');setTimeout(loadSsCatList,200);});
   });
   el.querySelectorAll('[data-delcat]').forEach(b=>b.onclick=async()=>{
-    if(!(await uiConfirm('Delete category? Channels will be moved to uncategorized.',{title:'Delete Category',okLabel:'Delete',danger:true})))return;
-    await db.ref('servers/'+G.srvId+'/categories/'+b.dataset.delcat).remove();
-    loadSsCatList();
+    const cat=srvData.categories.find(x=>x.id===b.dataset.delcat);if(!cat)return;
+    await confirmDeleteCategory(cat);
   });
 }
 
@@ -16807,7 +16842,7 @@ function showCatCtx(e,cat){
     {label:'Add Channel',icon:'fa-plus',fn:()=>showCreateCh(cat.id)},
     {label:'Permissions',icon:'fa-shield-halved',fn:()=>window.qcCategoryPerms(cat.id)},
     {label:'Rename',icon:'fa-pen',fn:()=>{openModal({html:`<div class="modal-title">Rename Category</div><input class="modal-inp" id="catRenameInp" value="${esc(cat.name)}" maxlength="32"/>`,footer:[{label:'Save',cls:'btn-sub',fn:async()=>{const n=document.getElementById('catRenameInp').value.trim();if(n)await db.ref('servers/'+G.srvId+'/categories/'+cat.id+'/name').set(n);toast('Renamed','success');closeModal();}},{label:'Cancel',cls:'btn-ghost',fn:closeModal}]});setTimeout(()=>document.getElementById('catRenameInp')?.focus(),80);}},
-    {label:'Delete',icon:'fa-trash-can',danger:true,fn:async()=>{if(!(await uiConfirm('Delete category "'+cat.name+'"? Channels inside it will be moved to the top level — they will NOT be deleted.',{title:'Delete Category',okLabel:'Delete',danger:true})))return;for(const ch of srvData.channels.filter(c=>c.categoryId===cat.id))await db.ref('servers/'+G.srvId+'/channels/'+ch.id+'/categoryId').remove();await db.ref('servers/'+G.srvId+'/categories/'+cat.id).remove();await logAudit('category_delete',{target:cat.name});toast('Deleted','success');}},
+    {label:'Delete',icon:'fa-trash-can',danger:true,fn:()=>confirmDeleteCategory(cat)},
   ]);
 }
 
