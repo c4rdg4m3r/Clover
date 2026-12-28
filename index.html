@@ -16110,18 +16110,12 @@ function showProfile(username,pv){
           // cssVars on the modal box itself so the box-shadow/glow uses them too
           accent,
           boxStyle:varStr+(window.clProfileThemeCss?';'+window.clProfileThemeCss(ud.profileTheme):''),
-          footer:[
-            ...(isSelf?[{label:'Edit Profile',cls:'btn-accent-solid',fn:()=>{closeModal();doSettings();}}]:[]),
-            ...(!isSelf&&username!=='CloverOfficial'?[{label:'Message',cls:'btn-accent-solid',fn:()=>{closeModal();startDM(username);}}]:[]),
-            // FRIENDS REMOVED — Add Friend button no longer shown.
-            ...(!isSelf&&username!=='CloverOfficial'?[{label:isBlocked?'Unblock':'Block',cls:'btn-accent',fn:()=>{closeModal();toggleBlock(username);}}]:[]),
-            ...(canMod&&tLvl<mLvl?[
-              {label:'Timeout',cls:'btn-accent',fn:()=>{closeModal();showTimeoutModal(username);}},
-              ...(hasPerm('kickMembers')?[{label:'Kick',cls:'btn-danger',fn:()=>{closeModal();confirmKick(username);}}]:[]),
-              ...(hasPerm('banMembers')?[{label:'Ban',cls:'btn-danger',fn:()=>{closeModal();showBanModal(username);}}]:[]),
-            ]:[]),
+          // Keep the profile footer clean when viewing another member.
+          // Their actions remain available from the existing top-right More menu.
+          footer:isSelf?[
+            {label:'Edit Profile',cls:'btn-accent-solid',fn:()=>{closeModal();doSettings();}},
             {label:'Close',cls:'btn-ghost',fn:closeModal}
-          ]
+          ]:[]
         });
       });
     });
