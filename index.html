@@ -21185,6 +21185,8 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   /* the old "cl-small" shrunken settings box (880×640 card) was removed —
      User Settings and Server Settings fill the whole screen again */
   .cl-num{font-family:var(--mono);font-size:9px;color:#5a7f66;font-weight:700;margin-right:6px}
+  /* Hide the small numbered labels beside My Profile section headings and picker rows. */
+  #s-profile .cl-num{display:none!important}
   /* ── shop-style picker buttons (Discord rows) ── */
   .cl-shoprow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:1px solid rgba(34,197,94,.18);border-radius:10px;background:#0b1a10;color:#e6f2e6;cursor:pointer;text-align:left;margin-bottom:8px;transition:all .12s}
   .cl-shoprow:hover{border-color:rgba(74,222,128,.45);background:#0d2013}
