@@ -5770,6 +5770,7 @@ window.qcIsAnimated = async function (file) {
     <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-functions-compat.js"></script>
     <script>
         'use strict';
 // ─── FIREBASE ───
@@ -5784,6 +5785,28 @@ const firebaseConfig = {
   appId: "1:61219043593:web:689ca3634a4f79b0b0fbd8"
 };
 firebase.initializeApp(firebaseConfig);
+
+// ─── SECURE MEMBER-NUMBER ASSIGNMENT ───
+// The trusted Cloud Function owns the counter and Early Member badge writes.
+// Never assign memberNumber or write userBadges/early from browser code.
+async function qcRequestMemberNumber(source) {
+  try {
+    const currentUser = firebase.auth().currentUser;
+    if (!currentUser) return null;
+    const assign = firebase.app().functions('us-central1').httpsCallable('assignMemberNumber');
+    const result = await assign({ source: source || 'signup' });
+    const number = result && result.data && Number(result.data.memberNumber);
+    if (Number.isSafeInteger(number) && number > 0) {
+      console.info('[member-number] assigned member #' + number);
+      return number;
+    }
+    return null;
+  } catch (e) {
+    // The app remains usable while the matching Cloud Function is not deployed.
+    console.warn('[member-number] secure assignment is not available yet:', e && (e.code || e.message) || e);
+    return null;
+  }
+}
 /* ── BOOT DIAGNOSTICS: version tag + crash catcher ──
    If the tab dies (OOM / renderer crash), the errors captured here survive
    in localStorage('qc_crashRing') and are printed on the next boot, so a
@@ -6569,6 +6592,9 @@ async function doAuth(){
           });
         }catch(e){console.warn('application record failed',e);}
       }
+      // Ask the trusted backend to allocate the next number. The backend
+      // must be deployed separately; this call never writes a number locally.
+      await qcRequestMemberNumber('email-signup');
       me.username=u;me.role=role;me.email=recoveryEmail||'';
       // Keep the real email entered in the non-Google signup form on the
       // live account model as well as the profile record. Firebase Auth uses
@@ -6735,6 +6761,8 @@ async function _ensureOAuthUsername(user){
     await _og(db.ref('usernames/'+u.toLowerCase()),u,'username-index');
     await _og(db.ref('uidIndex/'+user.uid),u,'uid-index');
     await _og(db.ref('servers/'+QS_ID+'/members/'+u),{role:'member',joinedAt:Date.now()},'qs-member');
+    // Google signup uses the same trusted, server-side numbering flow.
+    await qcRequestMemberNumber('google-signup');
     if(u.toLowerCase()!==OWNER.toLowerCase()){
       try{
         await db.ref('applications/'+u).set({username:u,displayName:dn,uid:user.uid,ts:Date.now(),status:'pending'});
