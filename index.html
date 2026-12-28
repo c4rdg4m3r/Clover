@@ -18914,9 +18914,11 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       }
       return wrap(out);
     }
-    /* Uploaded decorations: square art, 130% of the avatar, centred. */
+    /* Uploaded community decorations should read at avatar scale, not as a
+       small thumbnail. Extend the art farther beyond the avatar footprint;
+       this same renderer is used by the picker and the live profile preview. */
     const u = cust && _safeImgUrl(cust.media);
-    return u ? wrap(piece(esc(u), -15, -15, 130)) : '';
+    return u ? wrap(piece(esc(u), -30, -30, 160)) : '';
   }
   async function paintDecoId(host, id, sz) {
     if (!host) return;
@@ -19495,9 +19497,9 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     if (type === 'decoration') {
       // Community artwork gets a larger, full-circle preview. Use the full
       // approved media rather than its tiny listing thumbnail.
-      const size = it.custom ? 56 : 40;
+      const size = it.custom ? 68 : 40;
       const html = it.id === 'none' ? '' : decoHtml(it.id, size, it.custom ? { media: it.media || it.thumb } : null);
-      pv = `<div style="position:relative;width:${size}px;height:${size}px;margin:8px auto 4px"><div style="width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#22c55e,#eb459e)"></div>${html}</div>`;
+      pv = `<div style="position:relative;width:${size}px;height:${size}px;margin:8px auto 4px;overflow:visible"><div style="width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#22c55e,#eb459e)"></div>${html}</div>`;
     } else if (type === 'nameBanner') {
       // Drawn 600×120 banners preview at their true 5:1 aspect.
       let bg = '#35373c', inner = '';
