@@ -12980,6 +12980,43 @@ function doSettings(){
       #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on)>.stabs::-webkit-scrollbar-thumb{
         background:rgba(120,150,130,.55)!important;border-radius:8px!important;
       }
+      /* Explicitly show the editor scrollbar on every non-profile tab.
+         This selector also wins when older profile-layout rules remain active. */
+      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels{
+        display:block!important;
+        height:100%!important;
+        min-height:0!important;
+        max-height:100%!important;
+        align-self:stretch!important;
+        overflow-y:scroll!important;
+        overflow-x:hidden!important;
+        scrollbar-width:auto!important;
+        scrollbar-color:#82968a #e5ebe6!important;
+        scrollbar-gutter:stable!important;
+        overscroll-behavior-y:contain!important;
+      }
+      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels::-webkit-scrollbar{
+        display:block!important;
+        width:12px!important;
+        height:12px!important;
+      }
+      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels::-webkit-scrollbar-track{
+        display:block!important;
+        background:#e5ebe6!important;
+        border-radius:10px!important;
+      }
+      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels::-webkit-scrollbar-thumb{
+        display:block!important;
+        background:#82968a!important;
+        border:3px solid #e5ebe6!important;
+        border-radius:10px!important;
+      }
+      #modalBox.fullscreen .settings-body:has(> .stabs > .stab.on:not([data-stab="s-profile"])) > .settings-panels > .settings-panel.on{
+        display:block!important;
+        height:auto!important;
+        max-height:none!important;
+        overflow:visible!important;
+      }
       @media(max-width:1050px){
         #modalBox.fullscreen .settings-body.cl-profile-layout-on{
           grid-template-columns:190px minmax(0,1fr) 270px!important;
@@ -13415,6 +13452,21 @@ function doSettings(){
     document.querySelectorAll('.stab').forEach(x=>x.classList.remove('on'));
     document.querySelectorAll('.settings-panel').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');document.getElementById(b.dataset.stab)?.classList.add('on');
+    const settingsBody=b.closest('.settings-body');
+    const settingsScroller=settingsBody?.querySelector(':scope > .settings-panels');
+    if(settingsScroller){
+      settingsScroller.scrollTop=0;
+      if(b.dataset.stab!=='s-profile'){
+        settingsScroller.style.setProperty('display','block','important');
+        settingsScroller.style.setProperty('height','100%','important');
+        settingsScroller.style.setProperty('min-height','0','important');
+        settingsScroller.style.setProperty('overflow-y','scroll','important');
+        settingsScroller.style.setProperty('overflow-x','hidden','important');
+        settingsScroller.style.setProperty('scrollbar-width','auto','important');
+      }else{
+        ['display','height','min-height','overflow-y','overflow-x','scrollbar-width'].forEach(p=>settingsScroller.style.removeProperty(p));
+      }
+    }
     if(b.dataset.stab==='s-applications')loadApplicationsList();
     if(b.dataset.stab==='s-support-bugs')loadMyBugStats();
   }));
