@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Clover",
+  "short_name": "Clover",
+  "description": "Clover community chat",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07120b",
+  "theme_color": "#22c55e",
+  "icons": [
+    { "src": "./clover-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
