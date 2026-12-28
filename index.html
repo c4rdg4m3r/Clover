@@ -25106,20 +25106,42 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
   function ask(title, fields, okLabel) {
     return new Promise(resolve => {
       const inputs = {};
-      const done = v => { wrap.remove(); resolve(v); };
-      const rows = fields.map(f => {
-        const el = f.type === 'select' ? h('select', { class: 'sd-in' }, f.options.map(([v, l]) => h('option', { value: v }, l)))
-          : h(f.type === 'area' ? 'textarea' : 'input', { class: 'sd-in', maxlength: 500, rows: f.type === 'area' ? 3 : null });
-        if (f.value != null) el.value = f.value;
-        inputs[f.key] = el;
-        return h('label', { class: 'sd-lbl' }, f.label, el);
+      let settled = false;
+      const confirmBtn = h('button', { class: 'sd-btn on', type: 'button' }, okLabel || 'Confirm');
+      const cancelBtn = h('button', { class: 'sd-btn', type: 'button' }, 'Cancel');
+      const wrap = h('div', { class: 'sd-dlg' }, h('div', { class: 'sd-card' }, h('h3', {}, title),
+        fields.map(f => {
+          const el = f.type === 'select' ? h('select', { class: 'sd-in' }, (f.options || []).map(([v, l]) => h('option', { value: v }, l)))
+            : h(f.type === 'area' ? 'textarea' : 'input', { class: 'sd-in', maxlength: 500, rows: f.type === 'area' ? 3 : null });
+          if (f.value != null) el.value = f.value;
+          inputs[f.key] = el;
+          return h('label', { class: 'sd-lbl' }, f.label, el);
+        }),
+        h('div', { class: 'sd-row' }, confirmBtn, cancelBtn)));
+      const done = value => {
+        if (settled) return;
+        settled = true;
+        wrap.remove();
+        resolve(value);
+      };
+      confirmBtn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        confirmBtn.disabled = true;
+        done(Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, String(el.value || '').trim()])));
       });
-      const wrap = h('div', { class: 'sd-dlg' }, h('div', { class: 'sd-card' }, h('h3', {}, title), rows,
-        h('div', { class: 'sd-row' },
-          btn(okLabel || 'Confirm', () => done(Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value.trim()]))), 'on'),
-          btn('Cancel', () => done(null)))));
-      document.getElementById('sdRoot').append(wrap);
-      const first = Object.values(inputs)[0]; if (first) first.focus();
+      cancelBtn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        done(null);
+      });
+      wrap.addEventListener('click', e => { if (e.target === wrap) done(null); });
+      const root = document.getElementById('sdRoot');
+      if (!root) { resolve(null); return; }
+      root.append(wrap);
+      const first = Object.values(inputs)[0];
+      if (first) first.focus();
+      else confirmBtn.focus();
     });
   }
   const lengths = (max, permanent) => [[3600000, '1 hour'], [6 * 3600000, '6 hours'], [DAY, '1 day'], [7 * DAY, '7 days'], [30 * DAY, '30 days']]
