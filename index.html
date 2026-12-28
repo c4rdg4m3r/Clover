@@ -21263,6 +21263,52 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   .modal-box.fullscreen .settings-body.cl-profile-layout-on > .stabs{width:180px!important;min-width:180px!important;max-width:180px!important;flex-basis:180px!important}
 }
 </style>
+
+<style id="clover-user-settings-sidebar-scrollbar-final">
+/* Keep the LEFT User Settings navigation scrollbar visible on every tab.
+   This targets the sidebar itself (not the settings content column). */
+@media (min-width:761px){
+  html body #modalBox.fullscreen .settings-body{
+    min-height:0!important;
+    height:100%!important;
+    overflow:hidden!important;
+  }
+  html body #modalBox.fullscreen .settings-body > .stabs{
+    grid-area:navigation!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow-y:scroll!important;
+    overflow-x:hidden!important;
+    overscroll-behavior-y:contain!important;
+    scrollbar-gutter:stable!important;
+    scrollbar-width:auto!important;
+    scrollbar-color:#789982 rgba(255,255,255,.055)!important;
+  }
+  html body #modalBox.fullscreen .settings-body > .stabs::-webkit-scrollbar{
+    display:block!important;
+    width:11px!important;
+    background:rgba(255,255,255,.055)!important;
+  }
+  html body #modalBox.fullscreen .settings-body > .stabs::-webkit-scrollbar-track{
+    display:block!important;
+    background:rgba(255,255,255,.055)!important;
+    border-radius:8px!important;
+  }
+  html body #modalBox.fullscreen .settings-body > .stabs::-webkit-scrollbar-thumb{
+    display:block!important;
+    min-height:28px!important;
+    background:#789982!important;
+    border:2px solid #0b1710!important;
+    border-radius:8px!important;
+  }
+  html body #modalBox.fullscreen .settings-body > .stabs::-webkit-scrollbar-thumb:hover{
+    background:#a4c4ad!important;
+  }
+}
+</style>
 </body>.
    • User Settings rebuilt with compact icon navigation, grouped sections,
      dense content, custom glow scroller, and a live PREVIEW panel.
