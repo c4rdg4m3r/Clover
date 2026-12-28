@@ -16047,14 +16047,35 @@ async function deleteCh(chId){
 }
 
 function showCreateCat(){
-  openModal({html:`<div class="modal-title">Create Category</div><label class="modal-label">Name</label><input class="modal-inp" id="nCatName" placeholder="Category Name" maxlength="32"/>`,
+  openModal({html:`<div class="modal-title">Create Category</div>
+    <label class="modal-label">Name</label>
+    <input class="modal-inp" id="nCatName" placeholder="Category Name" maxlength="32"/>
+    <label class="modal-label" style="margin-top:12px">Category Permissions</label>
+    <select class="modal-sel" id="nCatPreset" style="width:100%">
+      <option value="public">Public — everyone can view and send</option>
+      <option value="private">Private — members cannot view</option>
+      <option value="readonly">Read only — members can view, not send</option>
+      <option value="announcement">Announcement — members can view and react, not send</option>
+      <option value="staff">Staff only — members cannot view</option>
+    </select>
+    <div class="modal-sub" style="margin-top:7px">You can fine-tune permissions for individual roles after the category is created.</div>`,
     footer:[{label:'Create',cls:'btn-sub',fn:async()=>{
       const name=document.getElementById('nCatName').value.trim();
       if(!name||name.length<2){toast('Name must be 2+ chars','error');return;}
+      const preset=document.getElementById('nCatPreset')?.value||'public';
+      const permOverwrites={};
+      if(preset==='private'||preset==='staff')permOverwrites['role:member']={view:false};
+      if(preset==='readonly')permOverwrites['role:member']={view:true,send:false};
+      if(preset==='announcement')permOverwrites['role:member']={view:true,send:false,react:true};
       const id='cat-'+Date.now();
-      await db.ref('servers/'+G.srvId+'/categories/'+id).set({id,name,position:srvData.categories.length});
-      await logAudit('category_create',{target:name});
-      toast('Category created!','success');closeModal();
+      try{
+        await db.ref('servers/'+G.srvId+'/categories/'+id).set({id,name,position:(srvData.categories||[]).length,permOverwrites});
+        await logAudit('category_create',{target:name,permissions:preset});
+        const created={id,name,position:(srvData.categories||[]).length,permOverwrites};
+        srvData.categories=srvData.categories||[];srvData.categories.push(created);
+        buildSide();
+        toast('Category created!','success');closeModal();
+      }catch(e){toast('Category creation failed: '+(e.message||e.code||'unknown'),'error');}
     }},{label:'Cancel',cls:'btn-ghost',fn:closeModal}]
   });
   setTimeout(()=>document.getElementById('nCatName')?.focus(),80);
