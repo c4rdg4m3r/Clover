@@ -12490,7 +12490,7 @@ function applyColorMode(mode){
       const bg=cs.backgroundColor;
       if(bg&&bg!=='transparent'&&!cs.backgroundImage.includes('url(')){
         const m=bg.match(/[\\d.]+/g);
-        if(m&&m.length>=3){
+        if(m&&m.length>=3&&(m.length<4||Number(m[3])>0)){
           const [rr,gg,bb]=m.slice(0,3).map(Number);
           const max=Math.max(rr,gg,bb),min=Math.min(rr,gg,bb);
           const luminance=(.2126*rr+.7152*gg+.0722*bb);
@@ -12526,7 +12526,7 @@ function applyColorMode(mode){
                   const cs=getComputedStyle(el),bg=cs.backgroundColor;
                   if(bg&&bg!=='transparent'&&!cs.backgroundImage.includes('url(')){
                     const m=bg.match(/[\\d.]+/g);
-                    if(m&&m.length>=3){
+                    if(m&&m.length>=3&&(m.length<4||Number(m[3])>0)){
                       const [rr,gg,bb]=m.slice(0,3).map(Number),max=Math.max(rr,gg,bb),min=Math.min(rr,gg,bb);
                       if(.2126*rr+.7152*gg+.0722*bb<105&&(max-min)/Math.max(max,1)<.72)el.classList.add('qc-auto-light-surface');
                     }
