@@ -6949,6 +6949,7 @@ async function _bootInner(){
   me.friends=ud.friends||[];
   me.blocked=ud.blocked||[];
   me.theme=ud.theme||'synthwave';
+  me.themeMode=ud.themeMode||'dark';
   me.tutorialSeen=!!ud.tutorialSeen;
   me.customStatus=ud.customStatus||'';
   me.profileAccent=ud.profileAccent||'';
@@ -6969,6 +6970,7 @@ async function _bootInner(){
   me.profileEffect=ud.profileEffect||'none';
   me.profileTags=Array.isArray(ud.profileTags)?ud.profileTags:[];
   applyTheme(me.theme);
+  applyColorMode(me.themeMode||'dark');
   // ── VERSION GATE: block old-code clients from corrupting the DB ───────
   // Pull the global minimum-allowed version. If our APP_VERSION is below it,
   // we refuse to write anything and show a hard reload screen.
@@ -12400,6 +12402,47 @@ function applyTheme(name){
   if(me)me.theme=name;
 }
 
+// Light / dark / system appearance mode is independent of the selected color theme.
+let _cloverSystemQuery=null;
+function applyColorMode(mode){
+  mode=['light','dark','system'].includes(String(mode))?String(mode):'dark';
+  if(me)me.themeMode=mode;
+  const light=mode==='light'||(mode==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);
+  const root=document.documentElement;
+  root.dataset.cloverMode=mode;
+  document.body.dataset.cloverMode=mode;
+  root.classList.toggle('clover-light',!!light);
+  root.classList.toggle('clover-dark',!light);
+  let style=document.getElementById('qc-color-mode-style');
+  if(!style){
+    style=document.createElement('style');style.id='qc-color-mode-style';
+    style.textContent=`
+      html.clover-light{color-scheme:light;--bg:#f3f6f4!important;--panel:rgba(255,255,255,.94)!important;--panel2:rgba(235,241,237,.98)!important;--text:#17231b!important;--muted:#52665a!important;--muted2:#718278!important;--gold:#b7791f!important}
+      html.clover-light body{background:#f3f6f4!important;color:#17231b!important}
+      html.clover-light .app,html.clover-light #app,html.clover-light .main,html.clover-light .content,html.clover-light .chat-area{color:#17231b}
+      html.clover-light .sidebar,html.clover-light .side,html.clover-light .topbar,html.clover-light .top-bar,html.clover-light .settings-panel,html.clover-light .cl-sec,html.clover-light .modal-box,html.clover-light #modalBox,html.clover-light .modal-content{background-color:#fff!important;color:#17231b!important}
+      html.clover-light input:not([type=color]),html.clover-light textarea,html.clover-light select{background:#fff!important;color:#17231b!important;border-color:#cbd5ce!important}
+      html.clover-light .stab,html.clover-light .perm-lbl,html.clover-light .cl-sec h4,html.clover-light .modal-label{color:#26372c!important}
+      html.clover-light .perm-desc,html.clover-light .sub,html.clover-light .acc-note{color:#647568!important}
+      html.clover-light .ch-row,html.clover-light .perm-row,html.clover-light .cl-ov-stat{background:rgba(235,241,237,.8)!important;border-color:#dce5de!important;color:#26372c!important}
+      html.clover-light .msg,html.clover-light .message,html.clover-light .message-content{color:#26372c}
+      html.clover-light .scanlines{display:none!important}
+      html.clover-light .synth-sun,html.clover-light .synth-grid,html.clover-light .orb1,html.clover-light .orb2,html.clover-light .orb3{opacity:.12}
+      html.clover-light .btn-ghost{color:#34483a!important;border-color:#cbd5ce!important}
+      html.clover-light .theme-btn{color:var(--cyan)!important}
+    `;
+    document.head.appendChild(style);
+  }
+  if(mode==='system'&&window.matchMedia){
+    if(!_cloverSystemQuery){
+      _cloverSystemQuery=window.matchMedia('(prefers-color-scheme: light)');
+      const onChange=()=>{if(me&&me.themeMode==='system')applyColorMode('system');};
+      if(_cloverSystemQuery.addEventListener)_cloverSystemQuery.addEventListener('change',onChange);
+      else if(_cloverSystemQuery.addListener)_cloverSystemQuery.addListener(onChange);
+    }
+  }
+}
+
 // ─── PRESENCE ───
 // Presence — robust against tab sleep, network blips, and Firebase reconnect
 // races. The previous implementation removed the presence entry on disconnect,
@@ -13003,7 +13046,14 @@ function doSettings(){
           </div>
         </div>
         <div class="settings-panel" id="s-appearance">
-          <label class="modal-label">Theme</label>
+          <label class="modal-label">Appearance mode</label>
+          <div class="cl-modes" id="qcColorMode" style="margin:0 0 18px">
+            <button type="button" data-mode="light">Light</button>
+            <button type="button" data-mode="dark">Dark</button>
+            <button type="button" data-mode="system">System</button>
+          </div>
+          <p style="font-size:11px;color:var(--muted);margin:-10px 0 18px">System automatically follows your device's light or dark setting.</p>
+          <label class="modal-label">Color theme</label>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:18px">
             ${Object.keys(THEMES).map(tn=>{const t=THEMES[tn];return`<button class="theme-btn${me.theme===tn?' on':''}" data-theme="${tn}" style="background:${t['--bg']};border:2px solid ${me.theme===tn?t['--cyan']:'rgba(255,255,255,.08)'};border-radius:var(--r8);padding:12px 8px;color:${t['--cyan']};cursor:pointer;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px">${tn}</button>`;}).join('')}
           </div>
@@ -13331,6 +13381,19 @@ function doSettings(){
       catch(e){toast(e.code==='auth/requires-recent-login'?'Log out & back in to change password':(e.message||'Update failed'),'error');}
     };
   })();
+  const colorModeWrap=document.getElementById('qcColorMode');
+  if(colorModeWrap){
+    const currentMode=me.themeMode||'dark';
+    colorModeWrap.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===currentMode));
+    colorModeWrap.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',async()=>{
+      const mode=b.dataset.mode;
+      applyColorMode(mode);
+      colorModeWrap.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));
+      try{localStorage.setItem('qc_color_mode',mode);}catch(e){}
+      try{await db.ref('users/'+me.username+'/themeMode').set(mode);toast('Appearance: '+mode,'success');}
+      catch(e){toast('Mode applied on this device, but could not sync to your account.','error');}
+    }));
+  }
   document.querySelectorAll('.theme-btn[data-theme]').forEach(b=>b.addEventListener('click',async()=>{
     const name=String(b.dataset.theme||'').toLowerCase();
     // Deselect all + restore default border; then select this one with a bright cyan glow.
