@@ -14726,7 +14726,7 @@ function showRoleEditor(existing){
   const isBuiltIn=existing&&existing.isBuiltIn;
   const isOwner=me.role==='owner';
   const r=existing||{id:'crole_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',color:'#22c55e',mentionable:true,perms:{},level:30,isBuiltIn:false};
-  const swatchCols=['#4ade80','#22c55e','#16a34a','#23d160','#fbbf24','#ef4444','#22c55e','#f97316','#10b981','#ec4899','#86efac','#84cc16','#ffffff','#fb7185','#34d399'];
+  const swatchCols=['#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#fb7185','#fda4af','#fca5a5','#fdba74','#fde68a','#bef264','#86efac','#6ee7b7','#5eead4','#67e8f9','#7dd3fc','#93c5fd','#a5b4fc','#c4b5fd','#d8b4fe','#f0abfc','#f9a8d4','#ffffff','#cbd5e1','#94a3b8','#64748b','#334155','#1f2937'];
   const PERM_LIST=[
     {k:'manageServer',l:'Manage Server',d:'Edit server name, settings, channels'},
     {k:'manageChannels',l:'Manage Channels',d:'Create / edit / delete channels'},
@@ -14758,6 +14758,7 @@ function showRoleEditor(existing){
     <label class="modal-label">Color</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${swatchCols.map(c=>`<div data-crole-col="${c}" class="color-swatch ${r.color===c?'on':''}" style="background:${c};width:28px;height:28px;cursor:${canEditColor?'pointer':'not-allowed'};${canEditColor?'':'opacity:.4'}"></div>`).join('')}</div>
     <input class="modal-inp" id="croleColorInp" value="${esc(r.color)}" placeholder="#22c55e" maxlength="7" style="font-family:var(--mono);letter-spacing:1px"${canEditColor?'':' disabled'}/>
+    <div style="display:flex;align-items:center;gap:10px;margin:8px 0 12px"><input type="color" id="croleNativeColor" value="${/^#[0-9a-fA-F]{6}$/.test(r.color||'')?r.color:'#22c55e'}" aria-label="Choose custom role color" style="width:48px;height:38px;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);cursor:pointer"${canEditColor?'':' disabled'}/><span style="font-size:11px;color:var(--muted)">Choose any color</span></div>
     <label class="modal-label" style="display:flex;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" id="croleMentionable" ${r.mentionable?'checked':''}${canEditMentionable?'':' disabled'}/> Allow members to mention this role</label>
     <label class="modal-label" style="display:flex;align-items:center;gap:10px;margin-top:8px"><input type="checkbox" id="croleHoist" ${r.hoist?'checked':''}${isBuiltIn?' disabled checked':''}/> Show role members separately in the sidebar <span style="color:var(--muted);font-weight:400;font-size:10px;margin-left:4px">(Discord-style hoist)</span></label>
     <label class="modal-label" style="margin-top:14px">Permissions${isBuiltIn?' <span style="color:var(--muted);font-weight:400;font-size:10px">(read-only)</span>':''}</label>
@@ -14839,6 +14840,10 @@ function showRoleEditor(existing){
     const c=e.target.value||'#22c55e';
     const p=document.getElementById('croleprev');if(p){p.style.color=c;p.style.background=c+'22';}
   });
+  const nativeColor=document.getElementById('croleNativeColor');
+  const hexColor=document.getElementById('croleColorInp');
+  nativeColor?.addEventListener('input',e=>{const c=e.target.value;if(hexColor)hexColor.value=c;const p=document.getElementById('croleprev');if(p){p.style.color=c;p.style.background=c+'22';}document.querySelectorAll('[data-crole-col]').forEach(x=>x.classList.remove('on'));});
+  hexColor?.addEventListener('input',e=>{const c=e.target.value.trim();if(/^#[0-9a-fA-F]{6}$/.test(c)&&nativeColor)nativeColor.value=c;});
   document.getElementById('croleNameInp')?.addEventListener('input',e=>{
     const p=document.getElementById('croleprev');if(p)p.textContent='@'+(e.target.value||'RoleName');
   });
@@ -14847,7 +14852,7 @@ function showRoleEditor(existing){
 // Legacy shim
 function showCustomRoleEditor(existing){
   const r=existing||{id:'crole_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',color:'#22c55e',mentionable:true,perms:{}};
-  const swatchCols=['#4ade80','#22c55e','#16a34a','#23d160','#fbbf24','#ef4444','#22c55e','#f97316','#10b981','#ec4899','#86efac','#84cc16'];
+  const swatchCols=['#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#fb7185','#fda4af','#fca5a5','#fdba74','#fde68a','#bef264','#86efac','#6ee7b7','#5eead4','#67e8f9','#7dd3fc','#93c5fd','#a5b4fc','#c4b5fd','#d8b4fe','#f0abfc','#f9a8d4','#ffffff','#cbd5e1','#94a3b8','#64748b','#334155','#1f2937'];
   // Permission checkboxes — converged with built-in roles, so creators can pick & choose.
   const PERM_LIST=[
     {k:'manageServer',l:'Manage Server',d:'Edit server name, settings, channels'},
@@ -14874,6 +14879,7 @@ function showCustomRoleEditor(existing){
     <label class="modal-label">Color</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${swatchCols.map(c=>`<div data-crole-col="${c}" class="color-swatch ${r.color===c?'on':''}" style="background:${c};width:28px;height:28px;cursor:pointer"></div>`).join('')}</div>
     <input class="modal-inp" id="croleColorInp" value="${esc(r.color)}" placeholder="#22c55e" maxlength="7" style="font-family:var(--mono);letter-spacing:1px"/>
+    <div style="display:flex;align-items:center;gap:10px;margin:8px 0 12px"><input type="color" id="croleNativeColor" value="${/^#[0-9a-fA-F]{6}$/.test(r.color||'')?r.color:'#22c55e'}" aria-label="Choose custom role color" style="width:48px;height:38px;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);cursor:pointer"/><span style="font-size:11px;color:var(--muted)">Choose any color</span></div>
     <label class="modal-label" style="display:flex;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" id="croleMentionable" ${r.mentionable!==false?'checked':''}/> Allow members to mention this role</label>
     <label class="modal-label" style="margin-top:14px">Permissions</label>
     <div id="crolePerms" style="display:flex;flex-direction:column;gap:6px;max-height:230px;overflow-y:auto;padding:8px;background:rgba(0,0,0,.3);border-radius:8px;border:1px solid rgba(255,255,255,.05)">
@@ -14938,6 +14944,10 @@ function showCustomRoleEditor(existing){
     const c=e.target.value||'#22c55e';
     const p=document.getElementById('croleprev');if(p){p.style.color=c;p.style.background=c+'22';}
   });
+  const nativeColor=document.getElementById('croleNativeColor');
+  const hexColor=document.getElementById('croleColorInp');
+  nativeColor?.addEventListener('input',e=>{const c=e.target.value;if(hexColor)hexColor.value=c;const p=document.getElementById('croleprev');if(p){p.style.color=c;p.style.background=c+'22';}document.querySelectorAll('[data-crole-col]').forEach(x=>x.classList.remove('on'));});
+  hexColor?.addEventListener('input',e=>{const c=e.target.value.trim();if(/^#[0-9a-fA-F]{6}$/.test(c)&&nativeColor)nativeColor.value=c;});
   document.getElementById('croleNameInp').addEventListener('input',e=>{
     const p=document.getElementById('croleprev');if(p)p.textContent='@'+(e.target.value||'RoleName');
   });
