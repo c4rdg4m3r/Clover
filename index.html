@@ -12430,6 +12430,45 @@ function applyColorMode(mode){
       html.clover-light .synth-sun,html.clover-light .synth-grid,html.clover-light .orb1,html.clover-light .orb2,html.clover-light .orb3{opacity:.12}
       html.clover-light .btn-ghost{color:#34483a!important;border-color:#cbd5ce!important}
       html.clover-light .theme-btn{color:var(--cyan)!important}
+      /* Full-app light palette: override the many legacy dark surfaces as well as variables. */
+      html.clover-light body,html.clover-light #app,html.clover-light #main{background:#f3f6f4!important;color:#1c2b21!important}
+      html.clover-light #rail{background:#e8eee9!important;border-color:#d5dfd7!important}
+      html.clover-light #sidebar{background:#ffffff!important;border-color:#dce5de!important}
+      html.clover-light #main{background:#f4f7f5!important}
+      html.clover-light .topbar{background:rgba(255,255,255,.96)!important;border-color:#dce5de!important;color:#1c2b21!important}
+      html.clover-light .srv-hd{background:#f7faf8!important;border-color:#e1e8e2!important;color:#26372c!important}
+      html.clover-light .side-scroll,html.clover-light .side-list,html.clover-light .channel-list{background:#fff!important}
+      html.clover-light .rail-srv{background:#dce7df!important;border-color:#cbd8ce!important;color:#405448!important}
+      html.clover-light .rail-tip{background:#fff!important;color:#26372c!important;border-color:#d5dfd7!important}
+      html.clover-light .modal-bg.fullscreen-modal{background:rgba(232,239,234,.97)!important}
+      html.clover-light .modal-box,html.clover-light .modal-box.fullscreen{background:#fff!important;color:#1c2b21!important;border:1px solid #d8e2da!important;box-shadow:0 24px 70px rgba(28,55,37,.18)!important}
+      html.clover-light .modal-box.fullscreen .settings-body,html.clover-light .modal-box.fullscreen .settings-panels{background:#fff!important;color:#1c2b21!important}
+      html.clover-light .modal-box.fullscreen .stabs{background:#f0f4f1!important;border-color:#dce5de!important}
+      html.clover-light .modal-box.fullscreen .stabs .stab{color:#526458!important}
+      html.clover-light .modal-box.fullscreen .stabs .stab i{color:#718278!important}
+      html.clover-light .modal-box.fullscreen .stabs .stab:hover{background:#e4ece6!important;color:#203329!important}
+      html.clover-light .modal-box.fullscreen .stabs .stab.on{background:#dcebe0!important;color:#176b3a!important}
+      html.clover-light .modal-box.fullscreen .settings-panel{color:#26372c!important}
+      html.clover-light .modal-box.fullscreen .settings-panel .modal-label{color:#53675a!important}
+      html.clover-light .modal-box.fullscreen .settings-panel input:not([type=color]):not([type=checkbox]),html.clover-light .modal-box.fullscreen .settings-panel textarea,html.clover-light .modal-box.fullscreen .settings-panel select{background:#fff!important;color:#26372c!important;border-color:#cbd8ce!important}
+      html.clover-light .modal-box.fullscreen .fs-esc-btn{background:#edf3ee!important;color:#26372c!important;border-color:#cbd8ce!important}
+      html.clover-light .settings-panel,html.clover-light .settings-body,html.clover-light .settings-panels{color:#26372c!important}
+      html.clover-light .settings-panel .perm-row,html.clover-light .settings-panel .cl-sec,html.clover-light .settings-panel .cl-ov-stat{background:#f5f8f6!important;border-color:#dce5de!important;color:#26372c!important}
+      html.clover-light .settings-panel .perm-lbl,html.clover-light .settings-panel h4,html.clover-light .settings-panel strong{color:#26372c!important}
+      html.clover-light .settings-panel .perm-desc,html.clover-light .settings-panel .sub,html.clover-light .settings-panel p{color:#65776a}
+      html.clover-light .modal-inp,html.clover-light .modal-sel,html.clover-light .modal-box input:not([type=color]):not([type=checkbox]),html.clover-light .modal-box textarea,html.clover-light .modal-box select{background:#fff!important;color:#26372c!important;border-color:#cbd8ce!important}
+      html.clover-light .ch-row,html.clover-light .mem-row,html.clover-light .dm-row,html.clover-light .friend-row,html.clover-light .request-row{background:#fff!important;border-color:#e1e8e2!important;color:#26372c!important}
+      html.clover-light .ch-row:hover,html.clover-light .mem-row:hover,html.clover-light .dm-row:hover,html.clover-light .friend-row:hover{background:#f0f5f1!important}
+      html.clover-light .msg,html.clover-light .message,html.clover-light .message-row,html.clover-light .message-content,html.clover-light .chat-messages{color:#26372c!important}
+      html.clover-light .msg:hover,html.clover-light .message:hover,html.clover-light .message-row:hover{background:rgba(32,75,45,.045)!important}
+      html.clover-light .modal-title,html.clover-light .modal-sub,html.clover-light .modal-label,html.clover-light .tb-name,html.clover-light .srv-hd-name{color:#26372c!important}
+      html.clover-light .btn-ghost{background:#f5f8f6!important;color:#34483a!important;border-color:#cbd8ce!important}
+      html.clover-light .btn-ghost:hover{background:#e8f0ea!important}
+      html.clover-light .modal-footer{background:#f3f6f4!important;border-color:#dce5de!important}
+      html.clover-light .modal-bg:not(.fullscreen-modal){background:rgba(25,45,31,.35)!important}
+      html.clover-light .cl-modes button{color:#405448!important}
+      html.clover-light .cl-modes button.on{background:#dcebe0!important;color:#176b3a!important}
+      html.clover-light .side-scroll,html.clover-light .settings-panels{scrollbar-color:#c4d1c7 transparent}
     `;
     document.head.appendChild(style);
   }
