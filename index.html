@@ -17951,7 +17951,7 @@ function toast(msg,type='info'){
 function grow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,200)+'px';}
 
 // ─── DOM READY ───
-document.addEventListener('DOMContentLoaded',()=>{
+const _initCloverBindings=()=>{
  try{
   // Each binding is wrapped in a try/catch so a single missing element or
   // thrown handler-creation error can't kill the rest. This was the cause
@@ -18050,7 +18050,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   safe('tabB',()=>{try{switchAuth('signup');}catch(e){}});
   safe('authBtn',()=>{try{doAuth();}catch(e){console.error(e);}});
  }
-});
+};
+// Support scripts restored/injected after DOMContentLoaded; otherwise auth
+// handlers never attach and Create Account appears completely unresponsive.
+if(document.readyState==='loading'){
+ document.addEventListener('DOMContentLoaded',_initCloverBindings,{once:true});
+}else{
+ _initCloverBindings();
+}
 
 // ─── UNREAD / DM NOTIFICATIONS ───
 let _unread={srv:{},dm:{}};        // {srv:{srvId:{chId:count}}, dm:{dmId:count}}
