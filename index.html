@@ -29276,48 +29276,97 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
 }
 </style>
 
+<style id="clover-global-music-dock">
+#clMusicDock{position:fixed;right:24px;bottom:22px;z-index:12000;width:min(390px,calc(100vw - 32px));padding:14px 16px 12px;border:1px solid rgba(74,222,128,.28);border-radius:15px;background:rgba(12,20,14,.97);box-shadow:0 14px 42px rgba(0,0,0,.38),0 0 22px rgba(34,197,94,.08);backdrop-filter:blur(18px);color:#e7f5e9;font-family:var(--grotesk,system-ui);display:none}
+#clMusicDock.on{display:block}
+#clMusicDock .cl-md-top{display:flex;align-items:center;gap:10px}
+#clMusicDock .cl-md-art{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(34,197,94,.24),rgba(20,184,166,.18));color:#86efac;font-size:16px}
+#clMusicDock .cl-md-info{min-width:0;flex:1}
+#clMusicDock .cl-md-title{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clMusicDock .cl-md-sub{font-size:9px;color:#91a99a;margin-top:3px}
+#clMusicDock .cl-md-controls{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+#clMusicDock button{width:32px;height:30px;border:1px solid rgba(134,239,172,.16);border-radius:8px;background:rgba(255,255,255,.045);color:#d9fbe2;cursor:pointer}
+#clMusicDock button:hover{background:rgba(74,222,128,.14)}
+#clMusicDock button:disabled{opacity:.35;cursor:default}
+#clMusicDock #clMdPlay{width:38px;height:34px;background:#22a45a;color:white;border:0}
+#clMusicDock .cl-md-seek{display:flex;align-items:center;gap:8px;margin-top:10px;font:9px var(--mono,monospace);color:#9bb4a2}
+#clMusicDock input[type=range]{min-width:0;flex:1;accent-color:#4ade80;cursor:pointer}
+#clMusicDock .cl-md-vol{display:flex;align-items:center;gap:8px;margin-top:8px;color:#9bb4a2}
+@media(max-width:600px){#clMusicDock{right:12px;bottom:12px;width:calc(100vw - 24px)}}
+</style>
+<div id="clMusicDock" aria-label="Personal music player">
+  <input id="clMusicGlobalFile" type="file" accept=".mp3,.mp4,audio/mpeg,audio/mp4,video/mp4" hidden/>
+  <div class="cl-md-top">
+    <div class="cl-md-art"><i class="fa-solid fa-music"></i></div>
+    <div class="cl-md-info"><div class="cl-md-title" id="clMdTitle">No song selected</div><div class="cl-md-sub" id="clMdState">Your personal music · only you can hear it</div></div>
+    <button type="button" id="clMdChoose" title="Choose a song"><i class="fa-solid fa-folder-open"></i></button>
+  </div>
+  <div class="cl-md-controls">
+    <button type="button" id="clMdBack" title="Back 10 seconds"><i class="fa-solid fa-rotate-left"></i></button>
+    <button type="button" id="clMdPlay" title="Play or pause" disabled><i class="fa-solid fa-play"></i></button>
+    <button type="button" id="clMdForward" title="Forward 10 seconds"><i class="fa-solid fa-rotate-right"></i></button>
+  </div>
+  <div class="cl-md-seek"><span id="clMdCurrent">0:00</span><input id="clMdSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Seek through song"/><span id="clMdDuration">0:00</span></div>
+  <div class="cl-md-vol"><i class="fa-solid fa-volume-low"></i><input id="clMdVolume" type="range" min="0" max="100" value="60" aria-label="Music volume"/><span id="clMdVolumeText">60%</span></div>
+</div>
 <script id="clover-personal-music">
 (function(){
   if(window.__clPersonalMusicInit)return;
   window.__clPersonalMusicInit=true;
-  const audio=new Audio();
-  audio.preload='metadata';
-  audio.volume=.6;
-  let objectUrl=null, chosenName='';
+  const audio=new Audio();audio.preload='metadata';audio.volume=.6;
+  let objectUrl=null,chosenName='',seeking=false;
   const el=id=>document.getElementById(id);
+  const fmt=n=>{if(!Number.isFinite(n)||n<0)return '0:00';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');};
   function status(msg){const n=el('clMusicStatus');if(n)n.textContent=msg;}
   function sync(){
-    const b=el('clMusicPlay');
-    if(b){b.disabled=!audio.src;b.innerHTML=audio.paused?'<i class="fa-solid fa-play" style="margin-right:6px"></i>Play':'<i class="fa-solid fa-pause" style="margin-right:6px"></i>Pause';}
-    const stop=el('clMusicStop');if(stop)stop.disabled=!audio.src;
+    const has=!!audio.src,playing=!audio.paused;
+    const title=el('clMdTitle');if(title)title.textContent=chosenName||'No song selected';
+    const state=el('clMdState');if(state)state.textContent=has?(playing?'Now playing · only you can hear it':'Ready to play · only you can hear it'):'Choose an MP3 or MP4 to begin';
+    const play=el('clMdPlay');if(play){play.disabled=!has;play.innerHTML=playing?'<i class="fa-solid fa-pause"></i>':'<i class="fa-solid fa-play"></i>';}
+    const seek=el('clMdSeek');if(seek){seek.disabled=!has||!Number.isFinite(audio.duration);if(!seeking&&Number.isFinite(audio.duration)&&audio.duration>0)seek.value=String(Math.round(audio.currentTime/audio.duration*1000));}
+    const cur=el('clMdCurrent');if(cur)cur.textContent=fmt(audio.currentTime);
+    const dur=el('clMdDuration');if(dur)dur.textContent=fmt(audio.duration);
+    const old=el('clMusicPlay');if(old){old.disabled=!has;old.innerHTML=playing?'<i class="fa-solid fa-pause" style="margin-right:6px"></i>Pause':'<i class="fa-solid fa-play" style="margin-right:6px"></i>Play';}
+    const stop=el('clMusicStop');if(stop)stop.disabled=!has;
+    const name=el('clMusicName');if(name&&chosenName)name.textContent=chosenName;
+  }
+  function choose(){el('clMusicGlobalFile')?.click();}
+  function loadFile(file){
+    if(!file)return;
+    const valid=/\.(mp3|mp4)$/i.test(file.name)||['audio/mpeg','audio/mp4','video/mp4'].includes(file.type);
+    if(!valid){status('Please choose an MP3 or MP4 file.');return;}
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+    objectUrl=URL.createObjectURL(file);chosenName=file.name;
+    audio.pause();audio.src=objectUrl;audio.load();
+    el('clMusicDock')?.classList.add('on');status('File ready. Use the player dock to start.');
+    sync();
   }
   document.addEventListener('click',function(e){
-    if(e.target.closest('#clMusicChoose')){el('clMusicFile')?.click();}
-    if(e.target.closest('#clMusicPlay')){
+    if(e.target.closest('#clMusicChoose,#clMdChoose')){choose();}
+    if(e.target.closest('#clMusicPlay,#clMdPlay')){
       if(!audio.src)return;
-      if(audio.paused){audio.play().then(()=>{sync();status('Now playing in Clover.');}).catch(()=>status('This file could not be played by your browser.'));}else{audio.pause();sync();status('Playback paused.');}
+      if(audio.paused)audio.play().then(()=>{sync();status('Now playing in Clover.');}).catch(()=>status('This file could not be played by your browser.'));
+      else{audio.pause();sync();status('Playback paused.');}
     }
     if(e.target.closest('#clMusicStop')){audio.pause();audio.currentTime=0;sync();status('Playback stopped.');}
+    if(e.target.closest('#clMdBack')){if(audio.src)audio.currentTime=Math.max(0,audio.currentTime-10);}
+    if(e.target.closest('#clMdForward')){if(audio.src&&Number.isFinite(audio.duration))audio.currentTime=Math.min(audio.duration,audio.currentTime+10);}
   });
   document.addEventListener('change',function(e){
-    if(e.target.id==='clMusicFile'){
-      const file=e.target.files&&e.target.files[0];if(!file)return;
-      const valid=/\.(mp3|mp4)$/i.test(file.name)||['audio/mpeg','audio/mp4','video/mp4'].includes(file.type);
-      if(!valid){status('Please choose an MP3 or MP4 file.');e.target.value='';return;}
-      if(objectUrl)URL.revokeObjectURL(objectUrl);
-      objectUrl=URL.createObjectURL(file);chosenName=file.name;
-      audio.pause();audio.src=objectUrl;audio.load();
-      const name=el('clMusicName');if(name)name.textContent=chosenName;
-      status('File ready. Press Play to start. The file is not uploaded.');
-      sync();
-    }
-    if(e.target.id==='clMusicVolume'){
+    if(e.target.id==='clMusicGlobalFile')loadFile(e.target.files&&e.target.files[0]);
+    if(e.target.id==='clMusicFile')loadFile(e.target.files&&e.target.files[0]);
+    if(e.target.id==='clMusicVolume'||e.target.id==='clMdVolume'){
       audio.volume=Math.max(0,Math.min(1,Number(e.target.value)/100));
       const out=el('clMusicVolumeValue');if(out)out.textContent=e.target.value+'%';
+      const dockOut=el('clMdVolumeText');if(dockOut)dockOut.textContent=e.target.value+'%';
+      const dockVol=el('clMdVolume');if(dockVol)dockVol.value=e.target.value;
     }
   });
-  audio.addEventListener('play',sync);audio.addEventListener('pause',sync);
-  audio.addEventListener('ended',()=>{sync();status('Track finished.');});
+  document.addEventListener('input',function(e){
+    if(e.target.id==='clMdSeek'&&Number.isFinite(audio.duration)){seeking=true;audio.currentTime=Number(e.target.value)/1000*audio.duration;sync();}
+  });
+  document.addEventListener('change',function(e){if(e.target.id==='clMdSeek')seeking=false;});
+  ['play','pause','timeupdate','loadedmetadata','durationchange','ended'].forEach(ev=>audio.addEventListener(ev,()=>{sync();if(ev==='ended')status('Track finished.');}));
   audio.addEventListener('error',()=>{sync();status('Your browser could not decode this file. Try another MP3 or MP4.');});
   window.addEventListener('beforeunload',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);});
 })();
