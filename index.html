@@ -23203,6 +23203,22 @@ select.qc6-in{cursor:pointer}
       isBot: true
     });
     await db.ref('presence/CloverOfficial').set({ status: bot.status || 'offline' });
+
+    // Make the official bot a real visible member of CloverHQ, not just a
+    // profile record. The member pane is driven by this membership map.
+    const serverId = (typeof QS_ID !== 'undefined' && QS_ID) ? QS_ID : 'quantum-server-v3';
+    const memberRef = db.ref('servers/' + serverId + '/members/CloverOfficial');
+    const memberSnap = await memberRef.once('value');
+    if (!memberSnap.exists()) {
+      await memberRef.set({ role: 'member', joinedAt: bot.createdAt || Date.now(), isBot: true, official: true });
+    }
+    await db.ref('userServers/CloverOfficial/' + serverId).set(true);
+    await db.ref('servers/' + serverId + '/memberProfiles/CloverOfficial').update({
+      displayName: bot.displayName || 'Clover',
+      avatarUrl: bot.avatarUrl || window.QC_CLOVER_LOGO || '',
+      isBot: true,
+      verifiedOfficial: true
+    });
     return bot;
   }
 
