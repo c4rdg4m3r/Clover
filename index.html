@@ -22427,16 +22427,25 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         toast('Choose both gradient colors before saving', 'error'); return;
       }
       if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…'; }
-      let privateSaved = false, publicSaved = false;
+      let privateSaved = false, publicSaved = false, publicError = null;
       try { await db.ref('users/' + me.username + '/profileTheme').set(payload); privateSaved = true; }
       catch (e) { console.warn('[profile-theme] private save failed', e); }
-      try { await db.ref('publicProfiles/' + me.username + '/profileTheme').set(payload); publicSaved = true; }
-      catch (e) { console.warn('[profile-theme] public save failed', e); }
+      try {
+        await db.ref('publicProfiles/' + me.username + '/profileTheme').set(payload);
+        const check = await db.ref('publicProfiles/' + me.username + '/profileTheme').once('value');
+        publicSaved = JSON.stringify(check.val()) === JSON.stringify(payload);
+        if (!publicSaved) publicError = new Error('Public profile did not confirm the saved theme');
+      } catch (e) { publicError = e; console.warn('[profile-theme] public save failed', e); }
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Profile Theme'; }
-      if (!privateSaved && !publicSaved) { toast('Profile theme could not be saved. Check database permissions.', 'error'); return; }
+      if (!privateSaved || !publicSaved) {
+        const detail = publicError && (publicError.code || publicError.message) ? (publicError.code || publicError.message) : 'database permissions';
+        toast('Theme preview updated, but public profile save failed: ' + detail, 'error');
+        return;
+      }
       me.profileTheme = Object.assign({}, payload);
+      try { window._userProfiles = window._userProfiles || {}; window._userProfiles[me.username] = Object.assign({}, window._userProfiles[me.username] || {}, { profileTheme: Object.assign({}, payload) }); } catch (e) {}
       window.qcSyncProfileCard && window.qcSyncProfileCard();
-      toast('Profile theme saved!', 'success');
+      toast('Profile theme saved to your public profile!', 'success');
     });
     /* 6 + 7 — tags and badges */
     fillTags(); fillBadges();
