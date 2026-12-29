@@ -7644,7 +7644,11 @@ function installLiveSync(){
     // v14 persistence fixes: these fields were saved but never reloaded into
     // `me`, which made themes/pronouns/server tags/badges prefs "not save".
     me.pronouns=ud.pronouns||'';
-    me.profileTheme=(ud.profileTheme&&typeof ud.profileTheme==='object')?ud.profileTheme:null;
+    // Keep the last known theme when the private copy is missing: the card
+    // renders publicProfiles, and strict rulesets can reject writes to
+    // users/<me>/profileTheme — nulling here made the settings editor
+    // forget a theme that was saved and displaying fine.
+    if(ud.profileTheme&&typeof ud.profileTheme==='object')me.profileTheme=ud.profileTheme;
     me.serverTag=(ud.serverTag&&typeof ud.serverTag==='object')?ud.serverTag:null;
     me.equip=(ud.equip&&typeof ud.equip==='object')?ud.equip:{};
     me.badgeOrder=Array.isArray(ud.badgeOrder)?ud.badgeOrder:null;
@@ -22221,6 +22225,13 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   async function myProfileTab(p) {
     if (!p) return;
     try { await window.qcLoadMyMedia(); } catch (e) {}
+    /* Rendering reads publicProfiles/<me>/profileTheme — if the private copy
+       is missing (never saved, or rules rejected the users/<me> write), load
+       the editor state from the public one instead of silently showing
+       "Default" for a theme that is live on the card. */
+    if (!(me.profileTheme && typeof me.profileTheme === 'object') && me.username) {
+      try { const pubTh = await db.ref('publicProfiles/' + me.username + '/profileTheme').once('value'); const pubV = pubTh.val(); if (pubV && typeof pubV === 'object') me.profileTheme = pubV; } catch (e) {}
+    }
     const TH = me.profileTheme || { mode: 'none', color: '#052e16', g1: '#14532d', g2: '#166534', angle: 135 };
     me.profileTheme = TH;
     const col = avatarColor(me.username);
@@ -22478,15 +22489,21 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         if (!publicSaved) publicError = new Error('Public profile did not confirm the saved theme');
       } catch (e) { publicError = e; console.warn('[profile-theme] public save failed', e); }
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Profile Theme'; }
-      if (!privateSaved || !publicSaved) {
-        const detail = publicError && (publicError.code || publicError.message) ? (publicError.code || publicError.message) : 'database permissions';
-        toast('Theme preview updated, but public profile save failed: ' + detail, 'error');
-        return;
-      }
+      /* The PUBLIC profile is what every profile card renders (yours and
+         everyone else's); the private users/<me> copy is only a convenience
+         for this editor, and some rulesets reject writing it. So a confirmed
+         public write IS a successful save — and the editor must never drop
+         its state over a private-copy failure. */
       me.profileTheme = Object.assign({}, payload);
       try { window._userProfiles = window._userProfiles || {}; window._userProfiles[me.username] = Object.assign({}, window._userProfiles[me.username] || {}, { profileTheme: Object.assign({}, payload) }); } catch (e) {}
       window.qcSyncProfileCard && window.qcSyncProfileCard();
-      toast('Profile theme saved to your public profile!', 'success');
+      if (publicSaved) {
+        if (!privateSaved) console.warn('[profile-theme] saved to the public profile only (private copy rejected by rules)');
+        toast('Profile theme saved!', 'success');
+      } else {
+        const detail = publicError && (publicError.code || publicError.message) ? (publicError.code || publicError.message) : 'database permissions';
+        toast('Theme could not be saved: ' + detail + (privateSaved ? ' (kept in this browser only)' : ''), 'error');
+      }
     });
     /* 6 + 7 — tags and badges */
     fillTags(); fillBadges();
