@@ -5401,6 +5401,61 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{posit
 }
 .av-dec-pulse::before,.av-dec-pulse::after{border-width:clamp(1px,calc(var(--av-size,36px)*.055),2px)!important}
 </style>
+<style id="clover-sidebar-avatar-decoration-fit">
+/* Sidebar account avatar: let the decoration ring sit outside the circular photo. */
+#meAvWrap{overflow:visible!important}
+#meAvWrap>#meAv{
+  overflow:visible!important;
+  isolation:isolate!important;
+  clip-path:none!important;
+}
+#meAvWrap>#meAv>.av-dec-neon,
+#meAvWrap>#meAv>.av-dec-gold,
+#meAvWrap>#meAv>.av-dec-fire,
+#meAvWrap>#meAv>.av-dec-rainbow,
+#meAvWrap>#meAv>.av-dec-pulse,
+#meAvWrap>#meAv>.av-dec-lunar,
+#meAvWrap>#meAv>.av-dec-void{
+  display:inline-block!important;
+  position:relative!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  flex:0 0 32px!important;
+  overflow:visible!important;
+  border-radius:50%!important;
+}
+#meAvWrap>#meAv>.av-dec-neon::before,
+#meAvWrap>#meAv>.av-dec-gold::before,
+#meAvWrap>#meAv>.av-dec-fire::before,
+#meAvWrap>#meAv>.av-dec-rainbow::before,
+#meAvWrap>#meAv>.av-dec-pulse::before,
+#meAvWrap>#meAv>.av-dec-pulse::after,
+#meAvWrap>#meAv>.av-dec-lunar::before,
+#meAvWrap>#meAv>.av-dec-void::before{
+  inset:-3px!important;
+  border-radius:50%!important;
+}
+#meAvWrap>#meAv>.av-dec-neon>img,
+#meAvWrap>#meAv>.av-dec-neon>div,
+#meAvWrap>#meAv>.av-dec-gold>img,
+#meAvWrap>#meAv>.av-dec-gold>div,
+#meAvWrap>#meAv>.av-dec-fire>img,
+#meAvWrap>#meAv>.av-dec-fire>div,
+#meAvWrap>#meAv>.av-dec-rainbow>img,
+#meAvWrap>#meAv>.av-dec-rainbow>div,
+#meAvWrap>#meAv>.av-dec-pulse>img,
+#meAvWrap>#meAv>.av-dec-pulse>div,
+#meAvWrap>#meAv>.av-dec-lunar>img,
+#meAvWrap>#meAv>.av-dec-lunar>div,
+#meAvWrap>#meAv>.av-dec-void>img,
+#meAvWrap>#meAv>.av-dec-void>div{
+  position:relative!important;z-index:2!important;
+  width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;
+  max-width:32px!important;max-height:32px!important;
+  border-radius:50%!important;object-fit:cover!important;
+}
+</style>
 </head>
 
 <body>
