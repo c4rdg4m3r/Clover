@@ -29249,3 +29249,19 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
 </body>
 
 </html>
+
+
+<style id="clover-centered-chat-composer-width">
+/* Keep the message composer comfortably sized and centered on wide layouts. */
+.input-zone > .input-box{
+  box-sizing:border-box!important;
+  width:min(100%, 1100px)!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+@media (max-width: 700px){
+  .input-zone > .input-box{
+    width:100%!important;
+  }
+}
+</style>
