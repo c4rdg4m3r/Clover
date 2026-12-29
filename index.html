@@ -21118,6 +21118,17 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
 </style>
 
 
+
+<style id="clover-settings-scrollbar-thumb-edge-only">
+/* Make the existing User Settings scrollbar thumb reach the outer edge.
+   Keep its current width, position, and the settings layout untouched. */
+@media (min-width:761px){
+  html body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{
+    border:0!important;
+    background-clip:border-box!important;
+  }
+}
+</style>
 </body>.
    • User Settings rebuilt with compact icon navigation, grouped sections,
      dense content, custom glow scroller, and a live PREVIEW panel.
