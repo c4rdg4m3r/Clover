@@ -2864,7 +2864,7 @@
         }
 
         .modal-box.fullscreen .cl-prof-side > * {
-            max-width: 520px !important;
+            max-width: 680px !important;
             width: 100% !important;
         }
 
@@ -3233,8 +3233,8 @@
             justify-content: center !important;
         }
         .modal-box.fullscreen .cl-prof-side > * {
-            width: min(100%, 390px) !important;
-            max-width: 390px !important;
+            width: min(100%, 680px) !important;
+            max-width: 680px !important;
             margin-left: auto !important;
             margin-right: auto !important;
         }
@@ -21652,14 +21652,14 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   .cl-ov-stat b{display:block;font-size:20px}
   .cl-ov-stat span{font-size:10px;color:#8aa692;font-family:var(--mono)}
   /* ── v5.1: My Profile two-column layout (sections left, live profile side) ── */
-  .cl-prof-grid{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:14px;align-items:start;margin:0 auto}
+  .cl-prof-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,460px);gap:18px;align-items:start;margin:0 auto}
   .cl-prof-left{min-width:0}
   .cl-prof-side{position:sticky;top:10px;display:flex;flex-direction:column;gap:9px;min-width:0;max-height:calc(100vh - 150px);overflow-y:auto;z-index:4}
   /* OFFICIAL tag checkmark: green gradient, pinned next to the title */
   .cl-verified{display:inline-block;margin-left:5px;font-size:11px;line-height:1;font-weight:900;background:linear-gradient(90deg,#22c55e,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
   /* "# Title" large first line in messages (the # itself is hidden) */
   .msg-h1{display:block;font-family:var(--grotesk);font-size:1.5em;font-weight:800;line-height:1.25;margin:2px 0 4px;letter-spacing:.2px}
-  .cl-prof-side .cl-pv{max-width:100%;zoom:.86}
+  .cl-prof-side .cl-pv{width:100%!important;max-width:100%!important;zoom:1.18!important;transform-origin:top center}
   .cl-side-card{border:1px solid rgba(34,197,94,.16);background:rgba(9,22,13,.55);border-radius:10px;padding:9px 11px}
   .cl-side-lbl{font-family:var(--mono);font-size:8.5px;letter-spacing:1.6px;color:#7ca88b;font-weight:700;margin-bottom:6px}
   .cl-shoprow.slim{padding:7px 10px;margin-bottom:0;gap:8px}
