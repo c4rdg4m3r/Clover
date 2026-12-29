@@ -8664,10 +8664,6 @@ function renderDmHome(view){
 // rail right-click, etc.) doesn't throw. Friends were causing notification
 // fan-out bugs (red dot stuck on the QC logo, no UI to receive requests)
 // — DMs now stand on their own.
-function showAddFriend(){
-  toast('Friends are disabled — just open a DM instead','info');
-  setTimeout(()=>{try{showNewDM();}catch(e){}},120);
-}
 
 // Cache of { username -> {displayName, avatarUrl, customStatus, presenceStatus} }
 // Populated on-demand from `users/<name>` and refreshed by renderDmList.
@@ -12462,18 +12458,11 @@ async function addFriend(username){
 // All four friend-related helpers are now no-ops. The bodies that used
 // to read/write /friendRequests have been deleted. Leaving the names so
 // any leftover caller (context menu, profile button) doesn't ReferenceError.
-async function acceptFriendRequest(){/* removed \u2014 friends disabled */}
-async function declineFriendRequest(){/* removed \u2014 friends disabled */}
-async function cancelFriendRequest(){/* removed \u2014 friends disabled */}
-async function refreshFriendRequestBadge(){
+async async function refreshFriendRequestBadge(){
   const b=document.getElementById('dmReqBadge');
   if(b)b.style.display='none';
 }
-async function renderFriendRequests(){
-  const body=document.getElementById('frReqBody');
-  if(body)body.innerHTML='<div style="padding:30px;text-align:center;color:var(--muted)">Friends were removed \u2014 use DMs directly.</div>';
-}
-
+async 
 function showDmNotifs(){
   const cur=(typeof me.dmNotifs==='string')?me.dmNotifs:'all';
   openModal({html:`
@@ -12499,8 +12488,7 @@ function showDmNotifs(){
 }
 
 // FRIENDS REMOVED — kept as a no-op for any legacy caller.
-async function removeFriend(){/* removed — friends disabled */}
-
+async 
 async function toggleBlock(username){
 if(username==='CloverOfficial'&&!(me.blocked||[]).includes('CloverOfficial')){toast("The official Clover account can't be blocked",'error');return;}
   if(username===me.username)return;
@@ -23674,19 +23662,7 @@ select.qc6-in{cursor:pointer}
     return toast7('The shared CloverOfficial account cannot be deleted here', 'error');
   }
   /* legacy personal-bot deletion is intentionally disabled */
-  async function _legacyDeleteBot(bname) {
-    const bot = (await g7('users/' + bname)) || {};
-    if (!bot || !bot.isBot || bot.botOwner !== me.username) return toast7('This bot is not yours', 'error');
-    if (!confirm('Delete bot @' + bname + '?\n\nIts profile, status and server memberships are removed. Its past messages stay in chat history.')) return;
-    const servers = (await g7('servers')) || {};
-    const upd = { ['users/' + bname]: null, ['presence/' + bname]: null };
-    Object.entries(servers).forEach(([sid, sv]) => {
-      if (sv && sv.members && sv.members[bname]) upd['servers/' + sid + '/members/' + bname] = null;
-      if (sv && sv.memberProfiles && sv.memberProfiles[bname]) upd['servers/' + sid + '/memberProfiles/' + bname] = null;
-    });
-    try { await db.ref().update(upd); toast7('Bot @' + bname + ' deleted', 'success'); paintBots(); } catch (e) { toast7('Delete failed: ' + (e.message || e), 'error'); }
-  }
-})();
+  })();
 
     </script>
 
