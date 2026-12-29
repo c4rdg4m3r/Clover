@@ -27675,7 +27675,12 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
   new MutationObserver(() => { decoratePickers(); }).observe(document.body, { childList: true, subtree: true });
 
   async function open() {
-    openModal({ wide: true, html: '<div class="qc-cr"><div id="qcCr">Loading…</div></div>', footer: [{ label: 'Close', cls: 'btn-ghost', fn: closeModal }] });
+    const panel = document.getElementById('qc-my-creations-panel');
+    if (!panel) return;
+    document.querySelectorAll('#modalBox .stab').forEach(x => x.classList.toggle('on', x.classList.contains('qc-cr-open')));
+    document.querySelectorAll('#modalBox .settings-panel').forEach(x => x.classList.toggle('on', x === panel));
+    const panels = document.querySelector('#modalBox .settings-panels');
+    if (panels) panels.classList.remove('qc-own');
     let wearers = null, equip = {};
     const found = new Map(), name = me.username.toLowerCase(), isMine = x => x && String(x.by || '').toLowerCase() === name;
     let failure = null;
@@ -27760,8 +27765,15 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
     const account = document.querySelector('#modalBox .stabs .stab[data-stab="s-account"]');
     if (!account || account.parentElement.querySelector('.qc-cr-open')) return;
     const b = el('button', 'stab qc-cr-open'); b.type = 'button';
+    b.dataset.stab = 'qc-my-creations-panel';
     b.innerHTML = '<i class="fa-solid fa-palette" style="margin-right:8px;width:14px"></i>My Creations';
-    b.onclick = e => { e.stopPropagation(); open(); };
+    const panels = document.querySelector('#modalBox .settings-panels');
+    if (!panels) return;
+    const panel = el('div', 'settings-panel qc-my-creations-panel');
+    panel.id = 'qc-my-creations-panel';
+    panel.innerHTML = '<div class="qc-cr"><div id="qcCr">Loading…</div></div>';
+    panels.append(panel);
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); open(); };
     const after = account.parentElement.querySelector('.stab[data-stab="s-profile"]') || account;
     after.after(b);
   }).observe(document.body, { childList: true, subtree: true });
