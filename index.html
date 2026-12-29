@@ -27771,7 +27771,7 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
     const make = el('div', 'qc-cr-new'); make.append(el('span', '', 'Upload new:'));
     Object.entries(TYPES).forEach(([t, [label]]) => { const b = el('button', 'btn-ghost', label); b.type = 'button'; b.onclick = () => window.qcStartSubmit(t); make.append(b); });
     const head = el('div', 'qc-cr-head'); head.append(el('h3', '', 'My creations'), make);
-    stat('heart', favs ? live.reduce((n, s) => n + favCount(s.id), 0) : '—', 'favorites');
+    stat('heart', favs ? live.reduce((n, s) => n + favCount(s.id), 0) : 0, 'favorites');
     const body = live.length ? grid : el('div', 'qc-cr-empty', 'You have not uploaded anything yet.');
     box.replaceChildren(head, top, body);
   }
