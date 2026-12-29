@@ -6973,6 +6973,30 @@ async function _bootInner(){
   document.getElementById('auth').style.display='none';
   document.getElementById('app').classList.add('on');
   me.uid=auth.currentUser?.uid||'local';
+  // ── uidIndex SELF-HEAL ────────────────────────────────────────────────
+  // The security rules gate every self-profile write (users/<me> AND
+  // publicProfiles/<me>) on uidIndex/<uid> === <username>. If that entry is
+  // ever missing or stale (DB wipe/restore, manual edit, partial migration),
+  // reads can keep working via the platformAdmins/owner rules while EVERY
+  // profile write — theme, status, avatar mirror — silently fails with
+  // PERMISSION_DENIED. The profile card renders publicProfiles, so a theme
+  // saves "successfully" into the private copy yet never displays. Rules
+  // let each user maintain their own index entry, so re-assert it on every
+  // boot. Never stomps a live entry: a differing value is only replaced
+  // when it points at a user record that no longer exists.
+  try{
+    const _hu=me.uid,_hn=me.username;
+    if(_hu&&_hu!=='local'&&_hn){
+      db.ref('uidIndex/'+_hu).once('value').then(s=>{
+        const cur=s&&s.val();
+        if(cur===_hn)return;
+        if(!cur){db.ref('uidIndex/'+_hu).set(_hn).catch(()=>{});return;}
+        db.ref('users/'+cur).once('value').then(os=>{
+          if(!os.exists())db.ref('uidIndex/'+_hu).set(_hn).catch(()=>{});
+        }).catch(()=>{});
+      }).catch(()=>{});
+    }
+  }catch(e){}
   const udSnap=await db.ref('users/'+me.username).once('value');
   let _wasRecovered=false;
   if(!udSnap.exists()){
