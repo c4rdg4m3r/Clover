@@ -23321,18 +23321,30 @@ select.qc6-in{cursor:pointer}
         <input data-bdn value="${eattr7(b.displayName || 'Clover')}" maxlength="32" placeholder="Display name" style="width:100%;box-sizing:border-box;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:10px;margin-bottom:10px"/>
         <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:5px">About Me</label>
         <textarea data-babout maxlength="160" rows="4" placeholder="About CloverOfficial…" style="width:100%;box-sizing:border-box;resize:vertical;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:10px;margin-bottom:10px">${esc7(b.aboutMe || '')}</textarea>
+        <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:6px">Profile banner</label>
+        <input data-bbanner type="file" accept="image/*" style="width:100%;font-size:11px;margin-bottom:10px"/>
         <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:6px">Profile picture</label>
         <input data-bavatar type="file" accept="image/*" style="width:100%;font-size:11px;margin-bottom:13px"/>
         <button data-bsave="${eattr7(b.username)}" style="width:100%;background:#22c55e;border:0;color:#06200e;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:850;cursor:pointer">Save profile changes</button>
       </div>
       <div style="padding:15px;border:1px solid rgba(34,197,94,.22);border-radius:13px;background:linear-gradient(145deg,rgba(34,197,94,.09),rgba(255,255,255,.025))">
         <div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.7px;text-transform:uppercase;margin-bottom:12px">Live profile preview</div>
-        <div style="text-align:center;padding:8px 4px 12px">
-          <div data-bpreview-avatar style="width:82px;height:82px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid rgba(34,197,94,.55);background:#14251a;display:flex;align-items:center;justify-content:center">${b.avatarUrl ? '<img src="'+eattr7(b.avatarUrl)+'" style="width:100%;height:100%;object-fit:cover"/>' : '<span style="font-size:30px;font-weight:900;color:#65e99a">C</span>'}</div>
-          <div data-bpreview-name style="font-size:18px;font-weight:900;color:var(--text,#fff)">${esc7(b.displayName || 'Clover')} <span style="font-size:9px;color:#65e99a;background:rgba(35,209,96,.12);padding:3px 6px;border-radius:5px;vertical-align:middle">OFFICIAL</span></div>
-          <div style="font-size:11px;color:var(--muted);margin:5px 0 12px">@CloverOfficial · <span style="color:#65e99a">● Online</span></div>
-          <div data-bpreview-about style="font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere">${esc7(b.aboutMe || 'The official Clover account.')}</div>
+        <div style="overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:var(--card,rgba(20,25,22,.8))">
+          <div data-bpreview-banner style="height:112px;background:\${b.bannerUrl ? "center/cover no-repeat url('" + eattr7(b.bannerUrl) + "')" : "linear-gradient(120deg,#173d27,#285b3b,#15251a)"}"></div>
+          <div style="padding:0 16px 17px">
+            <div style="display:flex;align-items:end;justify-content:space-between;margin-top:-37px;margin-bottom:9px">
+              <div data-bpreview-avatar style="width:76px;height:76px;border-radius:50%;overflow:hidden;border:4px solid var(--card,#172019);background:#14251a;display:flex;align-items:center;justify-content:center">\${b.avatarUrl ? '<img src="'+eattr7(b.avatarUrl)+'" style="width:100%;height:100%;object-fit:cover"/>' : '<span style="font-size:30px;font-weight:900;color:#65e99a">C</span>'}</div>
+              <span style="font-size:10px;color:#65e99a;padding-bottom:5px">● Online</span>
+            </div>
+            <div data-bpreview-name style="font-size:18px;font-weight:900;color:var(--text,#fff)">\${esc7(b.displayName || "Clover")}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 12px">
+              <span style="font-size:11px;color:var(--muted)">@CloverOfficial</span>
+              <span style="font-size:9px;font-weight:850;color:#65e99a;background:rgba(35,209,96,.12);border:1px solid rgba(35,209,96,.24);padding:3px 6px;border-radius:5px">✓ OFFICIAL</span>
+            </div>
+            <div data-bpreview-about style="font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere">\${esc7(b.aboutMe || "The official Clover account.")}</div>
+          </div>
         </div>
+      </div>
       </div>
       <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,.08);padding-top:13px">
         <div style="font-size:12px;font-weight:850;margin-bottom:8px">Send a server message</div>
@@ -23363,8 +23375,16 @@ select.qc6-in{cursor:pointer}
       const wrap = input.closest('[data-bwrap]'); if (!wrap) return;
       const dn = wrap.querySelector('[data-bdn]'), about = wrap.querySelector('[data-babout]');
       const namePreview = wrap.querySelector('[data-bpreview-name]'), aboutPreview = wrap.querySelector('[data-bpreview-about]');
-      if (namePreview) namePreview.innerHTML = esc7((dn && dn.value.trim()) || 'Clover') + ' <span style="font-size:9px;color:#65e99a;background:rgba(35,209,96,.12);padding:3px 6px;border-radius:5px;vertical-align:middle">OFFICIAL</span>';
+      if (namePreview) namePreview.textContent = (dn && dn.value.trim()) || 'Clover';
       if (aboutPreview) aboutPreview.textContent = (about && about.value.trim()) || 'The official Clover account.';
+    }));
+    root.querySelectorAll('[data-bbanner]').forEach(input => input.addEventListener('change', async () => {
+      const file = input.files && input.files[0]; if (!file) return;
+      try {
+        const data = await shrink7(file);
+        const banner = input.closest('[data-bwrap]').querySelector('[data-bpreview-banner]');
+        if (banner) banner.style.background = "center/cover no-repeat url('" + data + "')";
+      } catch (e) { toast7('Could not preview banner: ' + (e.message || e), 'error'); }
     }));
     root.querySelectorAll('[data-bavatar]').forEach(input => input.addEventListener('change', async () => {
       const file = input.files && input.files[0]; if (!file) return;
@@ -23476,12 +23496,14 @@ select.qc6-in{cursor:pointer}
     const dn = wrap.querySelector('[data-bdn]');
     const about = wrap.querySelector('[data-babout]');
     const avatar = wrap.querySelector('[data-bavatar]');
+    const banner = wrap.querySelector('[data-bbanner]');
     const updates = {
       displayName: (dn && dn.value.trim()) || bname,
       aboutMe: (about && about.value.trim()) || ''
     };
     try {
       if (avatar && avatar.files && avatar.files[0]) updates.avatarUrl = await shrink7(avatar.files[0]);
+      if (banner && banner.files && banner.files[0]) updates.bannerUrl = await shrink7(banner.files[0]);
       await db.ref('users/' + bname).update(updates);
       toast7('Bot profile saved', 'success');
       paintBots();
