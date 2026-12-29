@@ -22418,7 +22418,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         });
       });
     };
-    p.querySelectorAll('#qThemeSeg button').forEach(b => b.onclick = async () => { TH.mode = b.dataset.tm; me.profileTheme = Object.assign({}, TH); try { await db.ref('users/' + me.username + '/profileTheme').set(Object.assign({}, TH)); await db.ref('publicProfiles/' + me.username + '/profileTheme').set(Object.assign({}, TH)).catch(()=>{}); } catch(e) { toast('Profile theme save failed: ' + (e.message || e.code || 'error'), 'error'); } drawThemeCfg(); window.qcSyncProfileCard&&window.qcSyncProfileCard(); });
+    p.querySelectorAll('#qThemeSeg button').forEach(b => b.onclick = () => { TH.mode = b.dataset.tm; me.profileTheme = Object.assign({}, TH); drawThemeCfg(); window.qcSyncProfileCard&&window.qcSyncProfileCard(); });
     drawThemeCfg();
     bindProfileEvent('qThemeSave', 'onclick', async () => {
       const btn = $('qThemeSave');
