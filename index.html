@@ -23185,7 +23185,7 @@ select.qc6-in{cursor:pointer}
         verifiedOfficial: true,
         botOwner: 'platform',
         aboutMe: 'The official Clover account.',
-        status: 'offline',
+        status: 'online',
         friends: []
       };
       await db.ref('users/CloverOfficial').transaction(current => current || profile);
@@ -23195,14 +23195,19 @@ select.qc6-in{cursor:pointer}
       throw new Error('@CloverOfficial is already used by a non-official account. No data was overwritten.');
     }
     await db.ref('usernames/cloverofficial').set('CloverOfficial');
+    // CloverOfficial is a persistent platform account, not a session-bound
+    // user. Keep its stored profile and live presence explicitly online.
+    bot.status = 'online';
+    await db.ref('users/CloverOfficial/status').set('online');
     await db.ref('publicProfiles/CloverOfficial').update({
       displayName: bot.displayName || 'Clover',
       avatarUrl: bot.avatarUrl || window.QC_CLOVER_LOGO || '',
       aboutMe: bot.aboutMe || 'The official Clover account.',
       verifiedOfficial: true,
-      isBot: true
+      isBot: true,
+      status: 'online'
     });
-    await db.ref('presence/CloverOfficial').set({ status: bot.status || 'offline' });
+    await db.ref('presence/CloverOfficial').set({ status: 'online', persistent: true, ts: Date.now() });
 
     // Make the official bot a real visible member of CloverHQ, not just a
     // profile record. The member pane is driven by this membership map.
@@ -23277,9 +23282,7 @@ select.qc6-in{cursor:pointer}
         ${av7(b.username, b.avatarUrl || '', 40)}
         <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13.5px;color:#fff">${esc7(b.displayName || b.username)} <span style="background:rgba(88,160,90,.25);color:#a4ffb0;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:4px;vertical-align:2px">BOT</span></div>
         <div style="color:var(--muted);font-size:11px">@${esc7(b.username)} · created ${fmt7(b.createdAt)}</div></div>
-        <select data-bstatus="${eattr7(b.username)}" title="Bot status" style="background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:5px 8px;font-size:11px">
-          ${['online', 'idle', 'dnd', 'offline'].map(s => `<option value="${s}" ${s === st ? 'selected' : ''}>${s}</option>`).join('')}
-        </select>
+        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(35,209,96,.12);border:1px solid rgba(35,209,96,.28);color:#65e99a;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:800"><span style="width:7px;height:7px;border-radius:50%;background:#23d160;box-shadow:0 0 7px #23d160"></span>Always online</span>
 
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px">
@@ -23408,10 +23411,14 @@ select.qc6-in{cursor:pointer}
   async function setBotStatus(bname, st) {
     if (bname !== 'CloverOfficial' || !(await canManageCloverBot())) return toast7('Developer badge required', 'error');
     try {
-      await db.ref('users/CloverOfficial/status').set(st);
-      await db.ref('presence/' + bname).set({ status: st });
-      toast7('@' + bname + ' is now ' + st, 'success');
-    } catch (e) { toast7('Could not set status: ' + (e.message || e), 'error'); }
+      // The official account must remain online; ignore attempts to set
+      // idle, DND, or offline and restore the persistent online presence.
+      await db.ref('users/CloverOfficial/status').set('online');
+      await db.ref('publicProfiles/CloverOfficial/status').set('online');
+      await db.ref('presence/CloverOfficial').set({ status: 'online', persistent: true, ts: Date.now() });
+      toast7('@CloverOfficial is always online.', 'success');
+      await paintBots();
+    } catch (e) { toast7('Could not restore online status: ' + (e.message || e), 'error'); }
   }
 
   async function postAsBot(bname) {
