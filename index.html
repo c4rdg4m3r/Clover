@@ -16384,6 +16384,7 @@ function showProfile(username,pv){
               ${profTags.length?`<div class="qcp-pills">${profTags.slice(0,5).map(t=>`<span class="role-pill" style="background:${_alphaHex(tagColor,.13)};color:${tagColor};border:1px solid ${_alphaHex(tagColor,.35)}">${esc(t)}</span>`).join('')}</div>`:''}
               ${(badgeRecs.length&&window.qcBadgePill)?`<div class="qcp-pills qcp-badge-row" id="qcpBadgeRow" aria-label="User badges">${badgeRecs.slice(0,8).map(id=>window.qcBadgePill(id,ud.badges[id]||{})).join('')}</div>`:''}
               ${ud.customStatus?`<div class="qcp-status" style="border-left-color:${accent};background:linear-gradient(135deg,${_alphaHex(accent,.1)},${_alphaHex(ringColor,.06)})">${esc(ud.customStatus)}</div>`:''}
+              ${ud.musicVisible?`<div class="qcp-status" style="border-left-color:${accent};display:flex;align-items:center;gap:8px"><i class="fa-solid fa-music"></i><span>${ud.musicTrack?`Listening to <strong>${esc(ud.musicTrack)}</strong>`:'Not listening to anything'}</span></div>`:''}
               ${ud.aboutMe?`<div class="qcp-sec" style="border-color:${_alphaHex(accent,.2)};background:${_alphaHex(accent,.05)}"><div class="qcp-lbl" style="color:${accent}">About Me</div><div class="qcp-bio">${fmtText(ud.aboutMe)}</div></div>`:''}
               ${joined?`<div class="qcp-joined" style="color:${cardText||'#8aa692'}"><i class="fa-regular fa-calendar" style="opacity:.7"></i> Joined ${esc(joined)}</div>`:''}
             </div>
@@ -22163,6 +22164,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
               <div><div style="font-family:var(--grotesk);font-size:14px;font-weight:800">Personal Music</div><div style="font-size:10px;color:var(--muted)">Play your own music while using Clover</div></div>
             </div>
             <p style="font-size:11px;color:var(--muted);margin:10px 0 12px">Choose an MP3 or MP4 file from your device. There is no track-length limit. Your file stays on this device and is not uploaded to Clover.</p>
+            <label style="display:flex;align-items:center;gap:9px;margin:10px 0 14px;font-size:11px;color:var(--txt);cursor:pointer"><input id="clMusicShareToggle" type="checkbox" style="accent-color:#4ade80;width:15px;height:15px"/> Show my listening status on my profile</label>
             <input id="clMusicFile" type="file" accept=".mp3,.mp4,audio/mpeg,audio/mp4,video/mp4" style="display:none"/>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <button type="button" class="btn-sub" id="clMusicChoose" style="padding:8px 12px;font-size:11px"><i class="fa-solid fa-folder-open" style="margin-right:6px"></i>Choose music</button>
@@ -29318,10 +29320,11 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
   if(window.__clPersonalMusicInit)return;
   window.__clPersonalMusicInit=true;
   const audio=new Audio();audio.preload='metadata';audio.volume=.6;
-  let objectUrl=null,chosenName='',seeking=false;
+  let objectUrl=null,chosenName='',seeking=false,shareMusic=false;
   const el=id=>document.getElementById(id);
   const fmt=n=>{if(!Number.isFinite(n)||n<0)return '0:00';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');};
   function status(msg){const n=el('clMusicStatus');if(n)n.textContent=msg;}
+  function publishMusic(){if(!window.me||!me.username||!window.db)return;const data=shareMusic?{musicVisible:true,musicTrack:(audio.src&&!audio.paused&&chosenName)?chosenName:''}:{musicVisible:false,musicTrack:''};db.ref('publicProfiles/'+me.username).update(data).catch(err=>console.warn('[music] status update denied',err&&err.code||err));}
   function sync(){
     const has=!!audio.src,playing=!audio.paused;
     const title=el('clMdTitle');if(title)title.textContent=chosenName||'No song selected';
@@ -29343,7 +29346,7 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
     objectUrl=URL.createObjectURL(file);chosenName=file.name;
     audio.pause();audio.src=objectUrl;audio.load();
     el('clMusicDock')?.classList.add('on');status('File ready. Use the player dock to start.');
-    sync();
+    sync();publishMusic();
   }
   document.addEventListener('click',function(e){
     if(e.target.closest('#clMusicChoose,#clMdChoose')){choose();}
@@ -29357,6 +29360,7 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
     if(e.target.closest('#clMdForward')){if(audio.src&&Number.isFinite(audio.duration))audio.currentTime=Math.min(audio.duration,audio.currentTime+10);}
   });
   document.addEventListener('change',function(e){
+    if(e.target.id==='clMusicShareToggle'){shareMusic=!!e.target.checked;try{localStorage.setItem('cloverMusicShareStatus',shareMusic?'1':'0');}catch(_){}publishMusic();}
     if(e.target.id==='clMusicGlobalFile')loadFile(e.target.files&&e.target.files[0]);
     if(e.target.id==='clMusicFile')loadFile(e.target.files&&e.target.files[0]);
     if(e.target.id==='clMusicVolume'||e.target.id==='clMdVolume'){
@@ -29370,7 +29374,12 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
     if(e.target.id==='clMdSeek'&&Number.isFinite(audio.duration)){seeking=true;audio.currentTime=Number(e.target.value)/1000*audio.duration;sync();}
   });
   document.addEventListener('change',function(e){if(e.target.id==='clMdSeek')seeking=false;});
-  ['play','pause','timeupdate','loadedmetadata','durationchange','ended'].forEach(ev=>audio.addEventListener(ev,()=>{sync();if(ev==='ended')status('Track finished.');}));
+  ['play','pause','ended'].forEach(ev=>audio.addEventListener(ev,()=>{sync();publishMusic();if(ev==='ended')status('Track finished.');}));
+  ['timeupdate','loadedmetadata','durationchange'].forEach(ev=>audio.addEventListener(ev,sync));
+  try{shareMusic=localStorage.getItem('cloverMusicShareStatus')==='1';}catch(_){}
+  const shareToggle=el('clMusicShareToggle');if(shareToggle)shareToggle.checked=shareMusic;
+  const shareObserver=new MutationObserver(()=>{const t=el('clMusicShareToggle');if(t&&t.checked!==shareMusic)t.checked=shareMusic;});shareObserver.observe(document.documentElement,{childList:true,subtree:true});
+  if(shareMusic)publishMusic();
   audio.addEventListener('error',()=>{sync();status('Your browser could not decode this file. Try another MP3 or MP4.');});
   // Save manual resize dimensions and clamp them to the viewport.
   (function(){
