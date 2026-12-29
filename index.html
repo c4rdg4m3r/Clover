@@ -2548,6 +2548,16 @@
             aspect-ratio:1/1;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;
             font-size:10px;font-weight:700;color:#fff;z-index:1;
         }
+        /* Keep decoration artwork outside the member-list avatar clipping box. */
+        .mem-av-inner{overflow:visible!important}
+        .mem-av-inner>span[class*="av-dec-"]{
+            display:inline-flex!important;align-items:center!important;justify-content:center!important;
+            width:100%!important;height:100%!important;overflow:visible!important;flex:0 0 100%!important;
+            line-height:0!important;
+        }
+        .mem-av-inner>span[class*="av-dec-"]>img,
+        .mem-av-inner>span[class*="av-dec-"]>div{border-radius:50%!important;object-fit:cover!important}
+
         .mem-av-inner>img,.mem-av-inner>div,.mem-av-inner>span {
             width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
             aspect-ratio:1/1!important;border-radius:50%!important;object-fit:cover!important;overflow:hidden!important;
@@ -2854,7 +2864,7 @@
         }
 
         .modal-box.fullscreen .cl-prof-side > * {
-            max-width: 430px !important;
+            max-width: 520px !important;
             width: 100% !important;
         }
 
@@ -17751,25 +17761,26 @@ function pickEmoji(){
     wrap.id='pickEmojiWrap';
     wrap.style.cssText='position:fixed;inset:0;z-index:12000;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;animation:fadeIn .14s ease';
     const box=document.createElement('div');
-    box.style.cssText='width:min(420px,92vw);max-height:75vh;background:linear-gradient(180deg,rgba(10,30,17,.98),rgba(4,14,8,.98));border:1px solid rgba(34, 197, 94,.25);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(34, 197, 94,.2)';
+    box.style.cssText='width:min(560px,94vw);max-height:82vh;background:linear-gradient(180deg,rgba(10,30,17,.98),rgba(4,14,8,.98));border:1px solid rgba(34, 197, 94,.25);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(34, 197, 94,.2)';
     box.innerHTML=`
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
         <div style="font-family:var(--grotesk);font-weight:800;font-size:15px">Pick an Emoji</div>
         <button id="peClose" class="btn-ghost" style="padding:4px 8px;font-size:11px"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <input id="peSearch" class="modal-inp" placeholder="Search emoji…" style="font-size:12px"/>
-      <div id="peGrid" style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;overflow-y:auto;max-height:50vh;padding:4px"></div>`;
+      <div id="peGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px;overflow-y:auto;max-height:58vh;padding:6px"></div>`;
     wrap.appendChild(box);
     document.body.appendChild(wrap);
     const grid=box.querySelector('#peGrid');
     const srch=box.querySelector('#peSearch');
     function render(list){
       grid.innerHTML='';
-      list.slice(0,400).forEach(e=>{
+      [...new Set(list)].filter(Boolean).slice(0,400).forEach(e=>{
         const b=document.createElement('button');
         b.type='button';
         b.textContent=e;
-        b.style.cssText='font-size:22px;background:rgba(255,255,255,.03);border:1px solid rgba(34, 197, 94,.08);border-radius:6px;padding:6px;cursor:pointer;transition:all .1s';
+        b.title=e;
+        b.style.cssText='width:100%;min-width:0;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1;background:rgba(255,255,255,.035);border:1px solid rgba(34, 197, 94,.1);border-radius:9px;padding:3px;cursor:pointer;transition:background .12s,border-color .12s,transform .12s';
         b.onmouseenter=()=>{b.style.background='rgba(34, 197, 94,.15)';b.style.borderColor='var(--cyan)';};
         b.onmouseleave=()=>{b.style.background='rgba(255,255,255,.03)';b.style.borderColor='rgba(34, 197, 94,.08)';};
         b.onclick=()=>{cleanup();resolve(e);};
@@ -21079,7 +21090,11 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     openModal({
       html: `<div class="modal-title"><i class="fa-solid fa-face-smile" style="color:var(--cyan,#22c55e)"></i> Custom Status</div>
         <div class="modal-sub">A short line shown under your name in the member list and your profile.</div>
-        <input class="modal-inp" id="qcCsInp" maxlength="80" placeholder="What's happening?" value="${esc(me.customStatus || '')}"/>`,
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="modal-inp" id="qcCsInp" maxlength="80" placeholder="What's happening?" value="${esc(me.customStatus || '')}" style="flex:1;min-width:0"/>
+          <button type="button" class="btn-ghost" id="qcCsEmoji" title="Add emoji" style="height:42px;min-width:44px;font-size:20px">☺</button>
+        </div>
+        <div class="modal-sub" style="margin-top:6px">You can add multiple emojis to your status.</div>`,
       footer: [
         { label: 'Save', cls: 'btn-sub', fn: async () => {
           const v = ($('qcCsInp').value || '').trim().slice(0, 80);
@@ -21099,7 +21114,16 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         { label: 'Cancel', cls: 'btn-ghost', fn: closeModal }
       ]
     });
-    setTimeout(() => { const i = $('qcCsInp'); if (i) { i.focus(); i.selectionStart = i.value.length; } }, 80);
+    setTimeout(() => {
+      const i=$('qcCsInp'),b=$('qcCsEmoji');
+      if(i){i.focus();i.selectionStart=i.value.length;}
+      if(b&&i)b.onclick=async()=>{
+        const em=await pickEmoji();if(!em)return;
+        const start=i.selectionStart??i.value.length,end=i.selectionEnd??start;
+        i.value=i.value.slice(0,start)+em+i.value.slice(end);
+        i.focus();i.selectionStart=i.selectionEnd=start+em.length;
+      };
+    },80);
   }
   window.qcEditCustomStatus = qcEditCustomStatus;
 
