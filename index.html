@@ -9453,7 +9453,6 @@ function toggleReactionDm(key,emoji){
 }
 
 async function sendDM(){
-if(String(G.dmChannel).startsWith('clover__')&&me.username!=='CloverOfficial'){toast("You can't reply to Clover",'error');return;}
   if(window.qcSendBlocked&&window.qcSendBlocked())return;
   const inp=document.getElementById('dmInput');
   if(!inp)return;
@@ -12380,6 +12379,16 @@ if(username==='CloverOfficial'){showCtxItems(e.clientX,e.clientY,[{label:'View P
 function toggleMembers(){G.membersOpen=!G.membersOpen;const m=document.getElementById('members');if(m)m.style.display=G.membersOpen?'':'none';}
 
 async function startDM(username){
+if(String(username||'').toLowerCase()==='cloverofficial' && me.username!=='CloverOfficial'){
+  try{
+    const id=await window.qcCloverEnsure(me.username);
+    await loadDmChannels();
+    if(G.view!=='dm'||!document.getElementById('dmListBody'))showDMScreen();else renderDmList();
+    try{if(typeof _bindDmListener==='function')_bindDmListener(id);}catch(e){}
+    openDM(id);
+  }catch(e){toast('Could not open CloverOfficial DM: '+(e.code||e.message),'error');}
+  return;
+}
 if(me.username==='CloverOfficial'&&username&&username!=='CloverOfficial'){
 try{
 const u=await window.qcFindUser(username);if(!u){toast('User not found','error');return;}
@@ -12389,7 +12398,6 @@ openDM('clover__'+u);
 }catch(e){toast('Could not start DM: '+(e.code||e.message),'error');}
 return;
 }
-if(String(username).toLowerCase()==='cloverofficial'){toast("Clover is a bot and can't be messaged",'error');return;}
   if(!username||username===me.username){toast("Can't DM yourself",'error');return;}
   // Canonical case-insensitive id so both sides resolve to the same record
   const dmId='dm-'+[me.username,username].slice().sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase())).join('-');
@@ -23152,6 +23160,43 @@ select.qc6-in{cursor:pointer}
 
   /* ---------- data ---------- */
   const BOT_NAME_RE = /^[A-Za-z0-9_]{2,20}$/;
+  async function ensureCloverOfficialAccount() {
+    const existing = await g7('users/CloverOfficial');
+    if (!existing) {
+      const now = Date.now();
+      const logo = window.QC_CLOVER_LOGO || '';
+      const profile = {
+        uid: 'bot-cloverofficial',
+        createdAt: now,
+        displayName: 'Clover',
+        avatarUrl: logo,
+        role: 'member',
+        isBot: true,
+        botType: 'official',
+        verifiedOfficial: true,
+        botOwner: 'platform',
+        aboutMe: 'The official Clover account.',
+        status: 'offline',
+        friends: []
+      };
+      await db.ref('users/CloverOfficial').transaction(current => current || profile);
+    }
+    const bot = (await g7('users/CloverOfficial')) || {};
+    if (!bot.isBot || bot.botType !== 'official') {
+      throw new Error('@CloverOfficial is already used by a non-official account. No data was overwritten.');
+    }
+    await db.ref('usernames/cloverofficial').set('CloverOfficial');
+    await db.ref('publicProfiles/CloverOfficial').update({
+      displayName: bot.displayName || 'Clover',
+      avatarUrl: bot.avatarUrl || window.QC_CLOVER_LOGO || '',
+      aboutMe: bot.aboutMe || 'The official Clover account.',
+      verifiedOfficial: true,
+      isBot: true
+    });
+    await db.ref('presence/CloverOfficial').set({ status: bot.status || 'offline' });
+    return bot;
+  }
+
   async function myBots() {
     if (!(await canManageCloverBot())) return [];
     const bot = await g7('users/CloverOfficial');
@@ -23175,8 +23220,29 @@ select.qc6-in{cursor:pointer}
     p.innerHTML = `
       <div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:4px">CloverBot</div>
       <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:14px">Shared official Clover account. The platform owner and verified developers can manage its profile, status, and messages. It is one account shared by the developer team.</div>
+      <div id="qc7BotNotice" style="color:var(--muted);font-size:11px;margin:0 0 12px">Checking the official account…</div>
+      <div style="padding:12px;border:1px solid rgba(34,197,94,.24);border-radius:10px;background:rgba(34,197,94,.05);margin-bottom:14px">
+        <div style="font-size:12px;font-weight:800;margin-bottom:8px">Send a direct message as @CloverOfficial</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="qc7DmRecipient" placeholder="Recipient username" maxlength="20" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
+          <input id="qc7DmText" placeholder="Write an official DM…" maxlength="1000" style="flex:2;min-width:220px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
+          <button id="qc7DmSend" style="background:#22c55e;border:0;color:#fff;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:800;cursor:pointer">Send DM</button>
+        </div>
+        <div id="qc7DmStatus" style="font-size:11px;color:var(--muted);margin-top:6px">Messages appear in the recipient’s normal DMs as CloverOfficial.</div>
+      </div>
       <div id="qc7BotList"><div style="color:var(--muted);font-size:12px">Loading @CloverOfficial…</div></div>`;
-    paintBots();
+    (async () => {
+      const note = document.getElementById('qc7BotNotice');
+      try {
+        await ensureCloverOfficialAccount();
+        if (note) note.textContent = '@CloverOfficial is ready as the shared official account.';
+        await paintBots();
+      } catch (err) {
+        if (note) note.textContent = 'Could not create/load @CloverOfficial: ' + (err.message || err) + '. Check Firebase permissions.';
+      }
+      const send = document.getElementById('qc7DmSend');
+      if (send) send.onclick = sendCloverDM;
+    })();
   }
 
   function botRow(b) {
@@ -23219,6 +23285,32 @@ select.qc6-in{cursor:pointer}
     listEl.querySelectorAll('[data-bsend]').forEach(btn => { btn.onclick = () => postAsBot(btn.dataset.bsend); });
     listEl.querySelectorAll('[data-bsave]').forEach(btn => { btn.onclick = () => saveBotProfile(btn.dataset.bsave); });
     listEl.querySelectorAll('[data-bdel]').forEach(btn => { btn.onclick = () => deleteBot(btn.dataset.bdel); });
+  }
+
+  async function sendCloverDM() {
+    if (!(await canManageCloverBot())) return toast7('Developer badge required', 'error');
+    const recipientEl = document.getElementById('qc7DmRecipient');
+    const textEl = document.getElementById('qc7DmText');
+    const statusEl = document.getElementById('qc7DmStatus');
+    const recipientInput = (recipientEl && recipientEl.value || '').trim();
+    const message = (textEl && textEl.value || '').trim();
+    if (!recipientInput || !message) return toast7('Enter a recipient and a message first', 'error');
+    const send = document.getElementById('qc7DmSend');
+    if (send) send.disabled = true;
+    if (statusEl) statusEl.textContent = 'Sending…';
+    try {
+      const recipient = await window.qcFindUser(recipientInput);
+      if (!recipient || recipient === 'CloverOfficial') throw new Error('That user could not be found.');
+      await window.qcCloverSend(recipient, message);
+      if (textEl) textEl.value = '';
+      if (statusEl) statusEl.textContent = 'Sent to @' + recipient + ' as @CloverOfficial.';
+      toast7('CloverOfficial DM sent to @' + recipient, 'success');
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Send failed: ' + (err.message || err);
+      toast7('Could not send CloverOfficial DM: ' + (err.message || err), 'error');
+    } finally {
+      if (send) send.disabled = false;
+    }
   }
 
   async function fillChannels(bname) {
