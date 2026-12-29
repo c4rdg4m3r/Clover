@@ -21497,6 +21497,30 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   .acc-2fa-txt{flex:1;min-width:220px;font-size:11.5px;color:#8bb894;line-height:1.55}
   .acc-grid2{grid-template-columns:1fr 1fr}
   @media (max-width:640px){.acc-grid2{grid-template-columns:1fr}}
+  /* My Account: use the full settings workspace and group related information. */
+  #modalBox.fullscreen #s-account{
+    width:100%!important;max-width:none!important;min-width:0!important;
+    margin:0!important;align-self:stretch!important;box-sizing:border-box;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:14px;align-content:start;
+  }
+  #modalBox.fullscreen #s-account>.acc-title,
+  #modalBox.fullscreen #s-account>.acc-hero,
+  #modalBox.fullscreen #s-account>.acc-grid,
+  #modalBox.fullscreen #s-account>.acc-stats,
+  #modalBox.fullscreen #s-account>.acc-standing{grid-column:1/-1;min-width:0}
+  #modalBox.fullscreen #s-account>.acc-title{margin:0 0 2px}
+  #modalBox.fullscreen #s-account>.acc-grid{margin-top:0}
+  #modalBox.fullscreen #s-account>.acc-stats{margin-top:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+  #modalBox.fullscreen #s-account>.acc-sec{margin:0;min-width:0}
+  #modalBox.fullscreen #s-account .acc-hero-row{gap:16px;padding-left:18px;padding-right:18px}
+  #modalBox.fullscreen #s-account .acc-field,
+  #modalBox.fullscreen #s-account .acc-stat{min-width:0}
+  @media(max-width:900px){
+    #modalBox.fullscreen #s-account{grid-template-columns:minmax(0,1fr)}
+    #modalBox.fullscreen #s-account>.acc-sec{grid-column:1/-1}
+    #modalBox.fullscreen #s-account>.acc-stats{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+  }
   body.cl-dc .stabs .stab.on{background:#3b3833!important;color:#fff!important;box-shadow:none!important}
   `;
   const st = document.createElement('style');
