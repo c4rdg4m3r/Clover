@@ -22241,6 +22241,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
           <button data-tm="none">Default</button><button data-tm="gradient">Gradient</button><button data-tm="solid">Solid</button><button data-tm="image">Image</button>
         </div>
         <div id="qThemeCfg"></div>
+        <button type="button" class="btn-sub" id="qThemeSave" style="margin-top:10px;width:100%"><i class="fa-solid fa-floppy-disk"></i> Save Profile Theme</button>
       </div>
 
       <div class="cl-sec">${sectHd('13', 'About Me', 'fa-align-left')}
@@ -22412,13 +22413,31 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         inp.addEventListener(ev, async () => {
           const v = inp.type === 'range' ? +inp.value : inp.value;
           if (k === 'blur' || k === 'bright') { me.profileBgCfg = Object.assign({ blur: 0, bright: 100 }, me.profileBgCfg, { [k]: v }); await db.ref('users/' + me.username + '/profileBgCfg').set(me.profileBgCfg).catch(() => {}); const bEl = inp.parentElement.querySelector('b'); if (bEl) bEl.textContent = v + (k === 'blur' ? 'px' : '%'); }
-          else { TH[k] = v; me.profileTheme = Object.assign({}, TH); await db.ref('users/' + me.username + '/profileTheme').set(Object.assign({}, TH)).catch(e => { toast('Profile theme save failed: ' + (e.message || e.code || 'error'), 'error'); }); const bEl = inp.parentElement.querySelector('b'); if (bEl && k === 'angle') bEl.textContent = v + '°'; }
+          else { TH[k] = v; me.profileTheme = Object.assign({}, TH); const bEl = inp.parentElement.querySelector('b'); if (bEl && k === 'angle') bEl.textContent = v + '°'; }
           window.qcSyncProfileCard&&window.qcSyncProfileCard();
         });
       });
     };
     p.querySelectorAll('#qThemeSeg button').forEach(b => b.onclick = async () => { TH.mode = b.dataset.tm; me.profileTheme = Object.assign({}, TH); try { await db.ref('users/' + me.username + '/profileTheme').set(Object.assign({}, TH)); await db.ref('publicProfiles/' + me.username + '/profileTheme').set(Object.assign({}, TH)).catch(()=>{}); } catch(e) { toast('Profile theme save failed: ' + (e.message || e.code || 'error'), 'error'); } drawThemeCfg(); window.qcSyncProfileCard&&window.qcSyncProfileCard(); });
     drawThemeCfg();
+    bindProfileEvent('qThemeSave', 'onclick', async () => {
+      const btn = $('qThemeSave');
+      const payload = Object.assign({}, TH);
+      if (payload.mode === 'gradient' && (!HEXR.test(payload.g1 || '') || !HEXR.test(payload.g2 || ''))) {
+        toast('Choose both gradient colors before saving', 'error'); return;
+      }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…'; }
+      let privateSaved = false, publicSaved = false;
+      try { await db.ref('users/' + me.username + '/profileTheme').set(payload); privateSaved = true; }
+      catch (e) { console.warn('[profile-theme] private save failed', e); }
+      try { await db.ref('publicProfiles/' + me.username + '/profileTheme').set(payload); publicSaved = true; }
+      catch (e) { console.warn('[profile-theme] public save failed', e); }
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Profile Theme'; }
+      if (!privateSaved && !publicSaved) { toast('Profile theme could not be saved. Check database permissions.', 'error'); return; }
+      me.profileTheme = Object.assign({}, payload);
+      window.qcSyncProfileCard && window.qcSyncProfileCard();
+      toast('Profile theme saved!', 'success');
+    });
     /* 6 + 7 — tags and badges */
     fillTags(); fillBadges();
     /* preview + submissions (Server Profile section removed v5.3) */
