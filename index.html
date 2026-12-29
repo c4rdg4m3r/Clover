@@ -13095,6 +13095,26 @@ function doSettings(){
               <button id="resetRingCol" class="btn-ghost" style="padding:6px 10px;font-size:10px">Reset</button>
             </div>
           </div>
+          <section id="clPersonalMusic" style="margin-top:20px;padding:16px;border:1px solid rgba(34,197,94,.22);border-radius:12px;background:linear-gradient(135deg,rgba(34,197,94,.07),rgba(16,185,129,.035))">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
+              <span style="width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(34,197,94,.13);color:#4ade80"><i class="fa-solid fa-music"></i></span>
+              <div><div style="font-family:var(--grotesk);font-size:14px;font-weight:800">Personal Music</div><div style="font-size:10px;color:var(--muted)">Play your own music while using Clover</div></div>
+            </div>
+            <p style="font-size:11px;color:var(--muted);margin:10px 0 12px">Choose an MP3 or MP4 file from your device. There is no track-length limit. Your file stays on this device and is not uploaded to Clover.</p>
+            <input id="clMusicFile" type="file" accept=".mp3,.mp4,audio/mpeg,audio/mp4,video/mp4" style="display:none"/>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn-sub" id="clMusicChoose" style="padding:8px 12px;font-size:11px"><i class="fa-solid fa-folder-open" style="margin-right:6px"></i>Choose music</button>
+              <button type="button" class="btn-ghost" id="clMusicPlay" style="padding:8px 12px;font-size:11px" disabled><i class="fa-solid fa-play" style="margin-right:6px"></i>Play</button>
+              <button type="button" class="btn-ghost" id="clMusicStop" style="padding:8px 12px;font-size:11px" disabled><i class="fa-solid fa-stop" style="margin-right:6px"></i>Stop</button>
+            </div>
+            <div id="clMusicName" style="font-size:11px;color:var(--txt);margin-top:11px;overflow-wrap:anywhere">No music selected</div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+              <i class="fa-solid fa-volume-low" style="font-size:12px;color:var(--muted)"></i>
+              <input id="clMusicVolume" type="range" min="0" max="100" value="60" aria-label="Music volume" style="flex:1;accent-color:#4ade80"/>
+              <span id="clMusicVolumeValue" style="font:10px var(--mono);color:var(--muted);min-width:32px;text-align:right">60%</span>
+            </div>
+            <div id="clMusicStatus" role="status" aria-live="polite" style="font-size:10px;color:var(--muted);margin-top:8px">Music plays only for you in this browser session.</div>
+          </section>
         </div>
         <div class="settings-panel" id="s-account">
           <div class="acc-title">My Account</div>
@@ -29254,6 +29274,53 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
   filter:drop-shadow(0 0 7px rgba(74,222,128,.38));
 }
 </style>
+
+<script id="clover-personal-music">
+(function(){
+  if(window.__clPersonalMusicInit)return;
+  window.__clPersonalMusicInit=true;
+  const audio=new Audio();
+  audio.preload='metadata';
+  audio.volume=.6;
+  let objectUrl=null, chosenName='';
+  const el=id=>document.getElementById(id);
+  function status(msg){const n=el('clMusicStatus');if(n)n.textContent=msg;}
+  function sync(){
+    const b=el('clMusicPlay');
+    if(b){b.disabled=!audio.src;b.innerHTML=audio.paused?'<i class="fa-solid fa-play" style="margin-right:6px"></i>Play':'<i class="fa-solid fa-pause" style="margin-right:6px"></i>Pause';}
+    const stop=el('clMusicStop');if(stop)stop.disabled=!audio.src;
+  }
+  document.addEventListener('click',function(e){
+    if(e.target.closest('#clMusicChoose')){el('clMusicFile')?.click();}
+    if(e.target.closest('#clMusicPlay')){
+      if(!audio.src)return;
+      if(audio.paused){audio.play().then(()=>{sync();status('Now playing in Clover.');}).catch(()=>status('This file could not be played by your browser.'));}else{audio.pause();sync();status('Playback paused.');}
+    }
+    if(e.target.closest('#clMusicStop')){audio.pause();audio.currentTime=0;sync();status('Playback stopped.');}
+  });
+  document.addEventListener('change',function(e){
+    if(e.target.id==='clMusicFile'){
+      const file=e.target.files&&e.target.files[0];if(!file)return;
+      const valid=/\.(mp3|mp4)$/i.test(file.name)||['audio/mpeg','audio/mp4','video/mp4'].includes(file.type);
+      if(!valid){status('Please choose an MP3 or MP4 file.');e.target.value='';return;}
+      if(objectUrl)URL.revokeObjectURL(objectUrl);
+      objectUrl=URL.createObjectURL(file);chosenName=file.name;
+      audio.pause();audio.src=objectUrl;audio.load();
+      const name=el('clMusicName');if(name)name.textContent=chosenName;
+      status('File ready. Press Play to start. The file is not uploaded.');
+      sync();
+    }
+    if(e.target.id==='clMusicVolume'){
+      audio.volume=Math.max(0,Math.min(1,Number(e.target.value)/100));
+      const out=el('clMusicVolumeValue');if(out)out.textContent=e.target.value+'%';
+    }
+  });
+  audio.addEventListener('play',sync);audio.addEventListener('pause',sync);
+  audio.addEventListener('ended',()=>{sync();status('Track finished.');});
+  audio.addEventListener('error',()=>{sync();status('Your browser could not decode this file. Try another MP3 or MP4.');});
+  window.addEventListener('beforeunload',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);});
+})();
+</script>
 </body>
 
 </html>
