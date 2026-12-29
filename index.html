@@ -27601,6 +27601,13 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
 .qc-cr-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
 .qc-cr-top>div{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(74,222,128,.2),rgba(34,211,238,.07));border:1px solid rgba(74,222,128,.28)}
 .qc-cr-top em{font-style:normal;font-size:24px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.3);flex:none}
+.qc-cr-top .qc-cr-stat-icon{background:radial-gradient(circle,rgba(74,222,128,.2),rgba(0,0,0,.24));border:1px solid rgba(134,239,172,.25);box-shadow:0 0 18px rgba(34,197,94,.12)}
+.qc-cr-stat-icon svg{width:34px;height:34px;filter:drop-shadow(0 0 7px rgba(74,222,128,.28))}
+.qc-fav{display:inline-flex;align-items:center;gap:5px}
+.qc-fav svg{width:17px;height:17px;filter:drop-shadow(0 0 5px rgba(74,222,128,.3))}
+.qc-fav.on svg{filter:drop-shadow(0 0 7px rgba(74,222,128,.55))}
+.qc-cr-side-icon{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;vertical-align:middle}
+.qc-cr-side-icon svg{width:20px;height:20px;filter:drop-shadow(0 0 6px rgba(74,222,128,.35))}
 .qc-cr-top b{display:block;font-size:24px;line-height:1.1}.qc-cr-top span{font-size:12px;opacity:.75}
 .qc-cr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
 .qc-cr-card{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0;transition:border-color .12s,transform .12s}
@@ -27631,6 +27638,12 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
   const TYPES = { decoration: ['Avatar decoration', 'avatarDecoration'], nameBanner: ['Name banner', 'nameBanner'], animation: ['Profile effect', 'profileEffect'] };
   const read = async p => (await db.ref(p).once('value')).val();
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text == null ? '' : text });
+  const CREATION_ICONS = {
+    palette: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="qcCrG1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b7ff8a"/><stop offset="1" stop-color="#00d6a0"/></linearGradient></defs><path fill="url(#qcCrG1)" d="M24 4C12.95 4 4 12.5 4 23c0 10.7 8.3 19 19 19h3.2c3.1 0 5.1-2.2 5.1-4.8 0-1.7-.8-3-1.8-4.1-.8-.9-1.2-1.7-1.2-2.6 0-1.8 1.5-3.2 3.4-3.2h3.1C42 27.3 45 23.9 45 19.5 45 10.8 35.6 4 24 4ZM14 24a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm7-9a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm10 1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm6 9a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"/></svg>',
+    people: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="qcCrG2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b7ff8a"/><stop offset="1" stop-color="#00cfa8"/></linearGradient></defs><path fill="url(#qcCrG2)" d="M18 23a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm14-1a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM18 27C9.7 27 4 31.2 4 37v4h28v-4c0-5.8-5.7-10-14-10Zm14-1c-1.3 0-2.6.1-3.7.4 3.8 2.1 6.2 5.2 6.2 9.6v4H44v-4c0-5.7-4.8-10-12-10Z"/></svg>',
+    heart: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="qcCrG3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c0ff91"/><stop offset="1" stop-color="#00d6a0"/></linearGradient></defs><path fill="url(#qcCrG3)" d="M24 42 7.1 25.7C-2 16.8 4.1 4 15 4c4.1 0 7.1 2.1 9 5 1.9-2.9 4.9-5 9-5 10.9 0 17 12.8 7.9 21.7L24 42Z"/></svg>'
+  };
+  const creationIcon = name => CREATION_ICONS[name] || CREATION_ICONS.palette;
 
   /* cosmeticFavorites/<item>/<username> = true */
   let favs = null;
@@ -27641,7 +27654,7 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
   const isFav = id => !!(favs && favs[id] && favs[id][me.username]);
   function paintHeart(b) {
     const id = b.dataset.fav, on = isFav(id);
-    b.textContent = (on ? '♥ ' : '♡ ') + (favs ? favCount(id) : '');
+    b.innerHTML = creationIcon('heart') + '<span>' + (favs ? favCount(id) : '') + '</span>';
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     b.setAttribute('aria-label', on ? 'Remove from favorites' : 'Add to favorites');
   }
@@ -27734,9 +27747,9 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
     const live = mine.filter(s => s.status !== 'removed' && TYPES[s.type]);
     const worn = s => (wearers && wearers[s.id]) || 0;
     const top = el('div', 'qc-cr-top');
-    const stat = (icon, value, label) => { const d = el('div'), t = el('div'); t.append(el('b', '', value), el('span', '', label)); d.append(el('em', '', icon), t); top.append(d); };
-    stat('🎨', live.length, live.length === 1 ? 'creation' : 'creations');
-    stat('👥', wearers ? live.reduce((n, s) => n + worn(s), 0) : '—', 'wearing them now');
+    const stat = (icon, value, label) => { const d = el('div'), t = el('div'), art = el('em', 'qc-cr-stat-icon'); art.innerHTML = creationIcon(icon); t.append(el('b', '', value), el('span', '', label)); d.append(art, t); top.append(d); };
+    stat('palette', live.length, live.length === 1 ? 'creation' : 'creations');
+    stat('people', wearers ? live.reduce((n, s) => n + worn(s), 0) : '—', 'wearing them now');
     const grid = el('div', 'qc-cr-grid');
     live.forEach(s => {
       const card = el('div', 'qc-cr-card'), on = equip[s.type] === s.id;
@@ -27758,7 +27771,7 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
     const make = el('div', 'qc-cr-new'); make.append(el('span', '', 'Upload new:'));
     Object.entries(TYPES).forEach(([t, [label]]) => { const b = el('button', 'btn-ghost', label); b.type = 'button'; b.onclick = () => window.qcStartSubmit(t); make.append(b); });
     const head = el('div', 'qc-cr-head'); head.append(el('h3', '', 'My creations'), make);
-    stat('❤️', favs ? live.reduce((n, s) => n + favCount(s.id), 0) : '—', 'favorites');
+    stat('heart', favs ? live.reduce((n, s) => n + favCount(s.id), 0) : '—', 'favorites');
     const body = live.length ? grid : el('div', 'qc-cr-empty', 'You have not uploaded anything yet.');
     box.replaceChildren(head, top, body);
   }
@@ -27770,7 +27783,7 @@ html body #members .mem-row.cl-np :is(.mem-name,.mem-name ~ div){line-height:1.2
     if (!account || account.parentElement.querySelector('.qc-cr-open')) return;
     const b = el('button', 'stab qc-cr-open'); b.type = 'button';
     b.dataset.stab = 'qc-my-creations-panel';
-    b.innerHTML = '<i class="fa-solid fa-palette" style="margin-right:8px;width:14px"></i>My Creations';
+    b.innerHTML = '<span class="qc-cr-side-icon">' + creationIcon('palette') + '</span>My Creations';
     const panels = document.querySelector('#modalBox .settings-panels');
     if (!panels) return;
     const panel = el('div', 'settings-panel qc-my-creations-panel');
