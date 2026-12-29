@@ -29144,24 +29144,44 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
 html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb:hover{background:#7c9884!important}
 </style>
 
-<style id="clover-user-settings-sidebar-width-extra">
-/* Give the User Settings navigation more room on the right on desktop. */
-@media (min-width:821px){
-  html body #modalBox.fullscreen .settings-body > .stabs{
-    width:320px!important;min-width:320px!important;max-width:320px!important;
-    flex:0 0 320px!important;
+
+
+<style id="clover-settings-sidebar-consistent-layout">
+/* Keep the original 290px navigation width and the same full-height
+   scrollable navigation on every desktop settings tab. */
+@media (min-width:761px){
+  html body #modalBox.fullscreen .settings-body{
+    min-height:0!important;
+    align-items:stretch!important;
+  }
+  html body #modalBox.fullscreen .settings-body:not(.cl-profile-layout-on){
+    display:flex!important;
+    flex-direction:row!important;
+    height:100%!important;
+    min-height:0!important;
+  }
+  html body #modalBox.fullscreen .settings-body>.stabs{
+    box-sizing:border-box!important;
+    width:290px!important;min-width:290px!important;max-width:290px!important;
+    flex:0 0 290px!important;flex-shrink:0!important;
+    align-self:stretch!important;
+    height:100%!important;min-height:0!important;max-height:100%!important;
+    overflow-y:auto!important;overflow-x:hidden!important;
   }
   html body #modalBox.fullscreen .settings-body.cl-profile-layout-on{
-    grid-template-columns:320px minmax(0,1fr) minmax(220px,280px)!important;
+    grid-template-columns:290px minmax(0,1fr) minmax(220px,280px)!important;
+    min-height:0!important;
+  }
+  html body #modalBox.fullscreen .settings-body.cl-profile-layout-on>.stabs{
+    width:290px!important;min-width:290px!important;max-width:290px!important;
+    flex:0 0 290px!important;flex-shrink:0!important;
+    height:100%!important;min-height:0!important;max-height:100%!important;
+    overflow-y:auto!important;overflow-x:hidden!important;
   }
 }
-@media (min-width:761px) and (max-width:820px){
-  html body #modalBox.fullscreen .settings-body > .stabs{
-    width:260px!important;min-width:260px!important;max-width:260px!important;
-    flex:0 0 260px!important;
-  }
+@media (min-width:761px) and (max-width:1050px){
   html body #modalBox.fullscreen .settings-body.cl-profile-layout-on{
-    grid-template-columns:260px minmax(0,1fr) 220px!important;
+    grid-template-columns:290px minmax(0,1fr) 220px!important;
   }
 }
 </style>
