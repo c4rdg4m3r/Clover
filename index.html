@@ -29293,6 +29293,7 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
 #clMusicDock input[type=range]{min-width:0;flex:1;accent-color:#4ade80;cursor:pointer}
 #clMusicDock .cl-md-vol{display:flex;align-items:center;gap:8px;margin-top:8px;color:#9bb4a2}
 @media(max-width:600px){#clMusicDock{right:12px;bottom:12px;width:calc(100vw - 24px)}}
+#clMusicDock .cl-md-top{cursor:grab;touch-action:none;user-select:none}#clMusicDock.cl-md-dragging .cl-md-top{cursor:grabbing}#clMusicDock .cl-md-top button{cursor:pointer;touch-action:manipulation}
 </style>
 <div id="clMusicDock" aria-label="Personal music player">
   <input id="clMusicGlobalFile" type="file" accept=".mp3,.mp4,audio/mpeg,audio/mp4,video/mp4" hidden/>
@@ -29368,6 +29369,45 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
   document.addEventListener('change',function(e){if(e.target.id==='clMdSeek')seeking=false;});
   ['play','pause','timeupdate','loadedmetadata','durationchange','ended'].forEach(ev=>audio.addEventListener(ev,()=>{sync();if(ev==='ended')status('Track finished.');}));
   audio.addEventListener('error',()=>{sync();status('Your browser could not decode this file. Try another MP3 or MP4.');});
+  // Drag the player by its header; keep it inside the visible window.
+  (function(){
+    const dock=el('clMusicDock'),handle=dock?.querySelector('.cl-md-top');
+    if(!dock||!handle)return;
+    try{
+      const saved=JSON.parse(localStorage.getItem('cloverMusicDockPosition')||'null');
+      if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+        dock.style.left=Math.max(0,Math.min(innerWidth-dock.offsetWidth,saved.x))+'px';
+        dock.style.top=Math.max(0,Math.min(innerHeight-dock.offsetHeight,saved.y))+'px';
+        dock.style.right='auto';dock.style.bottom='auto';
+      }
+    }catch(_){}
+    let drag=null;
+    handle.addEventListener('pointerdown',e=>{
+      if(e.target.closest('button'))return;
+      const r=dock.getBoundingClientRect();
+      drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+      dock.classList.add('cl-md-dragging');
+      try{handle.setPointerCapture(e.pointerId);}catch(_){}
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove',e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const x=Math.max(0,Math.min(innerWidth-dock.offsetWidth,e.clientX-drag.dx));
+      const y=Math.max(0,Math.min(innerHeight-dock.offsetHeight,e.clientY-drag.dy));
+      dock.style.left=x+'px';dock.style.top=y+'px';dock.style.right='auto';dock.style.bottom='auto';
+    });
+    const stop=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      drag=null;dock.classList.remove('cl-md-dragging');
+      const r=dock.getBoundingClientRect();
+      try{localStorage.setItem('cloverMusicDockPosition',JSON.stringify({x:r.left,y:r.top}));}catch(_){}
+    };
+    handle.addEventListener('pointerup',stop);
+    handle.addEventListener('pointercancel',stop);
+    window.addEventListener('resize',()=>{
+      if(dock.style.left){const r=dock.getBoundingClientRect();dock.style.left=Math.max(0,Math.min(innerWidth-dock.offsetWidth,r.left))+'px';dock.style.top=Math.max(0,Math.min(innerHeight-dock.offsetHeight,r.top))+'px';}
+    });
+  })();
   window.addEventListener('beforeunload',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);});
 })();
 </script>
