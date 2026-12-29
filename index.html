@@ -6177,7 +6177,7 @@ const srvInitials=n=>{const s=String(n||'').trim();return s?s[0].toUpperCase()+(
 const stColor=s=>({online:'var(--online)',idle:'var(--idle)',dnd:'var(--dnd)',invisible:'var(--invis)',offline:'var(--invis)'}[s]||'var(--invis)');
 const stLabel=s=>({online:'Online',idle:'Idle',dnd:'Do Not Disturb',invisible:'Invisible',offline:'Offline'}[s]||'Offline');
 // Invisible is a private preference: other users should only ever see Offline.
-const publicPresenceStatus=(s,username='')=>username==='CloverOfficial'?'online':(s==='invisible'?'offline':(s||'offline'));
+const publicPresenceStatus=(s,username='')=>(s==='invisible'?'offline':(s||'offline'));
 const fmtTime=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const fmtTimeFull=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today at '+fmtTime(ts);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday at '+fmtTime(ts);return d.toLocaleDateString([],{month:'2-digit',day:'2-digit',year:'numeric'})+' '+fmtTime(ts);};
 const dayStr=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today';const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});};
@@ -23189,7 +23189,7 @@ select.qc6-in{cursor:pointer}
         <select data-bstatus="${eattr7(b.username)}" title="Bot status" style="background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:5px 8px;font-size:11px">
           ${['online', 'idle', 'dnd', 'offline'].map(s => `<option value="${s}" ${s === st ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
-        <button data-bdel="${eattr7(b.username)}" style="background:transparent;border:1px solid rgba(255,138,138,.4);color:#ff8a8a;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer">Delete</button>
+
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px">
         <input data-bdn="${eattr7(b.username)}" value="${eattr7(b.displayName || b.username)}" placeholder="Bot display name" maxlength="32" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px"/>
