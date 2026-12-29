@@ -23248,27 +23248,65 @@ select.qc6-in{cursor:pointer}
       return;
     }
     p.innerHTML = `
-      <div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:4px">CloverBot</div>
-      <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:14px">Shared official Clover account. The platform owner and verified developers can manage its profile, status, and messages. It is one account shared by the developer team.</div>
-      <div id="qc7BotNotice" style="color:var(--muted);font-size:11px;margin:0 0 12px">Checking the official account…</div>
-      <div style="padding:12px;border:1px solid rgba(34,197,94,.24);border-radius:10px;background:rgba(34,197,94,.05);margin-bottom:14px">
-        <div style="font-size:12px;font-weight:800;margin-bottom:8px">Send a direct message as @CloverOfficial</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="qc7DmRecipient" placeholder="Recipient username" maxlength="20" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
-          <input id="qc7DmText" placeholder="Write an official DM…" maxlength="1000" style="flex:2;min-width:220px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
-          <button id="qc7DmSend" style="background:#22c55e;border:0;color:#fff;border-radius:8px;padding:8px 13px;font-size:11px;font-weight:800;cursor:pointer">Send DM</button>
-        </div>
-        <div id="qc7DmStatus" style="font-size:11px;color:var(--muted);margin-top:6px">Messages appear in the recipient’s normal DMs as CloverOfficial.</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:5px">
+        <div style="font-size:21px;font-weight:850">CloverBot</div>
+        <span style="font-size:10px;font-weight:800;color:#65e99a;background:rgba(35,209,96,.12);border:1px solid rgba(35,209,96,.25);padding:4px 8px;border-radius:20px">● ONLINE</span>
       </div>
-      <div id="qc7BotList"><div style="color:var(--muted);font-size:12px">Loading @CloverOfficial…</div></div>`;
+      <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:16px">Manage the shared official Clover account. Only the platform owner and verified developers can send official messages or change its profile.</div>
+      <div id="qc7BotNotice" style="color:var(--muted);font-size:11px;margin:0 0 12px">Checking the official account…</div>
+      <div style="display:flex;gap:7px;border-bottom:1px solid var(--border,rgba(255,255,255,.1));margin-bottom:15px">
+        <button type="button" data-qc7tab="send" style="border:0;border-bottom:2px solid #22c55e;background:transparent;color:var(--text,#fff);font-weight:800;padding:10px 14px;cursor:pointer">✉ Send a message</button>
+        <button type="button" data-qc7tab="profile" style="border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-weight:700;padding:10px 14px;cursor:pointer">◉ Profile Change</button>
+      </div>
+      <section id="qc7TabSend">
+        <div style="padding:15px;border:1px solid rgba(34,197,94,.22);border-radius:13px;background:rgba(34,197,94,.045);margin-bottom:14px">
+          <div style="font-size:14px;font-weight:850;margin-bottom:5px">Official DM announcement</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px">Send an update as @CloverOfficial to one account or every registered Clover account.</div>
+          <label style="display:block;font-size:11px;font-weight:750;margin-bottom:6px">Send to</label>
+          <select id="qc7DmAudience" style="width:100%;box-sizing:border-box;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:10px;font-size:12px;margin-bottom:9px">
+            <option value="one">One person</option><option value="all">Everyone on Clover</option>
+          </select>
+          <input id="qc7DmRecipient" placeholder="Recipient username" maxlength="20" style="width:100%;box-sizing:border-box;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:10px;font-size:12px;margin-bottom:9px"/>
+          <textarea id="qc7DmText" placeholder="Write an official Clover update…" maxlength="1000" rows="5" style="width:100%;box-sizing:border-box;resize:vertical;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:11px;font:12px/1.5 inherit;margin-bottom:10px"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div id="qc7DmStatus" style="font-size:11px;color:var(--muted)">Messages appear in normal DMs as CloverOfficial.</div>
+            <button id="qc7DmSend" style="background:#22c55e;border:0;color:#06200e;border-radius:9px;padding:10px 16px;font-size:12px;font-weight:850;cursor:pointer">Send DM</button>
+          </div>
+        </div>
+        <div style="padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:12px">
+          <div style="font-size:12px;font-weight:800;margin-bottom:4px">Server channel message</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Send a message as CloverOfficial in a server channel.</div>
+          <div id="qc7BotList"><div style="color:var(--muted);font-size:12px">Loading…</div></div>
+        </div>
+      </section>
+      <section id="qc7TabProfile" style="display:none">
+        <div id="qc7BotListProfile"><div style="color:var(--muted);font-size:12px">Loading profile…</div></div>
+      </section>`;
+    const switchTab = tab => {
+      const sendTab = document.getElementById('qc7TabSend'), profileTab = document.getElementById('qc7TabProfile');
+      if (sendTab) sendTab.style.display = tab === 'send' ? '' : 'none';
+      if (profileTab) profileTab.style.display = tab === 'profile' ? '' : 'none';
+      p.querySelectorAll('[data-qc7tab]').forEach(b => {
+        const active = b.dataset.qc7tab === tab;
+        b.style.borderBottomColor = active ? '#22c55e' : 'transparent';
+        b.style.color = active ? 'var(--text,#fff)' : 'var(--muted)';
+      });
+    };
+    p.querySelectorAll('[data-qc7tab]').forEach(b => b.onclick = () => switchTab(b.dataset.qc7tab));
+    const audience = document.getElementById('qc7DmAudience');
+    if (audience) audience.onchange = () => {
+      const recipient = document.getElementById('qc7DmRecipient');
+      recipient.style.display = audience.value === 'all' ? 'none' : '';
+      recipient.placeholder = 'Recipient username';
+    };
     (async () => {
       const note = document.getElementById('qc7BotNotice');
       try {
         await ensureCloverOfficialAccount();
-        if (note) note.textContent = '@CloverOfficial is ready as the shared official account.';
+        if (note) note.textContent = '@CloverOfficial is ready.';
         await paintBots();
       } catch (err) {
-        if (note) note.textContent = 'Could not create/load @CloverOfficial: ' + (err.message || err) + '. Check Firebase permissions.';
+        if (note) note.textContent = 'Could not load @CloverOfficial: ' + (err.message || err) + '. Check Firebase permissions.';
       }
       const send = document.getElementById('qc7DmSend');
       if (send) send.onclick = sendCloverDM;
@@ -23276,43 +23314,66 @@ select.qc6-in{cursor:pointer}
   }
 
   function botRow(b) {
-    const st = b.status || 'offline';
-    return `<div data-bwrap="${eattr7(b.username)}" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px;margin-bottom:10px">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-        ${av7(b.username, b.avatarUrl || '', 40)}
-        <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13.5px;color:#fff">${esc7(b.displayName || b.username)} <span style="background:rgba(88,160,90,.25);color:#a4ffb0;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:4px;vertical-align:2px">BOT</span></div>
-        <div style="color:var(--muted);font-size:11px">@${esc7(b.username)} · created ${fmt7(b.createdAt)}</div></div>
-        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(35,209,96,.12);border:1px solid rgba(35,209,96,.28);color:#65e99a;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:800"><span style="width:7px;height:7px;border-radius:50%;background:#23d160;box-shadow:0 0 7px #23d160"></span>Always online</span>
-
+    return `<div data-bwrap="${eattr7(b.username)}" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.9fr);gap:15px;align-items:start">
+      <div style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.025)">
+        <div style="font-size:13px;font-weight:850;margin-bottom:12px">Edit official profile</div>
+        <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:5px">Display name</label>
+        <input data-bdn value="${eattr7(b.displayName || 'Clover')}" maxlength="32" placeholder="Display name" style="width:100%;box-sizing:border-box;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:10px;margin-bottom:10px"/>
+        <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:5px">About Me</label>
+        <textarea data-babout maxlength="160" rows="4" placeholder="About CloverOfficial…" style="width:100%;box-sizing:border-box;resize:vertical;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:10px;margin-bottom:10px">${esc7(b.aboutMe || '')}</textarea>
+        <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:6px">Profile picture</label>
+        <input data-bavatar type="file" accept="image/*" style="width:100%;font-size:11px;margin-bottom:13px"/>
+        <button data-bsave="${eattr7(b.username)}" style="width:100%;background:#22c55e;border:0;color:#06200e;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:850;cursor:pointer">Save profile changes</button>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px">
-        <input data-bdn="${eattr7(b.username)}" value="${eattr7(b.displayName || b.username)}" placeholder="Bot display name" maxlength="32" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px"/>
-        <input data-babout="${eattr7(b.username)}" value="${eattr7(b.aboutMe || '')}" placeholder="Bot profile / about" maxlength="160" style="flex:2;min-width:190px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px"/>
-        <label style="cursor:pointer;color:var(--muted);font-size:11px">Change avatar <input data-bavatar="${eattr7(b.username)}" type="file" accept="image/*" style="max-width:145px;font-size:10px"/></label>
-        <button data-bsave="${eattr7(b.username)}" style="background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.4);color:#a4ffb0;border-radius:8px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer">Save profile</button>
+      <div style="padding:15px;border:1px solid rgba(34,197,94,.22);border-radius:13px;background:linear-gradient(145deg,rgba(34,197,94,.09),rgba(255,255,255,.025))">
+        <div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.7px;text-transform:uppercase;margin-bottom:12px">Live profile preview</div>
+        <div style="text-align:center;padding:8px 4px 12px">
+          <div data-bpreview-avatar style="width:82px;height:82px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid rgba(34,197,94,.55);background:#14251a;display:flex;align-items:center;justify-content:center">${b.avatarUrl ? '<img src="'+eattr7(b.avatarUrl)+'" style="width:100%;height:100%;object-fit:cover"/>' : '<span style="font-size:30px;font-weight:900;color:#65e99a">C</span>'}</div>
+          <div data-bpreview-name style="font-size:18px;font-weight:900;color:var(--text,#fff)">${esc7(b.displayName || 'Clover')} <span style="font-size:9px;color:#65e99a;background:rgba(35,209,96,.12);padding:3px 6px;border-radius:5px;vertical-align:middle">OFFICIAL</span></div>
+          <div style="font-size:11px;color:var(--muted);margin:5px 0 12px">@CloverOfficial · <span style="color:#65e99a">● Online</span></div>
+          <div data-bpreview-about style="font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere">${esc7(b.aboutMe || 'The official Clover account.')}</div>
+        </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <select data-bsrv="${eattr7(b.username)}" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px">
-          <option value="">Pick a server…</option></select>
-        <select data-bch="${eattr7(b.username)}" style="flex:1;min-width:130px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px">
-          <option value="">Pick a channel…</option></select>
-        <input data-btext="${eattr7(b.username)}" placeholder="Message to send as this bot…" maxlength="2000" style="flex:2;min-width:200px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 10px;font-size:12px"/>
-        <button data-bsend="${eattr7(b.username)}" style="background:#22c55e;border:none;color:#fff;border-radius:8px;padding:7px 13px;font-size:11.5px;font-weight:700;cursor:pointer">Send as bot</button>
+      <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,.08);padding-top:13px">
+        <div style="font-size:12px;font-weight:850;margin-bottom:8px">Send a server message</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select data-bsrv="${eattr7(b.username)}" style="flex:1;min-width:130px;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:9px"><option value="">Pick a server…</option></select>
+          <select data-bch="${eattr7(b.username)}" style="flex:1;min-width:130px;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:9px"><option value="">Pick a channel…</option></select>
+          <input data-btext placeholder="Message to send as CloverOfficial…" maxlength="2000" style="flex:2;min-width:180px;background:#141f16;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#e6eee6;padding:9px"/>
+          <button data-bsend="${eattr7(b.username)}" style="background:#22c55e;border:0;color:#06200e;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:850;cursor:pointer">Send</button>
+        </div>
+        <div data-bmsg style="font-size:11px;color:var(--muted);margin-top:6px"></div>
       </div>
-      <div data-bmsg="${eattr7(b.username)}" style="color:var(--muted);font-size:11px;margin-top:6px"></div>
     </div>`;
   }
 
   async function paintBots() {
     const listEl = document.getElementById('qc7BotList'); if (!listEl) return;
+    const profileEl = document.getElementById('qc7BotListProfile');
     const [bots, servers] = await Promise.all([myBots(), myServers7()]);
     const srvOpts = '<option value="">Pick a server…</option>' + servers.map(s => `<option value="${eattr7(s.id)}">${esc7(s.name)}</option>`).join('');
-    listEl.innerHTML = bots.length ? bots.map(botRow).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">The shared @CloverOfficial account is not present in the users database yet.</div>';
-    listEl.querySelectorAll('[data-bstatus]').forEach(sel => { sel.onchange = () => setBotStatus(sel.dataset.bstatus, sel.value); });
-    listEl.querySelectorAll('[data-bsrv]').forEach(sel => { sel.innerHTML = srvOpts; sel.onchange = () => fillChannels(sel.dataset.bsrv); });
-    listEl.querySelectorAll('[data-bsend]').forEach(btn => { btn.onclick = () => postAsBot(btn.dataset.bsend); });
-    listEl.querySelectorAll('[data-bsave]').forEach(btn => { btn.onclick = () => saveBotProfile(btn.dataset.bsave); });
-    listEl.querySelectorAll('[data-bdel]').forEach(btn => { btn.onclick = () => deleteBot(btn.dataset.bdel); });
+    const html = bots.length ? bots.map(botRow).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">The shared @CloverOfficial account is not present in the users database yet.</div>';
+    listEl.innerHTML = '<div style="font-size:11px;color:var(--muted)">Use Profile Change to edit the official account.</div>';
+    if (profileEl) profileEl.innerHTML = html;
+    const root = profileEl || listEl;
+    root.querySelectorAll('[data-bsrv]').forEach(sel => { sel.innerHTML = srvOpts; sel.onchange = () => fillChannels(sel.dataset.bsrv); });
+    root.querySelectorAll('[data-bsend]').forEach(btn => { btn.onclick = () => postAsBot(btn.dataset.bsend); });
+    root.querySelectorAll('[data-bsave]').forEach(btn => { btn.onclick = () => saveBotProfile(btn.dataset.bsave); });
+    root.querySelectorAll('[data-bdn],[data-babout]').forEach(input => input.addEventListener('input', () => {
+      const wrap = input.closest('[data-bwrap]'); if (!wrap) return;
+      const dn = wrap.querySelector('[data-bdn]'), about = wrap.querySelector('[data-babout]');
+      const namePreview = wrap.querySelector('[data-bpreview-name]'), aboutPreview = wrap.querySelector('[data-bpreview-about]');
+      if (namePreview) namePreview.innerHTML = esc7((dn && dn.value.trim()) || 'Clover') + ' <span style="font-size:9px;color:#65e99a;background:rgba(35,209,96,.12);padding:3px 6px;border-radius:5px;vertical-align:middle">OFFICIAL</span>';
+      if (aboutPreview) aboutPreview.textContent = (about && about.value.trim()) || 'The official Clover account.';
+    }));
+    root.querySelectorAll('[data-bavatar]').forEach(input => input.addEventListener('change', async () => {
+      const file = input.files && input.files[0]; if (!file) return;
+      try {
+        const data = await shrink7(file);
+        const avatar = input.closest('[data-bwrap]').querySelector('[data-bpreview-avatar]');
+        if (avatar) avatar.innerHTML = '<img src="' + data + '" style="width:100%;height:100%;object-fit:cover"/>';
+      } catch (e) { toast7('Could not preview avatar: ' + (e.message || e), 'error'); }
+    }));
   }
 
   async function sendCloverDM() {
@@ -23320,24 +23381,43 @@ select.qc6-in{cursor:pointer}
     const recipientEl = document.getElementById('qc7DmRecipient');
     const textEl = document.getElementById('qc7DmText');
     const statusEl = document.getElementById('qc7DmStatus');
-    const recipientInput = (recipientEl && recipientEl.value || '').trim();
+    const audienceEl = document.getElementById('qc7DmAudience');
     const message = (textEl && textEl.value || '').trim();
-    if (!recipientInput || !message) return toast7('Enter a recipient and a message first', 'error');
+    const audience = audienceEl ? audienceEl.value : 'one';
+    if (!message) return toast7('Write a message first', 'error');
     const send = document.getElementById('qc7DmSend');
-    if (send) send.disabled = true;
-    if (statusEl) statusEl.textContent = 'Sending…';
+    if (send) { send.disabled = true; send.textContent = audience === 'all' ? 'Broadcasting…' : 'Sending…'; }
     try {
-      const recipient = await window.qcFindUser(recipientInput);
-      if (!recipient || recipient === 'CloverOfficial') throw new Error('That user could not be found.');
-      await window.qcCloverSend(recipient, message);
-      if (textEl) textEl.value = '';
-      if (statusEl) statusEl.textContent = 'Sent to @' + recipient + ' as @CloverOfficial.';
-      toast7('CloverOfficial DM sent to @' + recipient, 'success');
+      if (audience === 'all') {
+        if (!confirm('Send this official DM to every registered Clover account? This will create a DM conversation with each recipient.')) return;
+        const users = (await g7('users')) || {};
+        const recipients = Object.keys(users).filter(u => u && u !== 'CloverOfficial' && users[u] && !users[u].deleted && !users[u].banned);
+        if (!recipients.length) throw new Error('No recipient accounts were found.');
+        let sent = 0, failed = 0;
+        if (statusEl) statusEl.textContent = 'Sending to ' + recipients.length + ' accounts…';
+        for (let i = 0; i < recipients.length; i++) {
+          try { await window.qcCloverSend(recipients[i], message); sent++; }
+          catch (e) { failed++; }
+          if (statusEl) statusEl.textContent = 'Broadcast progress: ' + (i + 1) + '/' + recipients.length + ' · sent ' + sent + ' · failed ' + failed;
+        }
+        if (textEl) textEl.value = '';
+        if (statusEl) statusEl.textContent = 'Broadcast complete · ' + sent + ' sent · ' + failed + ' failed.';
+        toast7('CloverOfficial broadcast complete: ' + sent + ' sent, ' + failed + ' failed.', failed ? 'error' : 'success');
+      } else {
+        const recipientInput = (recipientEl && recipientEl.value || '').trim();
+        if (!recipientInput) throw new Error('Enter a recipient username first.');
+        const recipient = await window.qcFindUser(recipientInput);
+        if (!recipient || recipient === 'CloverOfficial') throw new Error('That user could not be found.');
+        await window.qcCloverSend(recipient, message);
+        if (textEl) textEl.value = '';
+        if (statusEl) statusEl.textContent = 'Sent to @' + recipient + ' as @CloverOfficial.';
+        toast7('CloverOfficial DM sent to @' + recipient, 'success');
+      }
     } catch (err) {
       if (statusEl) statusEl.textContent = 'Send failed: ' + (err.message || err);
       toast7('Could not send CloverOfficial DM: ' + (err.message || err), 'error');
     } finally {
-      if (send) send.disabled = false;
+      if (send) { send.disabled = false; send.textContent = 'Send DM'; }
     }
   }
 
