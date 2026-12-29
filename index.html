@@ -23091,16 +23091,25 @@ select.qc6-in{cursor:pointer}
 
   /* ---------- Developer-only controls for the shared CloverOfficial account ---------- */
   async function canManageCloverBot() {
-    if (typeof me === 'undefined' || !me || !me.username) return false;
-    try {
-      if (typeof isPlatformOwner === 'function' && isPlatformOwner()) return true;
-      const badges = (await g7('userBadges/' + me.username)) || {};
-      return !!(badges.dev || badges.developer);
-    } catch (e) {
-      console.warn('[CloverBot] developer badge check failed', e);
+    let allowed = false;
+    if (typeof me === 'undefined' || !me || !me.username) {
+      window.__qcCloverManagerAllowed = false;
       return false;
     }
+    try {
+      if (typeof isPlatformOwner === 'function' && isPlatformOwner()) allowed = true;
+      else {
+        const badges = (await g7('userBadges/' + me.username)) || {};
+        allowed = !!(badges.dev || badges.developer);
+      }
+    } catch (e) {
+      console.warn('[CloverBot] developer badge check failed', e);
+      allowed = false;
+    }
+    window.__qcCloverManagerAllowed = allowed;
+    return allowed;
   }
+  window.qcCloverCanManage = canManageCloverBot;
 
   const _doSettings7 = doSettings;
   doSettings = function () {
@@ -26873,6 +26882,9 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
   };
   window.qcCloverSend = async (u, text) => {
     if (!u || u === BOT) return;
+    if (me.username !== BOT && !(window.qcCloverManagerAllowed === true)) {
+      throw new Error('Only the platform owner and Developer-badge accounts can send as CloverOfficial.');
+    }
     const id = await window.qcCloverEnsure(u), now = Date.now();
     await db.ref('dmMessages/' + id).push({ username: BOT, uid: 'system', displayName: 'Clover', avatarUrl: '', text: String(text).slice(0, 1000), ts: now, edited: false });
   };
@@ -26896,7 +26908,7 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
      This avoids exposing badge-granting permissions to ordinary signed-in users. -->
 <style id="qc-v17-official-css">
 .msg-author[data-profile="CloverOfficial"]::after,.ch-row[data-dm^="clover__"] .ch-nm::after,.tb-name.qc-official::after,.qc-official-chip{content:'✔ OFFICIAL';display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#22c55e;color:#04210f;font:800 9px/1.5 system-ui,sans-serif;letter-spacing:.6px;vertical-align:middle;-webkit-text-fill-color:#04210f}
-body.qc-botdm .input-zone:has(#dmInput),body.qc-botdm [data-dmact],body.qc-botdm .topbar:has(.tb-name.qc-official) .tb-actions{display:none!important}
+/* Normal members can reply to CloverOfficial DMs; only bot-specific admin actions remain restricted elsewhere. */
 </style>
 <style id="qc-v21-self">
 body.qc-is-bot #meName::after,body.qc-is-bot #dmMeName::after,body.qc-is-bot #dmContent .qc-home-official::after{content:'✔ OFFICIAL';display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#22c55e;color:#04210f;font:800 9px/1.5 system-ui,sans-serif;letter-spacing:.6px;vertical-align:middle;-webkit-text-fill-color:#04210f}
@@ -29351,7 +29363,7 @@ html.qm #modalBox.fullscreen .settings-body>.stabs .cl-nav-search{display:block!
   'use strict';
   const BOT = 'CloverOfficial', ID = 'broadcast__everyone', MAX = 1000;
   const $ = id => document.getElementById(id);
-  const isBot = () => typeof me !== 'undefined' && me.username === BOT;
+  const isBot = () => typeof me !== 'undefined' && (me.username === BOT || window.__qcCloverManagerAllowed === true);
   let sending = false;
 
   async function recipients() {
