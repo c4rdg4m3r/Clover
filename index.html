@@ -5382,6 +5382,16 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-badge-row .cl-bpill-unknown{co
 html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner{position:relative!important;overflow:hidden!important;background-position:center!important;background-size:cover!important;isolation:isolate}
 html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{position:absolute!important;inset:0!important;z-index:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;image-rendering:auto!important;filter:blur(var(--qcp-banner-blur,0px))!important;transform:scale(1.02)!important;transform-origin:center!important;pointer-events:none!important}
 </style>
+<style id="clover-avatar-decoration-responsive">
+/* Decoration rings scale with the avatar wrapper instead of using fixed pixel offsets. */
+[class^="av-dec-"],[class*=" av-dec-"]{overflow:visible}
+[class^="av-dec-"]::before,[class^="av-dec-"]::after,
+[class*=" av-dec-"]::before,[class*=" av-dec-"]::after{
+  inset:-12% !important;
+  border-radius:50%;
+}
+.av-dec-pulse::before,.av-dec-pulse::after{border-width:clamp(1px,calc(var(--av-size,36px)*.055),2px)!important}
+</style>
 </head>
 
 <body>
@@ -6381,16 +6391,6 @@ if((u==='CloverOfficial'||u==='Clover')&&window.QC_CLOVER_LOGO)url=window.QC_CLO
   if(!dec||dec==='none')return inner;
   return `<span class="av-dec-${esc(dec)}" style="position:relative;display:inline-block;isolation:isolate;width:${sz}px;height:${sz}px;line-height:0;--av-size:${sz}px;vertical-align:middle">${inner}</span>`;
 };
-<style id="clover-avatar-decoration-responsive">
-/* Decoration rings scale with the avatar wrapper instead of using fixed pixel offsets. */
-[class^="av-dec-"],[class*=" av-dec-"]{overflow:visible}
-[class^="av-dec-"]::before,[class^="av-dec-"]::after,
-[class*=" av-dec-"]::before,[class*=" av-dec-"]::after{
-  inset:-12% !important;
-  border-radius:50%;
-}
-.av-dec-pulse::before,.av-dec-pulse::after{border-width:clamp(1px,calc(var(--av-size,36px)*.055),2px)!important}
-</style>
 // Broken avatar (dead storage URL / oversized data URL) → swap to the initials badge
 window._avErr=el=>{try{const u=el.getAttribute('data-avu')||'?';const sz=parseInt(el.getAttribute('data-avsz')||'36',10)||36;const keep=(el.getAttribute('style')||'').replace(/width:[^;]+;?/,'').replace(/height:[^;]+;?/,'');const d=document.createElement('div');d.style.cssText=`width:${sz}px;height:${sz}px;border-radius:50%;background:${avatarColor(u)};display:flex;align-items:center;justify-content:center;font-size:${Math.floor(sz*.33)}px;font-weight:700;color:#fff;${keep}`;d.textContent=inits(u);el.replaceWith(d);}catch(e){}};
 // Clipboard helper with fallback — navigator.clipboard can fail on non-https, iframes, or if permission is denied
