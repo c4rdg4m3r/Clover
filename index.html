@@ -29293,6 +29293,9 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
 #clMusicDock input[type=range]{min-width:0;flex:1;accent-color:#4ade80;cursor:pointer}
 #clMusicDock .cl-md-vol{display:flex;align-items:center;gap:8px;margin-top:8px;color:#9bb4a2}
 @media(max-width:600px){#clMusicDock{right:12px;bottom:12px;width:calc(100vw - 24px)}}
+#clMusicDock{resize:both;overflow:auto;min-width:270px;min-height:150px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+#clMusicDock .cl-md-resize-note{font-size:9px;color:#789382;margin-top:6px;text-align:right;pointer-events:none}
+
 #clMusicDock .cl-md-top{cursor:grab;touch-action:none;user-select:none}#clMusicDock.cl-md-dragging .cl-md-top{cursor:grabbing}#clMusicDock .cl-md-top button{cursor:pointer;touch-action:manipulation}
 </style>
 <div id="clMusicDock" aria-label="Personal music player">
@@ -29369,6 +29372,30 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
   document.addEventListener('change',function(e){if(e.target.id==='clMdSeek')seeking=false;});
   ['play','pause','timeupdate','loadedmetadata','durationchange','ended'].forEach(ev=>audio.addEventListener(ev,()=>{sync();if(ev==='ended')status('Track finished.');}));
   audio.addEventListener('error',()=>{sync();status('Your browser could not decode this file. Try another MP3 or MP4.');});
+  // Save manual resize dimensions and clamp them to the viewport.
+  (function(){
+    const dock=el('clMusicDock');if(!dock)return;
+    try{
+      const size=JSON.parse(localStorage.getItem('cloverMusicDockSize')||'null');
+      if(size&&Number.isFinite(size.w)&&Number.isFinite(size.h)){
+        dock.style.width=Math.max(270,Math.min(innerWidth-16,size.w))+'px';
+        dock.style.height=Math.max(150,Math.min(innerHeight-16,size.h))+'px';
+      }
+    }catch(_){}
+    if(window.ResizeObserver){
+      let saveTimer=null;
+      new ResizeObserver(()=>{
+        if(!dock.classList.contains('on'))return;
+        clearTimeout(saveTimer);
+        saveTimer=setTimeout(()=>{
+          try{localStorage.setItem('cloverMusicDockSize',JSON.stringify({w:dock.offsetWidth,h:dock.offsetHeight}));}catch(_){}
+        },180);
+        const r=dock.getBoundingClientRect();
+        if(r.right>innerWidth)dock.style.left=Math.max(0,innerWidth-r.width)+'px';
+        if(r.bottom>innerHeight)dock.style.top=Math.max(0,innerHeight-r.height)+'px';
+      }).observe(dock);
+    }
+  })();
   // Drag the player by its header; keep it inside the visible window.
   (function(){
     const dock=el('clMusicDock'),handle=dock?.querySelector('.cl-md-top');
