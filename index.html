@@ -23081,7 +23081,19 @@ select.qc6-in{cursor:pointer}
     } catch (e) { rej(e); }
   });
 
-  /* ---------- restore the Developer → Bots settings panel ---------- */
+  /* ---------- Developer-only controls for the shared CloverOfficial account ---------- */
+  async function canManageCloverBot() {
+    if (typeof me === 'undefined' || !me || !me.username) return false;
+    try {
+      if (typeof isPlatformOwner === 'function' && isPlatformOwner()) return true;
+      const badges = (await g7('userBadges/' + me.username)) || {};
+      return !!(badges.dev || badges.developer);
+    } catch (e) {
+      console.warn('[CloverBot] developer badge check failed', e);
+      return false;
+    }
+  }
+
   const _doSettings7 = doSettings;
   doSettings = function () {
     _doSettings7();
@@ -23090,7 +23102,6 @@ select.qc6-in{cursor:pointer}
       const stabs = box && box.querySelector('.stabs');
       const panels = box && box.querySelector('.settings-panels');
       if (!stabs || !panels) return;
-
       let header = stabs.querySelector('[data-qc7-devhead="1"]');
       if (!header) {
         header = document.createElement('div');
@@ -23101,16 +23112,15 @@ select.qc6-in{cursor:pointer}
         const about = [...stabs.children].find(el => el.textContent.trim() === 'About Clover');
         stabs.insertBefore(header, about || null);
       }
-
       let tab = stabs.querySelector('.stab[data-stab="s-bots"]');
       if (!tab) {
         tab = document.createElement('button');
         tab.className = 'stab';
         tab.dataset.stab = 's-bots';
-        tab.innerHTML = '<i class="fa-solid fa-robot" style="margin-right:8px;width:14px"></i>Bots';
+        tab.innerHTML = '<i class="fa-solid fa-robot" style="margin-right:8px;width:14px"></i>CloverBot';
         header.after(tab);
       }
-
+      tab.style.display = 'none';
       let panel = panels.querySelector('#s-bots');
       if (!panel) {
         panel = document.createElement('div');
@@ -23118,23 +23128,34 @@ select.qc6-in{cursor:pointer}
         panel.id = 's-bots';
         panels.appendChild(panel);
       }
-
-      tab.onclick = () => {
+      canManageCloverBot().then(allowed => {
+        if (!tab.isConnected) return;
+        tab.style.display = allowed ? '' : 'none';
+        header.style.display = allowed ? '' : 'none';
+        if (!allowed && tab.classList.contains('on')) {
+          tab.classList.remove('on');
+          panel.classList.remove('on');
+        }
+      });
+      tab.onclick = async () => {
+        if (!(await canManageCloverBot())) {
+          toast7('Only Clover developers can manage CloverBot', 'error');
+          tab.style.display = 'none';
+          return;
+        }
         stabs.querySelectorAll('.stab').forEach(el => el.classList.toggle('on', el === tab));
         panels.querySelectorAll('.settings-panel').forEach(el => el.classList.toggle('on', el === panel));
         renderBots();
       };
-    } catch (e) { console.warn('[QC7] restore Bots settings', e); }
+    } catch (e) { console.warn('[QC7] restore CloverBot settings', e); }
   };
 
   /* ---------- data ---------- */
   const BOT_NAME_RE = /^[A-Za-z0-9_]{2,20}$/;
   async function myBots() {
-    const users = (await g7('users')) || {};
-    return Object.entries(users)
-      .filter(([u, d]) => d && d.isBot && d.botOwner === me.username)
-      .map(([u, d]) => Object.assign({ username: u }, d))
-      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    if (!(await canManageCloverBot())) return [];
+    const bot = await g7('users/CloverOfficial');
+    return bot ? [Object.assign({ username: 'CloverOfficial' }, bot, { isBot: true })] : [];
   }
   async function myServers7() {
     const servers = (await g7('servers')) || {};
@@ -23147,22 +23168,14 @@ select.qc6-in{cursor:pointer}
   let botFormBusy = false;
   async function renderBots() {
     const p = document.getElementById('s-bots'); if (!p) return;
+    if (!(await canManageCloverBot())) {
+      p.innerHTML = '<div style="color:var(--muted);font-size:12px">Developer badge required.</div>';
+      return;
+    }
     p.innerHTML = `
-      <div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:4px">Bots</div>
-      <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:14px">Make your own bots. A bot gets a real profile others can open, can hold a status, and you can post messages as it in any server you're in — it joins that server automatically when it speaks. Bot names can't match an existing account.</div>
-      <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px;margin-bottom:16px">
-        <div style="font-weight:800;font-size:13px;margin-bottom:8px">Create a bot</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <input id="qc7BotName" placeholder="bot_username (letters, numbers, _)" maxlength="20" style="flex:1;min-width:180px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
-          <input id="qc7BotDn" placeholder="Display name (optional)" maxlength="32" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
-          <input id="qc7BotAbout" placeholder="About this bot (optional)" maxlength="160" style="flex:2;min-width:200px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:8px 10px;font-size:12px"/>
-          <label style="cursor:pointer;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)"><input type="file" id="qc7BotAv" accept="image/*" style="display:none"/>🖼️ Avatar</label>
-          <button id="qc7BotGo" style="background:#22c55e;border:none;color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">Create bot</button>
-        </div>
-        <div id="qc7BotErr" style="color:#ff8a8a;font-size:11px;margin-top:6px;display:none"></div>
-      </div>
-      <div id="qc7BotList"><div style="color:var(--muted);font-size:12px">Loading…</div></div>`;
-    document.getElementById('qc7BotGo').onclick = createBot;
+      <div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:4px">CloverBot</div>
+      <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:14px">Shared official Clover account. The platform owner and verified developers can manage its profile, status, and messages. It is one account shared by the developer team.</div>
+      <div id="qc7BotList"><div style="color:var(--muted);font-size:12px">Loading @CloverOfficial…</div></div>`;
     paintBots();
   }
 
@@ -23200,7 +23213,7 @@ select.qc6-in{cursor:pointer}
     const listEl = document.getElementById('qc7BotList'); if (!listEl) return;
     const [bots, servers] = await Promise.all([myBots(), myServers7()]);
     const srvOpts = '<option value="">Pick a server…</option>' + servers.map(s => `<option value="${eattr7(s.id)}">${esc7(s.name)}</option>`).join('');
-    listEl.innerHTML = bots.length ? bots.map(botRow).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">No bots yet — create one above. 🤖</div>';
+    listEl.innerHTML = bots.length ? bots.map(botRow).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">The shared @CloverOfficial account is not present in the users database yet.</div>';
     listEl.querySelectorAll('[data-bstatus]').forEach(sel => { sel.onchange = () => setBotStatus(sel.dataset.bstatus, sel.value); });
     listEl.querySelectorAll('[data-bsrv]').forEach(sel => { sel.innerHTML = srvOpts; sel.onchange = () => fillChannels(sel.dataset.bsrv); });
     listEl.querySelectorAll('[data-bsend]').forEach(btn => { btn.onclick = () => postAsBot(btn.dataset.bsend); });
@@ -23257,6 +23270,7 @@ select.qc6-in{cursor:pointer}
   }
 
   async function saveBotProfile(bname) {
+    if (bname !== 'CloverOfficial' || !(await canManageCloverBot())) return toast7('Developer badge required', 'error');
     const wrap = document.querySelector(`[data-bwrap="${bname}"]`);
     if (!wrap) return;
     const dn = wrap.querySelector('[data-bdn]');
@@ -23275,14 +23289,16 @@ select.qc6-in{cursor:pointer}
   }
 
   async function setBotStatus(bname, st) {
+    if (bname !== 'CloverOfficial' || !(await canManageCloverBot())) return toast7('Developer badge required', 'error');
     try {
-      await db.ref('users/' + bname + '/status').set(st);
+      await db.ref('users/CloverOfficial/status').set(st);
       await db.ref('presence/' + bname).set({ status: st });
       toast7('@' + bname + ' is now ' + st, 'success');
     } catch (e) { toast7('Could not set status: ' + (e.message || e), 'error'); }
   }
 
   async function postAsBot(bname) {
+    if (bname !== 'CloverOfficial' || !(await canManageCloverBot())) return toast7('Developer badge required', 'error');
     const wrap = document.querySelector(`[data-bwrap="${bname}"]`); if (!wrap) return;
     const srvSel = wrap.querySelector('[data-bsrv]'), chSel = wrap.querySelector('[data-bch]'), txtEl = wrap.querySelector('[data-btext]'), msgEl = wrap.querySelector('[data-bmsg]');
     if (!srvSel || !chSel || !txtEl) return;
@@ -23291,7 +23307,7 @@ select.qc6-in{cursor:pointer}
     if (!sid || !chId) return toast7('Pick a server and a channel first', 'error');
     if (!txt) return toast7('Type a message first', 'error');
     const bot = (await g7('users/' + bname)) || {};
-    if (!bot || !bot.isBot || bot.botOwner !== me.username) return toast7('This bot is not yours', 'error');
+    if (!bot || bname !== 'CloverOfficial' || !(await canManageCloverBot())) return toast7('You cannot manage this bot', 'error');
     try {
       const mem = await g7('servers/' + sid + '/members/' + bname);
       if (!mem) await db.ref('servers/' + sid + '/members/' + bname).set({ role: 'member', joinedAt: Date.now() });
@@ -23307,6 +23323,10 @@ select.qc6-in{cursor:pointer}
   }
 
   async function deleteBot(bname) {
+    return toast7('The shared CloverOfficial account cannot be deleted here', 'error');
+  }
+  /* legacy personal-bot deletion is intentionally disabled */
+  async function _legacyDeleteBot(bname) {
     const bot = (await g7('users/' + bname)) || {};
     if (!bot || !bot.isBot || bot.botOwner !== me.username) return toast7('This bot is not yours', 'error');
     if (!confirm('Delete bot @' + bname + '?\n\nIts profile, status and server memberships are removed. Its past messages stay in chat history.')) return;
