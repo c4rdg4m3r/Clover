@@ -29214,6 +29214,38 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
   }
 }
 </style>
+
+<style id="clover-user-settings-custom-icon-art">
+/* Give User Settings navigation icons the same Clover green/teal artwork treatment
+   as the custom My Creations icons. Scope is limited to the User Settings sidebar. */
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab > i,
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab > .fa-solid,
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab > .fa-regular,
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab > .fa-brands{
+  display:inline-block!important;
+  width:18px!important;
+  min-width:18px!important;
+  margin-right:10px!important;
+  text-align:center!important;
+  color:#8df5b1!important;
+  background:linear-gradient(135deg,#c4ff91 0%,#63e69a 48%,#19cbb0 100%);
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  filter:drop-shadow(0 0 5px rgba(74,222,128,.32));
+  transition:filter .16s ease,transform .16s ease;
+}
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab:hover > i{
+  filter:drop-shadow(0 0 8px rgba(74,222,128,.55));
+  transform:translateY(-1px);
+}
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab.on > i{
+  filter:drop-shadow(0 0 9px rgba(74,222,128,.58));
+}
+#modalBox .settings-body:not(:has([data-stab^="ss-"])) > .stabs > .stab .qc-cr-side-icon{
+  filter:drop-shadow(0 0 7px rgba(74,222,128,.38));
+}
+</style>
 </body>
 
 </html>
