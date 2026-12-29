@@ -22528,7 +22528,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         nav.addEventListener('click', ev => {
           const tab = ev.target.closest('.stab[data-stab]');
           if (!tab) return;
-          if (tab.dataset.stab === 's-profile') {
+          if (tab.dataset.stab === 's-profile' || tab.dataset.stab === 's-account') {
             settingsBody.classList.add('cl-profile-layout-on');
           } else {
             settingsBody.classList.remove('cl-profile-layout-on');
@@ -29027,10 +29027,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 <script id="qc-v50-settings">
 (function () {
   const box = () => document.querySelector('#modalBox .settings-body');
-  /* ---- the profile preview belongs to My Profile only ---- */
+  /* ---- the live profile preview is shared by My Profile and My Account ---- */
   function keepPreview() {
     const body = box(); if (!body || !body.querySelector(':scope > .cl-prof-external')) return;
-    const onProfile = !!body.querySelector('.stabs .stab.on[data-stab="s-profile"]');
+    const activeTab = body.querySelector('.stabs .stab.on[data-stab]');
+    const onProfile = !!activeTab && ['s-profile','s-account'].includes(activeTab.dataset.stab);
     body.classList.toggle('cl-profile-layout-on', onProfile);
     if (window.qcSyncProfileCard) window.qcSyncProfileCard();
   }
@@ -29040,7 +29041,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
      never redraws the card, so it cannot set itself off again. */
   function guard() {
     const body = box(); if (!body || !body.querySelector(':scope > .cl-prof-external')) return;
-    const onProfile = !!body.querySelector('.stabs .stab.on[data-stab="s-profile"]');
+    const activeTab = body.querySelector('.stabs .stab.on[data-stab]');
+    const onProfile = !!activeTab && ['s-profile','s-account'].includes(activeTab.dataset.stab);
     if (body.classList.contains('cl-profile-layout-on') !== onProfile) body.classList.toggle('cl-profile-layout-on', onProfile);
   }
   const host = document.getElementById('modalBox');
@@ -29731,8 +29733,8 @@ html.qm #modalBox.fullscreen .settings-body>.stabs .cl-nav-search{display:block!
 })();
 </script>
 <style id="qc-appbg-preview-only-profile">
-/* whatever else happens: no preview unless My Profile is the selected page */
-html body #modalBox .settings-body:not(:has(> .stabs .stab.on[data-stab="s-profile"]))>.cl-prof-external,
+/* Keep the live profile preview visible on My Profile and My Account only. */
+html body #modalBox .settings-body:not(:has(> .stabs .stab.on[data-stab="s-profile"], > .stabs .stab.on[data-stab="s-account"]))>.cl-prof-external,
 html.qm body #modalBox.fullscreen.qm-page .settings-body:not(:has(> .stabs .stab.on[data-stab="s-profile"]))>.cl-prof-external{display:none!important}
 html body #modalBox .settings-body:not(.cl-profile-layout-on)>.cl-prof-external{display:none!important}
 html.qm body #modalBox.fullscreen.qm-page .settings-body:not(.cl-profile-layout-on)>.cl-prof-external{display:none!important}
