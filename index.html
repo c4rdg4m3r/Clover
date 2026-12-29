@@ -21119,16 +21119,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
 
 
 
-<style id="clover-settings-scrollbar-thumb-edge-only">
-/* Make the existing User Settings scrollbar thumb reach the outer edge.
-   Keep its current width, position, and the settings layout untouched. */
-@media (min-width:761px){
-  html body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{
-    border:0!important;
-    background-clip:border-box!important;
-  }
-}
-</style>
+
 </body>.
    • User Settings rebuilt with compact icon navigation, grouped sections,
      dense content, custom glow scroller, and a live PREVIEW panel.
@@ -29163,9 +29154,9 @@ html body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-track{ba
 html.clover-dark body #modalBox.fullscreen .settings-body>.stabs,
 html:not(.clover-light) body #modalBox.fullscreen .settings-body>.stabs{scrollbar-color:rgba(74,222,128,.55) rgba(255,255,255,.05)!important}
 html.clover-dark body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb,
-html:not(.clover-light) body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{background:rgba(74,222,128,.55)!important;border-radius:6px!important;border:2px solid transparent!important;background-clip:padding-box!important}
+html:not(.clover-light) body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{background:rgba(74,222,128,.55)!important;border-radius:6px!important;border:0!important;background-clip:border-box!important}
 html.clover-light body #modalBox.fullscreen .settings-body>.stabs{scrollbar-color:#9db5a3 #eef3ef!important}
-html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{background:#9db5a3!important;border-radius:6px!important;border:2px solid #eef3ef!important;background-clip:padding-box!important}
+html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb{background:#9db5a3!important;border-radius:6px!important;border:0!important;background-clip:border-box!important}
 html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrollbar-thumb:hover{background:#7c9884!important}
 </style>
 
