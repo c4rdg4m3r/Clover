@@ -13273,7 +13273,6 @@ function doSettings(){
             <div class="acc-stat"><i class="fa-solid fa-award"></i><div><div class="acc-stat-n" id="accStatBadges">…</div><div class="acc-stat-l">Badges</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-cake-candles"></i><div><div class="acc-stat-n" id="accStatBday">Not yet</div><div class="acc-stat-l">Birthday</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-user-group"></i><div><div class="acc-stat-n" id="accStatFriends">…</div><div class="acc-stat-l">Friends</div></div></div>
-            <div class="acc-stat"><i class="fa-solid fa-clock"></i><div><div class="acc-stat-n" id="accStatAge">—</div><div class="acc-stat-l">Account age</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-circle-dot"></i><div><div class="acc-stat-n" id="accStatStatus">Online</div><div class="acc-stat-l">Current status</div></div></div>
             <div class="acc-stat"><i class="fa-solid fa-id-card"></i><div><div class="acc-stat-n" id="accStatProfile">—</div><div class="acc-stat-l">Profile filled</div></div></div>
           </div>
@@ -13618,12 +13617,6 @@ function doSettings(){
     const pk=$id('accPasskeyBtn');if(pk)pk.onclick=()=>toast("Passkeys aren't available yet");
     const friendStat=$id('accStatFriends');
     if(friendStat){const f=me.friends;friendStat.textContent=Array.isArray(f)?f.length:(f&&typeof f==='object'?Object.keys(f).length:0);}
-    const ageStat=$id('accStatAge');
-    if(ageStat){
-      const created=Number(me.createdAt)||Date.parse(me.createdAt||'');
-      if(created){const days=Math.max(0,Math.floor((Date.now()-created)/86400000));ageStat.textContent=days<30?days+'d':days<365?Math.floor(days/30)+'mo':(days/365).toFixed(1)+'y';}
-      else ageStat.textContent='—';
-    }
     const statusStat=$id('accStatStatus');
     if(statusStat)statusStat.textContent=stLabel(me.status||'online');
     const profileStat=$id('accStatProfile');
@@ -13632,7 +13625,12 @@ function doSettings(){
       profileStat.textContent=Math.round(checks.filter(Boolean).length/checks.length*100)+'%';
     }
     const ms=$id('accStatSince');
-    if(ms)ms.textContent=me.createdAt?new Date(me.createdAt).toLocaleDateString([],{month:'short',year:'numeric'}):'—';
+    if(ms){
+      const rawCreated=me.createdAt||me.created||me.joinedAt||(auth.currentUser&&auth.currentUser.metadata&&auth.currentUser.metadata.creationTime);
+      let joined=rawCreated instanceof Date?rawCreated:new Date(typeof rawCreated==='number'&&rawCreated<100000000000?rawCreated*1000:rawCreated);
+      ms.textContent=rawCreated&&!Number.isNaN(joined.getTime())?joined.toLocaleDateString([],{month:'short',year:'numeric'}):'Member';
+      ms.title=rawCreated&&!Number.isNaN(joined.getTime())?joined.toLocaleDateString(): 'Clover member';
+    }
     const hb=$id('accHeroBadges'),bc=$id('accStatBadges');
     if(hb||bc){
       db.ref('userBadges/'+me.username).once('value').then(s=>{
@@ -21570,6 +21568,32 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     #modalBox.fullscreen #s-account>.acc-stats,
     #modalBox.fullscreen #s-account>.acc-sec{grid-column:1/-1!important}
     #modalBox.fullscreen #s-account>.acc-stats{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))!important}
+  }
+  /* My Account hero: enlarged member-profile card, matching the My Profile preview. */
+  #modalBox.fullscreen #s-account>.acc-hero{
+    grid-column:1/-1!important;display:block!important;min-height:310px!important;
+    border-radius:20px!important;overflow:hidden!important;
+    background:rgba(7,18,11,.92)!important;
+  }
+  #modalBox.fullscreen #s-account>.acc-hero .acc-hero-bn{
+    height:205px!important;min-height:205px!important;
+  }
+  #modalBox.fullscreen #s-account>.acc-hero .acc-hero-row{
+    min-height:118px!important;margin-top:-48px!important;
+    padding:0 30px 24px!important;gap:20px!important;
+    align-items:flex-end!important;
+  }
+  #modalBox.fullscreen #s-account>.acc-hero .acc-av{
+    width:112px!important;height:112px!important;
+    box-shadow:0 0 0 6px rgba(7,18,11,.96),0 8px 28px rgba(0,0,0,.3)!important;
+  }
+  #modalBox.fullscreen #s-account>.acc-hero .acc-name{font-size:clamp(24px,2.4vw,34px)!important}
+  #modalBox.fullscreen #s-account>.acc-hero .acc-sub{font-size:14px!important}
+  #modalBox.fullscreen #s-account>.acc-hero #accEditProfile{margin:0 0 4px auto!important}
+  @media(max-width:650px){
+    #modalBox.fullscreen #s-account>.acc-hero .acc-hero-bn{height:150px!important;min-height:150px!important}
+    #modalBox.fullscreen #s-account>.acc-hero .acc-hero-row{padding:0 16px 18px!important;gap:12px!important}
+    #modalBox.fullscreen #s-account>.acc-hero .acc-av{width:84px!important;height:84px!important}
   }
   /* My Account: use the full settings workspace and group related information. */
   #modalBox.fullscreen #s-account{
