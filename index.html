@@ -13095,26 +13095,7 @@ function doSettings(){
               <button id="resetRingCol" class="btn-ghost" style="padding:6px 10px;font-size:10px">Reset</button>
             </div>
           </div>
-          <section id="clPersonalMusic" style="margin-top:20px;padding:16px;border:1px solid rgba(34,197,94,.22);border-radius:12px;background:linear-gradient(135deg,rgba(34,197,94,.07),rgba(16,185,129,.035))">
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
-              <span style="width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(34,197,94,.13);color:#4ade80"><i class="fa-solid fa-music"></i></span>
-              <div><div style="font-family:var(--grotesk);font-size:14px;font-weight:800">Personal Music</div><div style="font-size:10px;color:var(--muted)">Play your own music while using Clover</div></div>
-            </div>
-            <p style="font-size:11px;color:var(--muted);margin:10px 0 12px">Choose an MP3 or MP4 file from your device. There is no track-length limit. Your file stays on this device and is not uploaded to Clover.</p>
-            <input id="clMusicFile" type="file" accept=".mp3,.mp4,audio/mpeg,audio/mp4,video/mp4" style="display:none"/>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <button type="button" class="btn-sub" id="clMusicChoose" style="padding:8px 12px;font-size:11px"><i class="fa-solid fa-folder-open" style="margin-right:6px"></i>Choose music</button>
-              <button type="button" class="btn-ghost" id="clMusicPlay" style="padding:8px 12px;font-size:11px" disabled><i class="fa-solid fa-play" style="margin-right:6px"></i>Play</button>
-              <button type="button" class="btn-ghost" id="clMusicStop" style="padding:8px 12px;font-size:11px" disabled><i class="fa-solid fa-stop" style="margin-right:6px"></i>Stop</button>
-            </div>
-            <div id="clMusicName" style="font-size:11px;color:var(--txt);margin-top:11px;overflow-wrap:anywhere">No music selected</div>
-            <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
-              <i class="fa-solid fa-volume-low" style="font-size:12px;color:var(--muted)"></i>
-              <input id="clMusicVolume" type="range" min="0" max="100" value="60" aria-label="Music volume" style="flex:1;accent-color:#4ade80"/>
-              <span id="clMusicVolumeValue" style="font:10px var(--mono);color:var(--muted);min-width:32px;text-align:right">60%</span>
-            </div>
-            <div id="clMusicStatus" role="status" aria-live="polite" style="font-size:10px;color:var(--muted);margin-top:8px">Music plays only for you in this browser session.</div>
-          </section>
+
         </div>
         <div class="settings-panel" id="s-account">
           <div class="acc-title">My Account</div>
@@ -22176,6 +22157,26 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         <div id="qcMySubs" style="font-size:11.5px;color:#8aa692">Loading…</div>
         <p class="sub">Create new decorations, effects and banners from their picker pages ("Create yours").</p>
       </div>
+                <section id="clPersonalMusic" style="margin-top:20px;padding:16px;border:1px solid rgba(34,197,94,.22);border-radius:12px;background:linear-gradient(135deg,rgba(34,197,94,.07),rgba(16,185,129,.035))">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
+              <span style="width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(34,197,94,.13);color:#4ade80"><i class="fa-solid fa-music"></i></span>
+              <div><div style="font-family:var(--grotesk);font-size:14px;font-weight:800">Personal Music</div><div style="font-size:10px;color:var(--muted)">Play your own music while using Clover</div></div>
+            </div>
+            <p style="font-size:11px;color:var(--muted);margin:10px 0 12px">Choose an MP3 or MP4 file from your device. There is no track-length limit. Your file stays on this device and is not uploaded to Clover.</p>
+            <input id="clMusicFile" type="file" accept=".mp3,.mp4,audio/mpeg,audio/mp4,video/mp4" style="display:none"/>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn-sub" id="clMusicChoose" style="padding:8px 12px;font-size:11px"><i class="fa-solid fa-folder-open" style="margin-right:6px"></i>Choose music</button>
+              <button type="button" class="btn-ghost" id="clMusicPlay" style="padding:8px 12px;font-size:11px" disabled><i class="fa-solid fa-play" style="margin-right:6px"></i>Play</button>
+              <button type="button" class="btn-ghost" id="clMusicStop" style="padding:8px 12px;font-size:11px" disabled><i class="fa-solid fa-stop" style="margin-right:6px"></i>Stop</button>
+            </div>
+            <div id="clMusicName" style="font-size:11px;color:var(--txt);margin-top:11px;overflow-wrap:anywhere">No music selected</div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+              <i class="fa-solid fa-volume-low" style="font-size:12px;color:var(--muted)"></i>
+              <input id="clMusicVolume" type="range" min="0" max="100" value="60" aria-label="Music volume" style="flex:1;accent-color:#4ade80"/>
+              <span id="clMusicVolumeValue" style="font:10px var(--mono);color:var(--muted);min-width:32px;text-align:right">60%</span>
+            </div>
+            <div id="clMusicStatus" role="status" aria-live="polite" style="font-size:10px;color:var(--muted);margin-top:8px">Music plays only for you in this browser session.</div>
+          </section>
       </div>
       <div class="cl-prof-side">
         <!-- Connected live profile card — mirrors every edit in this tab instantly.
