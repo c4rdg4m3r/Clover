@@ -7414,25 +7414,7 @@ async function ensureQS(){
       localStorage.setItem('qcDeadChDone2',String(Date.now()));
     }catch(e){console.warn('[QC] dead-channel cleanup failed',e);}
   }
-  // ── CLOVERBOT PURGE ──
-  // CloverBot was removed from the app entirely. If an old account record
-  // still exists, delete it plus its username/uid/application indexes and
-  // every server membership. Its old messages are left as history.
-  try{
-    const _qbA=await db.ref('users/CloverBot').once('value');
-    const _qbB=await db.ref('users/cloverbot').once('value');
-    const _qbSnap=_qbA.exists()?_qbA:_qbB;
-    if(_qbSnap.exists()){
-      const _qbName=_qbA.exists()?'CloverBot':'cloverbot';
-      const _qb=_qbSnap.val()||{};
-      const _upd={};_upd['users/'+_qbName]=null;_upd['usernames/cloverbot']=null;_upd['applications/'+_qbName]=null;
-      if(_qb.uid)_upd['uidIndex/'+_qb.uid]=null;
-      const _mSrv=await db.ref('servers').once('value');
-      _mSrv.forEach(s=>{if(s.child('members/'+_qbName).exists())_upd['servers/'+s.key+'/members/'+_qbName]=null;});
-      await db.ref().update(_upd);
-      console.log('[QC] CloverBot purged');
-    }
-  }catch(e){console.warn('[QC] CloverBot purge failed',e);}
+  // CloverBot is retained. Do not automatically delete its account, indexes, or memberships.
   // ── OWNER RANK PURGE ──
   // @Treehouse is the ONLY platform owner. Any other account holding the
   // global 'owner' role is demoted to member, and in every server only the
@@ -23099,13 +23081,50 @@ select.qc6-in{cursor:pointer}
     } catch (e) { rej(e); }
   });
 
-  /* ---------- settings tab injection (same wrapper pattern as v4/v5) ---------- */
+  /* ---------- restore the Developer → Bots settings panel ---------- */
   const _doSettings7 = doSettings;
   doSettings = function () {
-    // Bots tab removed — dev panels are cleaned out of User Settings (the
-    // Developer nav section is gone; bot accounts and the speak-as-bot
-    // runtime are untouched, only the settings UI entry was dropped).
     _doSettings7();
+    try {
+      const box = document.getElementById('modalBox');
+      const stabs = box && box.querySelector('.stabs');
+      const panels = box && box.querySelector('.settings-panels');
+      if (!stabs || !panels) return;
+
+      let header = stabs.querySelector('[data-qc7-devhead="1"]');
+      if (!header) {
+        header = document.createElement('div');
+        header.className = 'cl-nav-hd';
+        header.dataset.qc7Devhead = '1';
+        header.textContent = 'Developer';
+        header.style.cssText = 'padding:12px 10px 4px;color:var(--muted);font-size:9px;letter-spacing:1.8px;text-transform:uppercase;font-weight:800';
+        const about = [...stabs.children].find(el => el.textContent.trim() === 'About Clover');
+        stabs.insertBefore(header, about || null);
+      }
+
+      let tab = stabs.querySelector('.stab[data-stab="s-bots"]');
+      if (!tab) {
+        tab = document.createElement('button');
+        tab.className = 'stab';
+        tab.dataset.stab = 's-bots';
+        tab.innerHTML = '<i class="fa-solid fa-robot" style="margin-right:8px;width:14px"></i>Bots';
+        header.after(tab);
+      }
+
+      let panel = panels.querySelector('#s-bots');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.className = 'settings-panel';
+        panel.id = 's-bots';
+        panels.appendChild(panel);
+      }
+
+      tab.onclick = () => {
+        stabs.querySelectorAll('.stab').forEach(el => el.classList.toggle('on', el === tab));
+        panels.querySelectorAll('.settings-panel').forEach(el => el.classList.toggle('on', el === panel));
+        renderBots();
+      };
+    } catch (e) { console.warn('[QC7] restore Bots settings', e); }
   };
 
   /* ---------- data ---------- */
