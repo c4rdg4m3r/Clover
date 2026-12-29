@@ -5385,9 +5385,18 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{posit
 <style id="clover-avatar-decoration-responsive">
 /* Decoration rings scale with the avatar wrapper instead of using fixed pixel offsets. */
 [class^="av-dec-"],[class*=" av-dec-"]{overflow:visible}
+[class^="av-dec-"],[class*=" av-dec-"]{position:relative;isolation:isolate}
 [class^="av-dec-"]::before,[class^="av-dec-"]::after,
 [class*=" av-dec-"]::before,[class*=" av-dec-"]::after{
-  inset:-7% !important;
+  inset:-4px !important;
+  border-radius:50%;
+  z-index:0 !important;
+  pointer-events:none;
+}
+[class^="av-dec-"] > img,[class*=" av-dec-"] > img,
+[class^="av-dec-"] > div,[class*=" av-dec-"] > div{
+  position:relative;
+  z-index:1;
   border-radius:50%;
 }
 .av-dec-pulse::before,.av-dec-pulse::after{border-width:clamp(1px,calc(var(--av-size,36px)*.055),2px)!important}
