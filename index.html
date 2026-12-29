@@ -6099,7 +6099,15 @@ const fmtTime=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-d
 const fmtTimeFull=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today at '+fmtTime(ts);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday at '+fmtTime(ts);return d.toLocaleDateString([],{month:'2-digit',day:'2-digit',year:'numeric'})+' '+fmtTime(ts);};
 const dayStr=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'Today';const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});};
 const uToEmail=u=>u.toLowerCase().replace(/[^a-z0-9_]/g,'x')+'@quantumchat.app';
-const scrollDown=()=>{const f=document.getElementById('msgs');if(f)requestAnimationFrame(()=>f.scrollTop=f.scrollHeight);};
+const scrollDown=()=>{
+  const f=document.getElementById('msgs');if(!f)return;
+  // Message rows, fonts, embeds and images can finish laying out after the
+  // first paint. Re-apply the bottom position during initial channel loading.
+  const pin=()=>{if(f.isConnected)f.scrollTop=f.scrollHeight;};
+  requestAnimationFrame(()=>{pin();requestAnimationFrame(pin);});
+  setTimeout(pin,120);
+  setTimeout(pin,350);
+};
 const isQS=()=>G.srvId===QS_ID;
 // Usernames are case-insensitive for identity checks; keep YOUR_OWNER_USERNAME's server-owner access stable.
 const isQsOwner=()=>isPlatformOwner();
