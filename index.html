@@ -23178,6 +23178,12 @@ select.qc6-in{cursor:pointer}
         </select>
         <button data-bdel="${eattr7(b.username)}" style="background:transparent;border:1px solid rgba(255,138,138,.4);color:#ff8a8a;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer">Delete</button>
       </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px">
+        <input data-bdn="${eattr7(b.username)}" value="${eattr7(b.displayName || b.username)}" placeholder="Bot display name" maxlength="32" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px"/>
+        <input data-babout="${eattr7(b.username)}" value="${eattr7(b.aboutMe || '')}" placeholder="Bot profile / about" maxlength="160" style="flex:2;min-width:190px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px"/>
+        <label style="cursor:pointer;color:var(--muted);font-size:11px">Change avatar <input data-bavatar="${eattr7(b.username)}" type="file" accept="image/*" style="max-width:145px;font-size:10px"/></label>
+        <button data-bsave="${eattr7(b.username)}" style="background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.4);color:#a4ffb0;border-radius:8px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer">Save profile</button>
+      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <select data-bsrv="${eattr7(b.username)}" style="flex:1;min-width:150px;background:#141f16;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#e6eee6;padding:7px 9px;font-size:11.5px">
           <option value="">Pick a server…</option></select>
@@ -23198,6 +23204,7 @@ select.qc6-in{cursor:pointer}
     listEl.querySelectorAll('[data-bstatus]').forEach(sel => { sel.onchange = () => setBotStatus(sel.dataset.bstatus, sel.value); });
     listEl.querySelectorAll('[data-bsrv]').forEach(sel => { sel.innerHTML = srvOpts; sel.onchange = () => fillChannels(sel.dataset.bsrv); });
     listEl.querySelectorAll('[data-bsend]').forEach(btn => { btn.onclick = () => postAsBot(btn.dataset.bsend); });
+    listEl.querySelectorAll('[data-bsave]').forEach(btn => { btn.onclick = () => saveBotProfile(btn.dataset.bsave); });
     listEl.querySelectorAll('[data-bdel]').forEach(btn => { btn.onclick = () => deleteBot(btn.dataset.bdel); });
   }
 
@@ -23247,6 +23254,24 @@ select.qc6-in{cursor:pointer}
       paintBots();
     } catch (e) { show('Could not create bot: ' + (e.message || e)); }
     botFormBusy = false;
+  }
+
+  async function saveBotProfile(bname) {
+    const wrap = document.querySelector(`[data-bwrap="${bname}"]`);
+    if (!wrap) return;
+    const dn = wrap.querySelector('[data-bdn]');
+    const about = wrap.querySelector('[data-babout]');
+    const avatar = wrap.querySelector('[data-bavatar]');
+    const updates = {
+      displayName: (dn && dn.value.trim()) || bname,
+      aboutMe: (about && about.value.trim()) || ''
+    };
+    try {
+      if (avatar && avatar.files && avatar.files[0]) updates.avatarUrl = await shrink7(avatar.files[0]);
+      await db.ref('users/' + bname).update(updates);
+      toast7('Bot profile saved', 'success');
+      paintBots();
+    } catch (e) { toast7('Could not save bot profile: ' + (e.message || e), 'error'); }
   }
 
   async function setBotStatus(bname, st) {
