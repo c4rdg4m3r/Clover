@@ -6876,18 +6876,50 @@ async function doGoogleAuth(){
   window._authInFlight=true;
   const err=document.getElementById('authErr');
   const gBtn=document.getElementById('googleBtn');
-  err.textContent='';
+  if(err)err.textContent='';
   if(gBtn){gBtn.disabled=true;gBtn.style.opacity='.6';}
   try{
     const provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
-    await auth.signInWithPopup(provider);
-    // Success path: onAuthStateChanged fires, provisions the username on
-    // first login and calls boot() — nothing else to do here.
+    const result=await auth.signInWithPopup(provider);
+    const user=(result&&result.user)||auth.currentUser;
+    if(!user)throw new Error('Google sign-in completed without a Firebase user.');
+
+    // Resolve the account here: the auth-state listener intentionally waits
+    // while _authInFlight is true, so it cannot finish provisioning for us.
+    let username=null;
+    try{
+      const cached=JSON.parse(localStorage.getItem('qc_session')||'{}');
+      if(cached.uid===user.uid&&cached.username)username=cached.username;
+    }catch(e){}
+    if(!username){
+      try{
+        const idx=await db.ref('uidIndex/'+user.uid).once('value');
+        if(idx.exists())username=idx.val();
+      }catch(e){console.warn('[google] uid lookup failed',e&&e.code||e);}
+    }
+    if(!username)username=await _ensureOAuthUsername(user);
+    if(!username)throw new Error('Could not create or find the Clover profile for this Google account.');
+
+    me.username=username;
+    try{localStorage.setItem('qc_session',JSON.stringify({uid:user.uid,username}));}catch(e){}
+    try{await db.ref('uidIndex/'+user.uid).set(username);}catch(e){console.warn('[google] uid index update skipped',e&&e.code||e);}
+    try{window._flushBugQueue&&window._flushBugQueue();}catch(e){}
+    boot();
   }catch(e){
-    // Popup closed/cancelled by the user is not an error — just reset silently.
-    if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'||e.code==='auth/popup-blocked'){/* silent */}
-    else err.textContent='Login Invalid';
+    console.error('[google] sign-in failed',e&&e.code||'',e&&e.message||e);
+    const code=e&&e.code||'';
+    if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){/* user cancelled */}
+    else if(err){
+      const messages={
+        'auth/popup-blocked':'Your browser blocked the Google sign-in popup. Allow popups and try again.',
+        'auth/unauthorized-domain':'This Clover domain is not authorized in Firebase Authentication.',
+        'auth/operation-not-allowed':'Google sign-in is not enabled in Firebase Authentication.',
+        'auth/account-exists-with-different-credential':'This email already uses another sign-in method.'
+      };
+      err.textContent=messages[code]||('Google sign-in failed ('+(code||'unknown error')+'). Check the browser console for details.');
+    }
+    if(!me.username&&auth.currentUser){try{await auth.signOut();}catch(_e){}}
   }finally{
     window._authInFlight=false;
     if(gBtn){gBtn.disabled=false;gBtn.style.opacity='';}
