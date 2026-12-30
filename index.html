@@ -12458,11 +12458,11 @@ async function addFriend(username){
 // All four friend-related helpers are now no-ops. The bodies that used
 // to read/write /friendRequests have been deleted. Leaving the names so
 // any leftover caller (context menu, profile button) doesn't ReferenceError.
-async async function refreshFriendRequestBadge(){
+async function refreshFriendRequestBadge(){
   const b=document.getElementById('dmReqBadge');
   if(b)b.style.display='none';
 }
-async 
+
 function showDmNotifs(){
   const cur=(typeof me.dmNotifs==='string')?me.dmNotifs:'all';
   openModal({html:`
@@ -12488,7 +12488,6 @@ function showDmNotifs(){
 }
 
 // FRIENDS REMOVED — kept as a no-op for any legacy caller.
-async 
 async function toggleBlock(username){
 if(username==='CloverOfficial'&&!(me.blocked||[]).includes('CloverOfficial')){toast("The official Clover account can't be blocked",'error');return;}
   if(username===me.username)return;
