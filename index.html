@@ -5568,6 +5568,11 @@ html,body{min-height:100%;max-width:100%;overflow-x:hidden}
  #modalBox.fullscreen .modal-footer{padding-top:9px!important;padding-bottom:9px!important}
 }
 </style>
+<style id="clover-account-tab-visibility-fix">
+/* The Account panel must obey the same active-tab state as every other panel. */
+#modalBox #s-account{display:none!important}
+#modalBox #s-account.on{display:block!important}
+</style>
 </head>
 
 <body>
