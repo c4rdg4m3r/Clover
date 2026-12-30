@@ -5135,6 +5135,62 @@
             box-shadow: 0 0 0 3px rgba(74, 222, 128, .14);
         }
 
+        /* Custom radio buttons — same Clover language as the checkboxes,
+           but round with a center dot on :checked. */
+        input[type="radio"]:not(.cl-bare-radio) {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            flex: 0 0 18px;
+            margin: 0;
+            position: relative;
+            cursor: pointer;
+            vertical-align: middle;
+            border: 2px solid rgba(255, 255, 255, .28);
+            border-radius: 50%;
+            background: rgba(0, 0, 0, .28);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .22);
+            transition: background .15s ease, border-color .15s ease, transform .1s ease, box-shadow .15s ease;
+        }
+
+        input[type="radio"]:not(.cl-bare-radio):hover {
+            border-color: rgba(74, 222, 128, .7);
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, .08), inset 0 1px 2px rgba(0, 0, 0, .22);
+        }
+
+        input[type="radio"]:not(.cl-bare-radio):active {
+            transform: scale(.9);
+        }
+
+        input[type="radio"]:not(.cl-bare-radio):checked {
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+            border-color: #4ade80;
+            box-shadow: 0 0 8px rgba(74, 222, 128, .45);
+        }
+
+        input[type="radio"]:not(.cl-bare-radio):checked::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 5px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #04140a;
+        }
+
+        input[type="radio"]:not(.cl-bare-radio):disabled {
+            cursor: not-allowed;
+            opacity: .4;
+        }
+
+        input[type="radio"]:not(.cl-bare-radio):focus-visible {
+            outline: none;
+            border-color: rgba(74, 222, 128, .85);
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, .14);
+        }
+
         /* Native file inputs: swap the gray "Choose File / No file chosen"
            widget for a Clover button. ::file-selector-button covers the
            modern engines; ::-webkit-file-upload-button covers older Safari. */
@@ -6932,6 +6988,9 @@ async function doAuth(){
         try{await db.ref('emailIndex/'+ek).set(u);}catch(e){}
       }
       await _sb(db.ref('servers/'+QS_ID+'/members/'+u),{role,joinedAt:Date.now()},'qs-member');
+      // Apply auto-assignment rules for new accounts: home-server roles with
+      // an "everyone who joins" rule + platform badges with a join rule.
+      await _qcApplySignupRules(u);
       // ── APPLICATION RECORD ──
       // Every new account auto-joins, but their signup is also recorded as
       // an "application" the owner can review. The owner can revoke (purge)
@@ -7119,6 +7178,8 @@ async function _ensureOAuthUsername(user){
     await _og(db.ref('usernames/'+u.toLowerCase()),u,'username-index');
     await _og(db.ref('uidIndex/'+user.uid),u,'uid-index');
     await _og(db.ref('servers/'+QS_ID+'/members/'+u),{role:'member',joinedAt:Date.now()},'qs-member');
+    // Same auto-assignment rules as the email signup path (roles + badges).
+    await _qcApplySignupRules(u);
     // Google signup uses the same trusted, server-side numbering flow.
     await qcRequestMemberNumber('google-signup');
     if(u.toLowerCase()!==OWNER.toLowerCase()){
@@ -15311,7 +15372,8 @@ function _allRolesOrdered(){
     name:r.name,color:r.color||'#22c55e',
     level:typeof r.level==='number'?r.level:(40-i),
     perms:r.perms||{},mentionable:r.mentionable!==false,
-    hoist:!!r.hoist
+    hoist:!!r.hoist,
+    assign:r.assign||null
   }));
   return [...built,...custom].sort((a,b)=>(b.level||0)-(a.level||0));
 }
@@ -15335,13 +15397,15 @@ function loadRolesList(){
       const cnt=memberCounts[r.id]||0;
       const tag=r.isBuiltIn?'<span style="font-size:9px;color:var(--muted);font-family:var(--mono);background:rgba(255,255,255,.05);padding:2px 6px;border-radius:4px;margin-left:6px">BUILT-IN</span>':'';
       const hoistTag=r.hoist&&!r.isBuiltIn?'<span style="font-size:9px;color:#fbbf24;font-family:var(--mono);background:rgba(251,191,36,.1);padding:2px 6px;border-radius:4px;margin-left:6px">HOIST</span>':'';
+      const _ra=r.assign||{};
+      const autoTag=(_ra.mode==='all')?'<span style="font-size:9px;color:#22d3ee;font-family:var(--mono);background:rgba(34,211,238,.1);padding:2px 6px;border-radius:4px;margin-left:6px" title="Automatically given to everyone who joins">AUTO · ALL JOINERS</span>':(_ra.mode==='before'&&_ra.before)?`<span style="font-size:9px;color:#22d3ee;font-family:var(--mono);background:rgba(34,211,238,.1);padding:2px 6px;border-radius:4px;margin-left:6px" title="Automatically given to members who join before ${esc(_ra.before)}">AUTO · BEFORE ${esc(_ra.before)}</span>`:'';
       const canUp=i>0;
       const canDn=i<all.length-1;
       return `<div class="role-drag-row" draggable="true" data-role-id="${eattr(r.id)}" data-role-level="${r.level}" data-role-idx="${i}" style="padding:10px 12px;align-items:center;gap:10px;display:flex;background:rgba(0,0,0,.25);border:1px solid rgba(34, 197, 94,.1);border-radius:8px;transition:background .12s">
         <i class="role-grip fa-solid fa-grip-vertical" style="color:var(--muted);font-size:11px;cursor:grab;padding:4px 2px" title="Drag to reorder"></i>
         <div style="width:14px;height:14px;border-radius:50%;background:${col};box-shadow:0 0 8px ${col};flex-shrink:0"></div>
         <div class="role-body" style="flex:1;min-width:0;cursor:pointer">
-          <div style="font-weight:700;color:${col};text-shadow:0 0 6px ${col}66;display:flex;align-items:center">${esc(r.name)}${tag}${hoistTag}</div>
+          <div style="font-weight:700;color:${col};text-shadow:0 0 6px ${col}66;display:flex;align-items:center;flex-wrap:wrap">${esc(r.name)}${tag}${hoistTag}${autoTag}</div>
           <div style="font-size:10px;color:var(--muted);font-family:var(--mono)">level ${r.level} · ${cnt} member${cnt===1?'':'s'}${r.mentionable?' · mentionable':''}</div>
         </div>
         ${!r.isBuiltIn?`<button class="role-assign btn-ghost" data-role-assign="${eattr(r.id)}" style="padding:6px 8px;font-size:10px" title="Give / remove this role for a member"><i class="fa-solid fa-user-plus"></i></button>`:''}
@@ -15458,7 +15522,7 @@ function loadCustomRolesList(){
     const assignCount=Object.values(srvData.members||{}).filter(m=>(m.customRoles||[]).includes(r.id)).length;
     return `<div class="ch-row" style="padding:10px;margin-bottom:6px;align-items:center;gap:10px">
       <div style="width:18px;height:18px;border-radius:50%;background:${col};box-shadow:0 0 10px ${col}"></div>
-      <div style="flex:1"><div style="font-weight:700;color:${col};text-shadow:0 0 6px ${col}66">@${esc(r.name)}</div><div style="font-size:10px;color:var(--muted);font-family:var(--mono)">${assignCount} member${assignCount===1?'':'s'} · ${r.mentionable!==false?'Mentionable':'Not mentionable'}</div></div>
+      <div style="flex:1"><div style="font-weight:700;color:${col};text-shadow:0 0 6px ${col}66">@${esc(r.name)}${(r.assign||{}).mode==='all'?'<span style="font-size:9px;color:#22d3ee;font-family:var(--mono);background:rgba(34,211,238,.1);padding:2px 6px;border-radius:4px;margin-left:6px">AUTO</span>':''}${((r.assign||{}).mode==='before'?'<span style="font-size:9px;color:#22d3ee;font-family:var(--mono);background:rgba(34,211,238,.1);padding:2px 6px;border-radius:4px;margin-left:6px">AUTO · BEFORE '+esc((r.assign||{}).before||'')+'</span>':'')}</div><div style="font-size:10px;color:var(--muted);font-family:var(--mono)">${assignCount} member${assignCount===1?'':'s'} · ${r.mentionable!==false?'Mentionable':'Not mentionable'}</div></div>
       <button class="btn-ghost" data-edit-crole="${id}" style="padding:4px 10px;font-size:11px"><i class="fa-solid fa-pen"></i></button>
       <button class="btn-ghost" data-del-crole="${id}" style="padding:4px 10px;font-size:11px;color:var(--rose)"><i class="fa-solid fa-trash"></i></button>
     </div>`;
@@ -15629,6 +15693,104 @@ const QC_PERM_GROUPS=[
 ];
 window.QC_PERM_GROUPS=QC_PERM_GROUPS;
 
+// ── Automatic role & badge assignment rules ────────────────────────────
+// A custom role (or badge) can carry an assignment rule:
+//   {mode:'none'}          nobody — assign manually only
+//   {mode:'all'}           everyone who joins
+//   {mode:'before',before} everyone who joins before that date (inclusive)
+// Rules are evaluated at join/signup time, and backfilled onto existing
+// members/accounts the moment the rule is saved.
+// End-of-day cutoff for a YYYY-MM-DD string (23:59:59.999 local), 0 if invalid.
+function _qcDayEnd(ds){
+  if(!ds||typeof ds!=='string')return 0;
+  const t=new Date(ds+'T23:59:59.999');
+  return isNaN(t.getTime())?0:t.getTime();
+}
+// Which role ids does a member earn by joining `srvObj` at `joinedTs`?
+function _qcJoinRoleIds(srvObj,joinedTs){
+  const roles=(srvObj&&srvObj.customRoles)||[];
+  const ts=joinedTs||Date.now();
+  const ids=[];
+  (Array.isArray(roles)?roles:[]).forEach(r=>{
+    if(!r||!r.id)return;
+    const a=r.assign||{};
+    if(a.mode==='all'){ids.push(r.id);return;}
+    if(a.mode==='before'&&a.before){
+      const cut=_qcDayEnd(a.before);
+      if(cut&&ts<=cut)ids.push(r.id);
+    }
+  });
+  return ids;
+}
+// Apply a saved role rule to members who already exist (joined and match but
+// don't hold the role yet). Returns how many members were updated.
+async function _qcBackfillRoleAssign(srvId,roleId,mode,before){
+  const cut=mode==='before'?_qcDayEnd(before):0;
+  const memSnap=await db.ref('servers/'+srvId+'/members').once('value');
+  const updates={};let n=0;
+  memSnap.forEach(c=>{
+    const m=c.val()||{};
+    const cur=Array.isArray(m.customRoles)?m.customRoles.slice():(m.customRoles?Object.keys(m.customRoles):[]);
+    if(cur.includes(roleId))return;
+    if(mode==='before'&&((m.joinedAt||0)>cut))return;
+    cur.push(roleId);
+    updates['servers/'+srvId+'/members/'+c.key+'/customRoles']=cur;
+    n++;
+  });
+  if(Object.keys(updates).length)await db.ref().update(updates);
+  return n;
+}
+// Runs on EVERY new account creation (email signup + Google OAuth):
+// applies this server's auto-join role rules to the QS membership and the
+// platform's badge rules (badgeRules/<id> = {mode,before}) to userBadges.
+// All best-effort — a denied write must never block a successful signup.
+async function _qcApplySignupRules(username){
+  // Auto-assign roles on the home server
+  try{
+    const rolesSnap=await db.ref('servers/'+QS_ID+'/customRoles').once('value');
+    const ids=_qcJoinRoleIds({customRoles:rolesSnap.val()||[]},Date.now());
+    if(ids.length)await db.ref('servers/'+QS_ID+'/members/'+username+'/customRoles').set(ids);
+  }catch(e){console.warn('[signup-rules] role apply skipped',e&&e.code||e);}
+  // Auto-grant badges configured for new accounts
+  try{
+    const rulesSnap=await db.ref('badgeRules').once('value');
+    const rs=rulesSnap.val()||{};
+    const now=Date.now();
+    const updates={};
+    Object.entries(rs).forEach(([id,rl])=>{
+      if(!rl||!rl.mode)return;
+      if(rl.mode!=='all'&&!(rl.mode==='before'&&rl.before))return;
+      if(rl.mode==='before'&&now>_qcDayEnd(rl.before))return;
+      updates['userBadges/'+username+'/'+id]={at:now,by:'auto',note:'Auto: '+(rl.mode==='all'?'everyone who joins':'joined before '+rl.before)};
+    });
+    if(Object.keys(updates).length)await db.ref().update(updates);
+  }catch(e){console.warn('[signup-rules] badge apply skipped',e&&e.code||e);}
+}
+// Backfill a badge rule onto existing accounts: grants the badge to every
+// user whose createdAt matches (mode 'all' → everyone, 'before' → created
+// before the cutoff) and who doesn't have it yet. Returns grants written.
+async function _qcApplyBadgeRule(id,rule){
+  const [users,badges]=await Promise.all([
+    db.ref('users').once('value').catch(()=>null),
+    db.ref('userBadges').once('value').catch(()=>null)
+  ]);
+  const uMap=(users&&users.val())||{};
+  const bMap=(badges&&badges.val())||{};
+  const cut=_qcDayEnd(rule.before);
+  const updates={};
+  Object.entries(uMap).forEach(([u,d])=>{
+    if(!u)return;
+    if(id==='founder'&&String(u).toLowerCase()!=='treehouse')return;
+    if(bMap[u]&&bMap[u][id])return;
+    const created=(d&&d.createdAt)||0;
+    if(rule.mode==='all'||(rule.mode==='before'&&cut&&created<=cut)){
+      updates['userBadges/'+u+'/'+id]={at:Date.now(),by:'auto',note:'Auto: '+(rule.mode==='all'?'everyone who joins':'joined before '+(rule.before||''))};
+    }
+  });
+  if(Object.keys(updates).length)await db.ref().update(updates);
+  return Object.keys(updates).length;
+}
+
 function showRoleEditor(existing){
   const isBuiltIn=existing&&existing.isBuiltIn;
   const isOwner=me.role==='owner';
@@ -15654,6 +15816,17 @@ function showRoleEditor(existing){
       <div style="font-size:10px;color:var(--muted);font-family:var(--mono)">${esc(p.d)}</div>
     </div>
   </label>`;
+  // Assignment-rule option card (radio). `curAssign` mirrors r.assign so the
+  // markup + card highlight always agree with the stored rule.
+  const curAssign=r.assign||{};
+  const _assignMode=curAssign.mode||'none';
+  const _assignOpt=(val,title,desc)=>{
+    const on=_assignMode===val;
+    return `<label data-assignopt="${val}" style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:8px;border:1px solid ${on?'rgba(74,222,128,.5)':'rgba(255,255,255,.09)'};background:${on?'rgba(34,197,94,.08)':'rgba(0,0,0,.22)'};cursor:pointer;transition:border-color .15s ease,background .15s ease">
+      <input type="radio" name="croleAssign" value="${val}" ${on?'checked':''} style="margin-top:2px"/>
+      <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700">${title}</div><div style="font-size:10px;color:var(--muted);font-family:var(--mono)">${desc}</div></div>
+    </label>`;
+  };
   openModal({wide:true,html:`
     <div class="modal-title">${isBuiltIn?'Edit ':(existing?'Edit ':'New ')}Role${isBuiltIn?` — ${esc(r.name)}`:''}</div>
     <div class="modal-sub">${isBuiltIn?(isOwner?'Built-in role. Only the color can be changed.':'Built-in role — only the owner can edit it. Permissions and name are locked.'):'Custom role with its own color and permissions. Spaces allowed in the name.'}</div>
@@ -15672,6 +15845,17 @@ function showRoleEditor(existing){
       </div>
       <label class="modal-label" style="display:flex;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" id="croleMentionable" ${r.mentionable?'checked':''}${canEditMentionable?'':' disabled'}/> Allow members to mention this role</label>
       <label class="modal-label" style="display:flex;align-items:center;gap:10px;margin-top:8px"><input type="checkbox" id="croleHoist" ${r.hoist?'checked':''}${isBuiltIn?' disabled checked':''}/> Show this role separately from others</label>
+      <label class="modal-label" style="margin-top:16px">Role Assignment <span style="color:var(--muted);font-weight:400;font-size:10px">(who gets it automatically)</span></label>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px">
+        ${_assignOpt('none','Nobody','Only people you give it to manually')}
+        ${_assignOpt('all','Everyone who joins','Given to every member who joins this server')}
+        ${_assignOpt('before','Everyone who joins before a date','Given while they join before the cutoff — stops after that day')}
+      </div>
+      <div id="croleAssignDateWrap" style="display:${(r.assign||{}).mode==='before'?'flex':'none'};align-items:center;gap:10px;margin-top:8px">
+        <input type="date" id="croleAssignDate" class="modal-inp" value="${esc((r.assign||{}).before||'')}" style="padding:8px 10px;font-family:var(--mono);max-width:200px"/>
+        <span style="font-size:10px;color:var(--muted);font-family:var(--mono)">cutoff date (inclusive)</span>
+      </div>
+      <p style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:8px;line-height:1.5">Saving a rule applies it to existing members who match and don't have the role yet. Turning it off never removes the role from anyone.</p>
       <label class="modal-label" style="margin-top:14px">Hierarchy Level <span style="color:var(--muted);font-weight:400;font-size:10px">(higher = more authority)</span></label>
       <input class="modal-inp" id="croleLevelInp" type="number" min="1" max="99" value="${r.level||30}"${(isBuiltIn||!isOwner)?' disabled style="opacity:.6"':''}/>
       <div style="margin-top:14px;padding:10px;background:rgba(0,0,0,.3);border-radius:8px;border:1px solid rgba(255,255,255,.05)">
@@ -15703,6 +15887,10 @@ function showRoleEditor(existing){
         const mentionable=document.getElementById('croleMentionable').checked;
         const lvl=Math.max(1,Math.min(99,parseInt(document.getElementById('croleLevelInp').value)||30));
         const hoist=!!document.getElementById('croleHoist')?.checked;
+        // Assignment rule: nobody / everyone who joins / everyone before a date
+        const assignMode=(document.querySelector('input[name="croleAssign"]:checked')||{}).value||'none';
+        const assignBefore=(document.getElementById('croleAssignDate')||{}).value||'';
+        if(assignMode==='before'&&!assignBefore){toast('Pick a cutoff date for the assignment rule','error');return;}
         if(!name){toast('Role name required','error');return;}
         if(name.length<2){toast('Name too short','error');return;}
         if(name.toLowerCase()==='everyone'||name.toLowerCase()==='here'){toast('Reserved name','error');return;}
@@ -15710,7 +15898,7 @@ function showRoleEditor(existing){
         document.querySelectorAll('#crolePerms [data-permkey]').forEach(cb=>{if(cb.checked)perms[cb.dataset.permkey]=true;});
         const all=[...(srvData.customRoles||[])];
         const idx=all.findIndex(x=>x.id===r.id);
-        const newRole={id:r.id,name,color:colVal,mentionable,perms,level:lvl,hoist};
+        const newRole={id:r.id,name,color:colVal,mentionable,perms,level:lvl,hoist,assign:{mode:assignMode,before:assignMode==='before'?assignBefore:''}};
         const dupIdx=all.findIndex((x,i)=>i!==idx&&(x.name||'').toLowerCase()===name.toLowerCase());
         if(dupIdx>=0){toast('A role with that name already exists','error');return;}
         if(idx>=0)all[idx]=newRole;else all.push(newRole);
@@ -15718,7 +15906,17 @@ function showRoleEditor(existing){
           await db.ref('servers/'+G.srvId+'/customRoles').set(all);
           srvData.customRoles=all;
           await logAudit(idx>=0?'role_edit':'role_create',{target:'@'+name});
-          toast('Role saved','success');
+          // Backfill: apply the new rule to existing members who match and
+          // don't hold the role yet ('all' → everyone, 'before' → joined
+          // before the cutoff). Best-effort — a denied write keeps the save.
+          let _bfMsg='';
+          if(assignMode==='all'||assignMode==='before'){
+            try{
+              const n=await _qcBackfillRoleAssign(G.srvId,r.id,assignMode,assignBefore);
+              if(n)_bfMsg=' Given to '+n+' existing member'+(n===1?'':'s')+' who matched.';
+            }catch(bfe){console.warn('[role-assign] backfill failed',bfe);}
+          }
+          toast('Role saved.'+_bfMsg,'success');
           _back();
         }catch(e){console.error('role save failed',e);toast('Save failed: '+(e.message||'unknown'),'error');}
       }},
@@ -15752,6 +15950,23 @@ function showRoleEditor(existing){
     if(perms)perms.style.display=t==='crole-tab-perms'?'block':'none';
   };
   document.querySelectorAll('[data-croletab]').forEach(b=>b.addEventListener('click',()=>_switchRoleTab(b.dataset.croletab)));
+  // Assignment-rule radios: highlight the selected card + reveal the cutoff
+  // date input only for the "before a date" option.
+  const _paintAssignCards=mode=>{
+    document.querySelectorAll('[data-assignopt]').forEach(l=>{
+      const on=l.dataset.assignopt===mode;
+      l.style.borderColor=on?'rgba(74,222,128,.5)':'rgba(255,255,255,.09)';
+      l.style.background=on?'rgba(34,197,94,.08)':'rgba(0,0,0,.22)';
+    });
+    const wrap=document.getElementById('croleAssignDateWrap');
+    if(wrap)wrap.style.display=mode==='before'?'flex':'none';
+  };
+  document.querySelectorAll('input[name="croleAssign"]').forEach(r=>{
+    r.addEventListener('change',()=>_paintAssignCards(r.value));
+    // Clicking anywhere on the card (label) should also select the radio —
+    // the native label behavior handles that; just keep visuals in sync.
+  });
+  _paintAssignCards(_assignMode);
   // Live count of enabled permissions
   const _permCount=document.getElementById('crolePermCount');
   const _updCount=()=>{if(_permCount){const n=document.querySelectorAll('#crolePerms [data-permkey]:checked').length;_permCount.textContent=n?n+' enabled':'';}};
@@ -16485,8 +16700,14 @@ function showJoinServer(){
       if(vErr){toast(vErr,'error');return;}
       const requiresApp=!!foundData.requireApplication&&found!==QS_ID;
       if(!requiresApp){
+        // Auto-assignment: roles whose rule says "everyone who joins" or
+        // "joins before a date" (cutoff still in the future) come along with
+        // the membership write itself.
+        const _autoIds=_qcJoinRoleIds(foundData,Date.now());
+        const _mRec={role:'member',joinedAt:Date.now()};
+        if(_autoIds.length)_mRec.customRoles=_autoIds;
         await db.ref().update({
-          ['servers/'+found+'/members/'+me.username]:{role:'member',joinedAt:Date.now()},
+          ['servers/'+found+'/members/'+me.username]:_mRec,
           ['userServers/'+me.username+'/'+found]:true
         });
         try{await db.ref('audit/'+found).push({action:'member_join',by:me.username,ts:Date.now(),target:me.username});}catch(e){}
@@ -16569,8 +16790,13 @@ async function approveServerApplication(srvId,username){
     if(!apSnap.exists()){toast('Application not found','error');return;}
     const srvSnap=await db.ref('servers/'+srvId).once('value');
     const srvName=(srvSnap.val()||{}).name||'';
+    // Auto-assignment rules travel with the membership write (same as the
+    // direct-join path): all-joiner roles + before-date roles still in window.
+    const _autoIds=_qcJoinRoleIds(srvSnap.val()||{},Date.now());
+    const _mRec={role:'member',joinedAt:Date.now()};
+    if(_autoIds.length)_mRec.customRoles=_autoIds;
     const updates={};
-    updates['servers/'+srvId+'/members/'+username]={role:'member',joinedAt:Date.now()};
+    updates['servers/'+srvId+'/members/'+username]=_mRec;
     updates['userServers/'+username+'/'+srvId]=true;
     updates['servers/'+srvId+'/pendingApps/'+username]=null;
     updates['serverApplications/'+username+'/'+srvId]={status:'approved',decidedBy:me.username,decidedAt:Date.now(),srvId,serverName:srvName};
@@ -26956,6 +27182,77 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
       };
       user.onkeydown = e => { if (e.key === 'Enter') load(); };
       body.append(h('div', { class: 'sd-row' }, user, btn('Show badges', load, 'on')), out);
+      /* ── Grant rules: nobody / everyone who joins / before a date ──
+         Same three modes as server roles. Rules apply to every new account
+         at signup (self-write, best-effort) and are backfilled the moment
+         they're saved — plus a silent re-apply when this tab opens, which
+         catches accounts whose own signup write was denied by rules. */
+      const rulesBox = h('div', {});
+      body.append(rulesBox);
+      const paintRules = async syncNote => {
+        const rules = (await tryGet('badgeRules')) || {};
+        const ids = Object.keys(catalogue).filter(id => id !== 'founder');
+        const esc15 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let html = '<h3 style="margin:22px 0 4px;font-size:15px">Grant rules</h3>' +
+          '<p class="sd-m" style="margin-bottom:10px">Who gets each badge automatically. <b>Everyone who joins</b> → every new account. <b>Before a date</b> → accounts created before that day. <b>Nobody</b> → give to people specifically. Saving a rule gives it to existing accounts that match and don\u2019t have it yet.</p>' +
+          (syncNote ? '<div class="sd-m" style="color:#4ade80;margin-bottom:8px">' + syncNote + '</div>' : '');
+        ids.forEach(id => {
+          const b = catalogue[id];
+          const rl = rules[id] || {};
+          const mode = rl.mode || 'none';
+          const opt = (m, label) => '<label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer"><input type="radio" name="br_' + esc15(id) + '" value="' + m + '"' + (mode === m ? ' checked' : '') + '/>' + label + '</label>';
+          html += '<div style="display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px;margin:0 0 10px;padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.02)">' +
+            '<div style="flex:1;min-width:170px"><div style="font-weight:700;font-size:12.5px;color:' + (b.color || '#fff') + '">' + esc15(b.name) + ' <span style="font-size:10px">' + esc15(b.emoji || '') + '</span></div>' +
+            '<div style="font-size:10px;opacity:.7">' + esc15(b.desc || '') + '</div></div>' +
+            '<div style="display:flex;flex-direction:column;gap:5px;min-width:250px">' +
+            opt('none', 'Nobody — give to people specifically') +
+            opt('all', 'Everyone who joins') +
+            opt('before', 'Everyone who joins before') +
+            '<div data-bdate="' + esc15(id) + '" style="display:' + (mode === 'before' ? 'flex' : 'none') + ';align-items:center;gap:8px">' +
+            '<input type="date" class="sd-in" id="brd_' + esc15(id) + '" value="' + esc15(rl.before || '') + '" style="padding:5px 8px;width:150px;box-sizing:border-box"/>' +
+            '<small style="opacity:.7">cutoff (inclusive)</small></div>' +
+            (rl.by ? '<div style="font-size:9.5px;opacity:.6">last set by @' + esc15(rl.by) + '</div>' : '') +
+            '</div><button class="sd-btn" data-brsave="' + esc15(id) + '" type="button" style="align-self:center">Save</button></div>';
+        });
+        rulesBox.innerHTML = html;
+        rulesBox.querySelectorAll('input[type=radio][name^="br_"]').forEach(r => {
+          r.addEventListener('change', () => {
+            const wrap = rulesBox.querySelector('[data-bdate="' + r.name.slice(3) + '"]');
+            if (wrap) wrap.style.display = r.value === 'before' ? 'flex' : 'none';
+          });
+        });
+        rulesBox.querySelectorAll('[data-brsave]').forEach(el => {
+          el.onclick = async () => {
+            const id = el.dataset.brsave;
+            const picked = rulesBox.querySelector('input[name="br_' + id + '"]:checked');
+            const mode = (picked && picked.value) || 'none';
+            const dEl = rulesBox.querySelector('#brd_' + id);
+            const before = (dEl && dEl.value) || '';
+            if (mode === 'before' && !before) { toast('Pick a cutoff date first', 'error'); return; }
+            const rec = { mode, before: mode === 'before' ? before : '', by: me.username, at: Date.now() };
+            try {
+              await db.ref('badgeRules/' + id).set(rec);
+              let n = 0;
+              if (mode === 'all' || mode === 'before') { try { n = await _qcApplyBadgeRule(id, rec); } catch (e) { console.warn('[badge-rules] backfill failed', e && e.message); } }
+              logAction('set the ' + (catalogue[id] || {}).name + ' badge rule to ' + mode + (mode === 'before' ? ' ' + before : ''), null);
+              toast(n ? 'Rule saved — given to ' + n + ' account' + (n === 1 ? '' : 's') + ' missing it' : 'Rule saved', 'success');
+              paintRules(n ? 'Last backfill: ' + n + ' account' + (n === 1 ? '' : 's') + ' updated.' : '');
+            } catch (e) { toast('Save failed: ' + (e.message || e.code), 'error'); }
+          };
+        });
+      };
+      (async () => {
+        let synced = 0;
+        try {
+          const rules = (await tryGet('badgeRules')) || {};
+          for (const [id, rl] of Object.entries(rules)) {
+            if (!rl || (rl.mode !== 'all' && rl.mode !== 'before')) continue;
+            if (rl.mode === 'before' && !_qcDayEnd(rl.before)) continue;
+            try { synced += await _qcApplyBadgeRule(id, rl); } catch (e) {}
+          }
+        } catch (e) { console.warn('[badge-rules] sync skipped', e && e.message); }
+        paintRules(synced ? 'Re-applied on open: ' + synced + ' account' + (synced === 1 ? '' : 's') + ' updated.' : '');
+      })();
     } },
     { id: 'log', label: 'Moderation log', ic: 'fa-scroll', min: 1, sub: 'Staff actions from this dashboard, newest first.', async render(body) {
       const snap = await db.ref('modLog').limitToLast(150).once('value');
