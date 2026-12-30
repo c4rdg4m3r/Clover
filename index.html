@@ -7758,6 +7758,8 @@ async function loadSrvData(){
         }
         // Always rebuild the rail too — server icon/name might have changed
         buildRail();
+        // Role/membership changes repaint chat names with the new colors.
+        try{window.qcRepaintRoleColors&&window.qcRepaintRoleColors();}catch(e){}
         window.qcRefreshComposer&&window.qcRefreshComposer();
       }catch(e){}
     },60);
@@ -14969,6 +14971,42 @@ function roleColorFor(username){
   return (best&&best.color)||hue(username);
 }
 
+// Repaint every already-rendered chat-message author name with the CURRENT
+// role color. The color used to be baked into the markup at render time, so
+// giving someone a role left their existing messages the old color until the
+// channel was re-opened. Called whenever server roles/members change.
+function qcRepaintRoleColors(){
+  try{
+    if(typeof G==='undefined'||!G||G.view!=='server')return;
+    document.querySelectorAll('#msgs .msg-author[data-profile]').forEach(el=>{
+      const u=el.dataset.profile;
+      if(!u)return;
+      el.style.color=roleColorFor(u);
+    });
+  }catch(e){}
+}
+window.qcRepaintRoleColors=qcRepaintRoleColors;
+
+// Profile-card name color (Discord-style): the member's highest role color
+// inside the current server — but ONLY when they actually hold a
+// distinguishing role (a custom role, a staff rank, or a server-recolored
+// built-in). Plain members keep their own profile text color so every card
+// doesn't just turn the base-member green.
+function qcProfileRoleColor(username){
+  try{
+    if(typeof G==='undefined'||!G||G.view!=='server'||!G.srvId||!srvData||!srvData.members)return null;
+    const m=srvData.members[username];
+    if(!m)return null;
+    if((m.customRoles||[]).length)return roleColorFor(username);
+    const rawBaseKey=m.role||'member';
+    const isActualOwner=String(username).toLowerCase()===String(OWNER||'').toLowerCase();
+    const baseKey=(rawBaseKey==='owner'&&!isActualOwner)?'member':rawBaseKey;
+    if(baseKey!=='member'||((srvData.builtinColors||{})[baseKey]))return roleColorFor(username);
+    return null;
+  }catch(e){return null;}
+}
+window.qcProfileRoleColor=qcProfileRoleColor;
+
 function _allRolesOrdered(){
   const built=Object.entries(ROLES).map(([key,r])=>({
     id:'__'+key,builtInKey:key,isBuiltIn:true,
@@ -15220,6 +15258,7 @@ function showRoleAssigner(role){
     const next=give?cur.concat([role.id]):cur.filter(x=>x!==role.id);
     try{await ref.set(next);}catch(e){toast('Could not update the role: '+(e.message||e.code||'error'),'error');return;}
     if(srvData.members[u])srvData.members[u].customRoles=next;
+    try{window.qcRepaintRoleColors&&window.qcRepaintRoleColors();}catch(e){}
     try{await logAudit('role_change',{target:u,role:role.name,change:give?'assigned':'removed'});}catch(e){}
     try{qnotify(u,'You were '+(give?'given the "'+role.name+'" role in':'removed from the "'+role.name+'" role in')+' '+(srvData.name||'a server')+'.'+(give?'':' '),(give?'success':'info'));}catch(e){}
     toast((give?'Gave':'Removed from')+' @'+u+': '+role.name,'success');
@@ -15619,6 +15658,7 @@ function showMemberRolePicker(username,q){
             if(window._pendingBaseRole)srvData.members[username].role=window._pendingBaseRole;
             srvData.members[username].customRoles=newList;
           }
+          try{window.qcRepaintRoleColors&&window.qcRepaintRoleColors();}catch(e){}
           if(window._pendingBaseRole&&window._pendingBaseRole!==curRole){
             await logAudit('role_change',{target:username,role:window._pendingBaseRole});
           }
@@ -16615,6 +16655,9 @@ function showProfile(username,pv){
       }).catch(()=>'member'):Promise.resolve(ud.role==='owner'&&username!==OWNER?'member':(ud.role||'member'));
       roleProm.then(role=>{
         const rd=ROLES[role]||ROLES.member;
+        // Discord-style: the member's highest role color (server context only,
+        // and only when they hold a distinguishing role).
+        const roleNameCol=qcProfileRoleColor(username);
         const canMod=!isSelf&&inServer()&&(hasPerm('kickMembers')||hasPerm('banMembers')||hasPerm('timeoutMembers'));
         const tLvl=rd.level;
         const mLvl=(ROLES[me.role]||ROLES.member).level;
@@ -16672,7 +16715,7 @@ function showProfile(username,pv){
                   <span class="qcp-dot" style="background:${stColor(st)};box-shadow:0 0 0 3px ${cardBgEff}" title="${stLabel(st)}"></span>
                 </div>
                 <div class="qcp-id">
-                  <div class="qcp-name" style="color:${cardText||'#fff'};text-shadow:0 0 12px ${_alphaHex(accent,.35)}">${esc(dn)}</div>
+                  <div class="qcp-name" style="${roleNameCol?`--profile-text:${roleNameCol};`:''}color:${roleNameCol||cardText||'#fff'};text-shadow:0 0 12px ${_alphaHex(accent,.35)}">${esc(dn)}</div>
                   <div class="qcp-handle">
                     <span style="color:${accent};font-weight:700">@${esc(username)}</span>
                     ${pron?`<span class="qcp-sep">·</span><span style="opacity:.72">${esc(pron)}</span>`:''}
