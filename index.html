@@ -4389,6 +4389,26 @@
             font-family: var(--mono)
         }
 
+        /* Profile-card role pills: keep the ✕ / + affordances from being
+           recolored by the card-wide `button{color:var(--profile-text)!important}`
+           rules — the ✕ inherits the pill's own role color, the + stays green. */
+        .qcp-card .role-pill button {
+            color: inherit !important;
+        }
+
+        .qcp-card #qcpAddRoleBtn {
+            color: #4ade80 !important;
+        }
+
+        /* Pill TEXT renders in the role's own color. The card's later
+           `… .role-pill { color: var(--profile-text,#fff) !important }` rule
+           would flatten every pill to white, so the color rides a pill-scoped
+           custom property (--qc-rc, set inline per pill) and this rule — one
+           class more specific — outranks it. */
+        html body :is(#modalBox.profile,#qcLiveCard) .qcp-pills .role-pill {
+            color: var(--qc-rc, #fff) !important;
+        }
+
         .color-swatches {
             display: flex;
             flex-wrap: wrap;
@@ -17362,6 +17382,14 @@ function showProfile(username,pv){
         // Discord-style: the member's highest role color (server context only,
         // and only when they hold a distinguishing role).
         const roleNameCol=qcProfileRoleColor(username);
+        // Hierarchy-ordered roles for the pill row. The plain "Member"
+        // (@everyone) rank never gets a pill — only distinguishing ranks
+        // (owner/admin/officer/moderator, or a custom-colored member rank)
+        // and custom roles render. The USERNAME takes the highest held
+        // role's color, same source as the first pill.
+        const _qcProfRoles=(inServer()?_qcMemberRoles(username,_memberRec):[])
+          .filter(r=>!(r.isBuiltIn&&r.builtInKey==='member'&&!((srvData.builtinColors||{})['member'])));
+        const _qcNameCol=_qcProfRoles.length?_qcProfRoles[0].color:roleNameCol;
         const canMod=!isSelf&&inServer()&&(hasPerm('kickMembers')||hasPerm('banMembers')||hasPerm('timeoutMembers'));
         const tLvl=rd.level;
         const mLvl=(ROLES[me.role]||ROLES.member).level;
@@ -17419,7 +17447,7 @@ function showProfile(username,pv){
                   <span class="qcp-dot" style="background:${stColor(st)};box-shadow:0 0 0 3px ${cardBgEff}" title="${stLabel(st)}"></span>
                 </div>
                 <div class="qcp-id">
-                  <div class="qcp-name" style="${roleNameCol?`--profile-text:${roleNameCol};`:''}color:${roleNameCol||cardText||'#fff'};text-shadow:0 0 12px ${_alphaHex(accent,.35)}">${esc(dn)}</div>
+                  <div class="qcp-name" style="${_qcNameCol?`--profile-text:${_qcNameCol};`:''}color:${_qcNameCol||cardText||'#fff'};text-shadow:0 0 12px ${_alphaHex(accent,.35)}">${esc(dn)}</div>
                   <div class="qcp-handle">
                     <span style="color:${accent};font-weight:700">@${esc(username)}</span>
                     ${pron?`<span class="qcp-sep">·</span><span style="opacity:.72">${esc(pron)}</span>`:''}
@@ -17430,25 +17458,27 @@ function showProfile(username,pv){
               </div>
               <div class="qcp-pills">
                 ${(()=>{
-                  // All held roles in hierarchy order (server context); the X /
+                  // _qcProfRoles (captured above): every held role in
+                  // hierarchy order, with the plain Member rank filtered out.
+                  // Pill TEXT is the role's own color (Discord-style); the X /
                   // + affordances only render for viewers who pass the
-                  // hierarchy gates (see _qcCanManageRolesOf/_qcRoleToggleGate).
-                  const roles=inServer()?_qcMemberRoles(username,_memberRec):[];
+                  // hierarchy gates (_qcCanManageRolesOf/_qcRoleToggleGate).
+                  const roles=_qcProfRoles;
                   const canEdit=inServer()&&!isSelf&&_qcCanManageRolesOf(username);
-                  if(!roles.length)return `<span class="role-pill" style="background:${_alphaHex(rd.color,.13)};color:#fff;border:1px solid ${_alphaHex(rd.color,.45)}">${esc(rd.name)}</span>`;
+                  if(!roles.length)return '';
                   const pills=roles.map(r=>{
-                    const col=_alphaHex(r.color,.13),line=_alphaHex(r.color,.45);
+                    const tint=_alphaHex(r.color,.15),line=_alphaHex(r.color,.5);
                     const canX=!r.isBuiltIn&&canEdit&&_qcRoleToggleGate(username,r.level);
                     // data-crole marks pills the v12.1 decorator must NOT
                     // duplicate — it appends its own copy unless a pill with
                     // this attribute already exists.
-                    return `<span class="role-pill"${r.isBuiltIn?'':' data-crole="'+eattr(r.id)+'"'} style="background:${col};color:#fff;border:1px solid ${line}" title="${r.isBuiltIn?'Base rank — changed from the rank editor':esc(_qcRoleName(r.name))}">${esc(_qcRoleName(r.name))}${canX?`<button type="button" data-qcprx="${eattr(r.id)}" data-qcpru="${eattr(username)}" title="Remove role" style="background:none;border:none;color:inherit;cursor:pointer;margin-left:5px;padding:0 1px;font-size:10px;line-height:1;opacity:.75">✕</button>`:''}</span>`;
+                    return `<span class="role-pill"${r.isBuiltIn?'':' data-crole="'+eattr(r.id)+'"'} style="--qc-rc:${r.color};background:${tint};color:${r.color};border:1px solid ${line}" title="${r.isBuiltIn?'Base rank — changed from the rank editor':esc(_qcRoleName(r.name))}">${esc(_qcRoleName(r.name))}${canX?`<button type="button" data-qcprx="${eattr(r.id)}" data-qcpru="${eattr(username)}" title="Remove role" style="background:none;border:none;color:inherit;cursor:pointer;margin-left:5px;padding:0 1px;font-size:10px;line-height:1;opacity:.8">✕</button>`:''}</span>`;
                   }).join('');
                   return `${pills}${canEdit?`<button type="button" id="qcpAddRoleBtn" data-qcpuser="${eattr(username)}" title="Add / remove roles for @${esc(username)}" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px dashed rgba(74,222,128,.55);background:rgba(34,197,94,.08);color:#4ade80;font-size:11px;cursor:pointer;vertical-align:middle">+</button>`:''}`;
                 })()}
-                ${isBlocked?`<span class="role-pill" style="background:rgba(255,68,102,.14);color:#ff4466;border:1px solid rgba(255,68,102,.3)"><i class="fa-solid fa-ban" style="font-size:9px"></i> Blocked</span>`:''}
+                ${isBlocked?`<span class="role-pill" style="--qc-rc:#ff4466;background:rgba(255,68,102,.14);color:#ff4466;border:1px solid rgba(255,68,102,.3)"><i class="fa-solid fa-ban" style="font-size:9px"></i> Blocked</span>`:''}
               </div>
-              ${profTags.length?`<div class="qcp-pills">${profTags.slice(0,5).map(t=>`<span class="role-pill" style="background:${_alphaHex(tagColor,.13)};color:${tagColor};border:1px solid ${_alphaHex(tagColor,.35)}">${esc(t)}</span>`).join('')}</div>`:''}
+              ${profTags.length?`<div class="qcp-pills">${profTags.slice(0,5).map(t=>`<span class="role-pill" style="--qc-rc:${tagColor};background:${_alphaHex(tagColor,.13)};color:${tagColor};border:1px solid ${_alphaHex(tagColor,.35)}">${esc(t)}</span>`).join('')}</div>`:''}
               ${(badgeRecs.length&&window.qcBadgePill)?`<div class="qcp-pills qcp-badge-row" id="qcpBadgeRow" aria-label="User badges">${badgeRecs.slice(0,8).map(id=>window.qcBadgePill(id,ud.badges[id]||{})).join('')}</div>`:''}
               ${ud.customStatus?`<div class="qcp-status" style="border-left-color:${accent};background:linear-gradient(135deg,${_alphaHex(accent,.1)},${_alphaHex(ringColor,.06)})">${esc(ud.customStatus)}</div>`:''}
               ${ud.musicVisible?`<div class="qcp-status" style="border-left-color:${accent};display:flex;align-items:center;gap:8px"><i class="fa-solid fa-music"></i><span>${ud.musicTrack?`Listening to <strong>${esc(ud.musicTrack)}</strong>`:'Not listening to anything'}</span></div>`:''}
