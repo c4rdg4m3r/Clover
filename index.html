@@ -19740,7 +19740,16 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       const held = Object.values((((srvData.members || {})[u]) || {}).customRoles || []);
       const roles = (srvData.customRoles || []).filter(r => held.includes(r.id));
       const first = card.querySelector('.qcp-pills');
-      if (first) roles.forEach(r => { if (first.querySelector('[data-crole="' + CSS.escape(r.id) + '"]')) return; const col = /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#22c55e'; const pill = document.createElement('span'); pill.className = 'role-pill'; pill.dataset.crole = r.id; pill.style.cssText = 'color:#fff;background:' + col + '33;border:1px solid ' + col; pill.textContent = r.name; first.appendChild(pill); });
+      if (first) roles.forEach(r => {
+        if (first.querySelector('[data-crole="' + CSS.escape(r.id) + '"]')) return;
+        /* A custom role whose DISPLAY NAME matches a pill already in the row
+           (e.g. a custom "Owner" role next to the built-in Owner rank) renders
+           as a duplicate "Owner Owner" — the profile showed two identical
+           pills. The base-rank pill is authoritative, so skip the copy. */
+        const nm = String(r.name || '').trim().toLowerCase();
+        if (nm && Array.from(first.querySelectorAll('.role-pill')).some(p => p.textContent.trim().toLowerCase() === nm)) return;
+        const col = /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#22c55e'; const pill = document.createElement('span'); pill.className = 'role-pill'; pill.dataset.crole = r.id; pill.style.cssText = 'color:#fff;background:' + col + '33;border:1px solid ' + col; pill.textContent = r.name; first.appendChild(pill);
+      });
     }
     // Identity extras: badges. (Pronouns render ONCE in the card header —
     // this decorate-time copy used to duplicate them into a second section.)
