@@ -5466,6 +5466,22 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{posit
   border-radius:50%!important;object-fit:cover!important;
 }
 </style>
+<!-- Keep the sign-in form hidden while Firebase restores an existing session. -->
+<script>document.documentElement.classList.add('qc-auth-pending');</script>
+<style id="qc-auth-session-restore">
+  html.qc-auth-pending #auth{visibility:hidden!important;pointer-events:none!important}
+  html.qc-auth-pending body::before{
+    content:"CLOVER";position:fixed;inset:0;z-index:2147483000;
+    display:flex;align-items:center;justify-content:center;
+    background:#07120b;color:#d9fbe5;font:800 20px/1 system-ui,sans-serif;
+    letter-spacing:7px;
+  }
+  html.qc-auth-pending body::after{
+    content:"Restoring your session…";position:fixed;left:0;right:0;top:calc(50% + 34px);
+    z-index:2147483001;text-align:center;color:#8eaa98;
+    font:500 11px/1.4 system-ui,sans-serif;letter-spacing:1px;
+  }
+</style>
 </head>
 
 <body>
@@ -6002,8 +6018,10 @@ async function qcRequestMemberNumber(source) {
   };
 })();
 const db=firebase.database(),auth=firebase.auth(),storage=null; // Realtime Database only; Firebase Storage is not enabled.
-// Persist auth across reloads / tabs so we stay signed in
-try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){console.warn('persistence set failed',e);}
+// Persist Firebase sessions across reloads and wait for the setting before resolving startup auth.
+const _authPersistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>{
+  console.warn('[auth] persistence setup failed; using Firebase default',e);
+});
 
 // ─── CONSTANTS ───
 const PALETTE=['#22c55e','#4ade80','#16a34a','#10b981','#4ade80','#fbbf24','#34d399','#f97316','#a7f3d0','#22c55e'];
@@ -6962,6 +6980,7 @@ function _qcBannedScreen(info){
 let _bootRunning=false;
 async function boot(){
   if(booted||_bootRunning)return;
+  document.documentElement.classList.remove('qc-auth-pending');
   booted=true;_bootRunning=true;
   // Terms-of-Service consent gate — runs for fresh logins, registrations
   // and for every existing account once after a major ToS update.
@@ -18669,6 +18688,7 @@ function showPingPopup(d){
 
 // ─── AUTH STATE ───
 auth.onAuthStateChanged(async user=>{
+  try{await _authPersistenceReady;}catch(e){}
   if(user&&!booted&&!me.username){
     // During email/password signup, Firebase fires this callback immediately
     // after Auth creates the account, before doAuth() has finished writing
@@ -18725,6 +18745,7 @@ auth.onAuthStateChanged(async user=>{
       auth.signOut();
     }
   }else if(!user){
+    document.documentElement.classList.remove('qc-auth-pending');
     try{localStorage.removeItem('qc_session');}catch(e){}
     // Tear down all live listeners on sign-out so the next user doesn't
     // inherit them (would leak data + fire callbacks for the wrong account).
@@ -21977,7 +21998,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   let _chipObsTimer = null;
   try {
     new MutationObserver(() => {
-      if (G.view !== 'server' || !G.srvId) return;
+      if (typeof G === 'undefined' || G.view !== 'server' || !G.srvId) return;
       if (_chipObsTimer) return;
       _chipObsTimer = setTimeout(() => {
         _chipObsTimer = null;
