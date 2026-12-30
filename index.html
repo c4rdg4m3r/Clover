@@ -5573,6 +5573,45 @@ html,body{min-height:100%;max-width:100%;overflow-x:hidden}
 #modalBox #s-account{display:none!important}
 #modalBox #s-account.on{display:block!important}
 </style>
+<style id="clover-settings-single-panel-fix">
+/* Only the selected top-level User Settings panel may be visible. */
+#modalBox .settings-panels>.settings-panel{display:none!important}
+#modalBox .settings-panels>.settings-panel.on{display:block!important}
+</style>
+<script id="clover-settings-single-panel-runtime">
+(function(){
+ if(window.__cloverSingleSettingsPanelFix)return;
+ window.__cloverSingleSettingsPanelFix=true;
+ function showOnly(id){
+   var root=document.querySelector('#modalBox .settings-panels');
+   if(!root||!id)return;
+   var target=root.querySelector(':scope > .settings-panel#'+CSS.escape(id));
+   if(!target)return;
+   root.querySelectorAll(':scope > .settings-panel').forEach(function(panel){
+     var active=panel===target;
+     panel.classList.toggle('on',active);
+     panel.style.setProperty('display',active?'block':'none','important');
+     panel.setAttribute('aria-hidden',active?'false':'true');
+   });
+   document.querySelectorAll('#modalBox .stabs .stab[data-stab]').forEach(function(tab){
+     tab.classList.toggle('on',tab.dataset.stab===id);
+   });
+ }
+ document.addEventListener('click',function(event){
+   var tab=event.target.closest('#modalBox .stabs .stab[data-stab]');
+   if(!tab)return;
+   var id=tab.dataset.stab;
+   Promise.resolve().then(function(){showOnly(id);});
+ });
+ document.addEventListener('DOMContentLoaded',function(){
+   var root=document.querySelector('#modalBox .settings-panels');
+   if(!root)return;
+   var active=root.querySelector(':scope > .settings-panel.on');
+   if(active)showOnly(active.id);
+ });
+ window.qcShowOnlySettingsPanel=showOnly;
+})();
+</script>
 </head>
 
 <body>
