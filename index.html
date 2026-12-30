@@ -5501,13 +5501,15 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{posit
 #modalBox.fullscreen .settings-panels > #s-account .acc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:900px){#modalBox.fullscreen .settings-panels > #s-account .acc-layout{grid-template-columns:minmax(0,1fr)}#modalBox.fullscreen .settings-panels > #s-account .acc-right{position:static;grid-row:1}#modalBox.fullscreen .settings-panels > #s-account .acc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#modalBox.fullscreen .settings-panels > #s-account .acc-stats{grid-template-columns:minmax(0,1fr)}}
-</style>\n<style id="clover-my-account-layout-visibility">
+</style>
+<style id="clover-my-account-layout-visibility">
 .modal-box.fullscreen .settings-panels > #s-account{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
 .modal-box.fullscreen .settings-panels > #s-account .acc-layout{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(320px,410px)!important;gap:22px!important;align-items:start!important;width:100%!important;max-width:none!important;box-sizing:border-box!important}
 .modal-box.fullscreen .settings-panels > #s-account .acc-left{display:block!important;min-width:0!important}
 .modal-box.fullscreen .settings-panels > #s-account .acc-right{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important;position:sticky!important;top:18px!important;grid-column:2!important;grid-row:1!important}
 @media(max-width:900px){.modal-box.fullscreen .settings-panels > #s-account .acc-layout{grid-template-columns:minmax(0,1fr)!important}.modal-box.fullscreen .settings-panels > #s-account .acc-right{grid-column:1!important;grid-row:1!important;position:static!important}}
-</style>\n<style id="clover-account-preview-force">
+</style>
+<style id="clover-account-preview-force">
 /* My Account: force a real two-column layout inside the Account tab itself. */
 #modalBox #s-account{
  display:block!important;
@@ -5548,7 +5550,25 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-banner .qcp-banner-media{posit
  #modalBox #s-account .acc-layout{grid-template-columns:minmax(0,1fr)!important}
  #modalBox #s-account .acc-right{position:relative!important;grid-column:1!important;grid-row:1!important}
 }
-</style></head>
+</style><style id="clover-viewport-fit-fix">
+html,body{min-height:100%;max-width:100%;overflow-x:hidden}
+#modalBox.fullscreen{
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-height:100vh!important;max-height:100dvh!important;
+ box-sizing:border-box!important;overflow:hidden!important;
+}
+#modalBox.fullscreen .settings-body{flex:1 1 auto!important;min-height:0!important;height:0!important;overflow:hidden!important}
+#modalBox.fullscreen .settings-panels,#modalBox.fullscreen .stabs{min-height:0!important;overscroll-behavior:contain}
+#modalBox.fullscreen .settings-panels{height:100%!important;overflow-y:auto!important;padding-bottom:max(28px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+#modalBox.fullscreen .settings-panel{padding-bottom:20px!important}
+#modalBox.fullscreen .modal-footer{flex:0 0 auto!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}
+@media(max-height:760px){
+ #modalBox.fullscreen .settings-panels{padding-top:20px!important;padding-bottom:24px!important}
+ #modalBox.fullscreen .stabs{padding-top:14px!important;padding-bottom:14px!important}
+ #modalBox.fullscreen .modal-footer{padding-top:9px!important;padding-bottom:9px!important}
+}
+</style>
+</head>
 
 <body>
 
