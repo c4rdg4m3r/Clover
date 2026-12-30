@@ -11420,12 +11420,16 @@ async function _renderReactionRolesPanel(ch,feedEl){
     const myMember=(srvData.members||{})[me.username]||{};
     const myCustomRoles=new Set(myMember.customRoles||[]);
     panelsBox.innerHTML=panels.map(p=>{
-      const accent=p.color||'#22c55e';
+      // Render-time validation: panel + role colors come from the database
+      // (panels/roles are user-writable via the editors), so anything that
+      // isn't a clean #rrggbb falls back before touching style="…".
+      const accent=_qcHex(p.color);
       const buttons=(p.buttons||[]).map((btn,i)=>{
         const role=(srvData.customRoles||[]).find(r=>r.id===btn.roleId);
         if(!role)return `<button class="btn-ghost" disabled style="padding:8px 14px;font-size:11px;opacity:.5">${esc(btn.label||'?')} (deleted role)</button>`;
+        const rc=_qcHex(role.color);
         const have=myCustomRoles.has(role.id);
-        return `<button data-rrclick="${eattr(p.id)}" data-rridx="${i}" style="padding:8px 14px;font-size:11px;font-weight:700;border:1px solid ${have?role.color:'rgba(255,255,255,.15)'};background:${have?role.color+'22':'rgba(0,0,0,.3)'};color:${have?role.color:'#fff'};border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:var(--grotesk);transition:all .15s"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${role.color};box-shadow:0 0 6px ${role.color}"></span>${esc(btn.label||role.name)}${have?' <i class="fa-solid fa-check" style="font-size:9px"></i>':''}</button>`;
+        return `<button data-rrclick="${eattr(p.id)}" data-rridx="${i}" style="padding:8px 14px;font-size:11px;font-weight:700;border:1px solid ${have?rc:'rgba(255,255,255,.15)'};background:${have?rc+'22':'rgba(0,0,0,.3)'};color:${have?rc:'#fff'};border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:var(--grotesk);transition:all .15s"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${rc};box-shadow:0 0 6px ${rc}"></span>${esc(btn.label||_qcRoleName(role.name))}${have?' <i class="fa-solid fa-check" style="font-size:9px"></i>':''}</button>`;
       }).join('');
       return `<div style="padding:18px;background:rgba(7,20,12,.6);border:1px solid ${accent}33;border-left:4px solid ${accent};border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.3);position:relative">
         ${canManage?`<div style="position:absolute;top:10px;right:10px;display:flex;gap:4px"><button class="btn-ghost" data-rredit="${eattr(p.id)}" style="padding:4px 8px;font-size:10px"><i class="fa-solid fa-pen"></i></button><button class="btn-ghost" data-rrdel="${eattr(p.id)}" style="padding:4px 8px;font-size:10px;color:var(--rose)"><i class="fa-solid fa-trash"></i></button></div>`:''}
@@ -15295,6 +15299,180 @@ function styledName(username,displayName,baseColor){
   return escDn;
 }
 
+// ── ROLE UTILITIES + RENDER-TIME HARDENING ───────────────────────────────
+// Render-time validation for anything that came from the database. The
+// editors enforce these formats on WRITE, but a tampered/rogue write could
+// smuggle quotes or CSS metacharacters into style="…" attributes — every
+// render site now funnels colors through _qcHex and names get capped.
+const _qcHex=(c,fb)=>(/^#[0-9a-fA-F]{6}$/.test(String(c||''))?String(c):String(fb||'#22c55e'));
+const _qcRoleName=(n,l)=>String(n==null?'Role':n).slice(0,Math.min(l||60,60));
+
+// All roles a member holds (base rank + custom roles) in HIERARCHY ORDER —
+// highest level first, ties broken stable. Used by the profile pills, the
+// toggle modal and the hierarchy gates below.
+function _qcMemberRoles(username,memberData){
+  const m=(memberData!==undefined?memberData:((srvData&&srvData.members||{})[username]))||{};
+  if(!m)return [];
+  const isActualOwner=String(username||'').toLowerCase()===String(OWNER||'').toLowerCase();
+  const rawBaseKey=m.role||'member';
+  const baseKey=(rawBaseKey==='owner'&&!isActualOwner)?'member':rawBaseKey;
+  const list=[];
+  const base=ROLES[baseKey];
+  if(base){
+    list.push({id:'__'+baseKey,builtInKey:baseKey,isBuiltIn:true,
+      name:_qcRoleName(base.name,32),
+      color:_qcHex((srvData.builtinColors||{})[baseKey],base.color),
+      level:(srvData.builtinLevels&&typeof srvData.builtinLevels[baseKey]==='number')?srvData.builtinLevels[baseKey]:base.level});
+  }
+  const cur=Array.isArray(m.customRoles)?m.customRoles:(m.customRoles&&typeof m.customRoles==='object'?Object.keys(m.customRoles):[]);
+  (srvData&&srvData.customRoles||[]).forEach(r=>{
+    if(!r||!r.id||!cur.includes(r.id))return;
+    list.push({id:r.id,isBuiltIn:false,name:_qcRoleName(r.name),
+      color:_qcHex(r.color),
+      level:typeof r.level==='number'?r.level:30});
+  });
+  return list.sort((a,b)=>(b.level||0)-(a.level||0));
+}
+// Highest role level a member holds — the Discord "top role" used for gating.
+function _qcTopLevel(username,memberData){
+  return _qcMemberRoles(username,memberData).reduce((mx,r)=>Math.max(mx,r.level||0),0);
+}
+// Discord hierarchy gates for editing OTHER people's roles from a profile.
+//   _qcCanManageRolesOf(u) → may this viewer edit u's roles at all?
+//     platform owner: always yes (but never their own base rank from here)
+//     otherwise: needs manageRoles/manageServer AND a strictly higher top
+//     role than the target, and never themselves.
+function _qcCanManageRolesOf(username){
+  try{
+    if(!inServer()||!username)return false;
+    if(username===me.username)return false;
+    if(isPlatformOwner())return true;
+    if(!hasPerm('manageRoles')&&!hasPerm('manageServer'))return false;
+    return _qcTopLevel(me.username)>_qcTopLevel(username);
+  }catch(e){return false;}
+}
+// May this viewer add/remove role of `lvl` on target u? Discord's rule:
+// your top role must sit above BOTH the target's top role and the role
+// being touched. Built-in ranks are never editable from the profile (that's
+// the rank editor); the platform owner bypasses everything.
+function _qcRoleToggleGate(username,lvl){
+  try{
+    if(isPlatformOwner())return true;
+    const myTop=_qcTopLevel(me.username);
+    return myTop>_qcTopLevel(username)&&myTop>(lvl||0);
+  }catch(e){return false;}
+}
+
+// ── Profile role actions (X on the pill / "+" picker) ───────────────────
+// Both handlers re-verify permission + hierarchy IMMEDIATELY before the DB
+// write — the buttons being hidden is UX, not the security boundary.
+async function qcProfileRemoveRole(target,roleId){
+  if(!inServer())return;
+  const role=(srvData.customRoles||[]).find(r=>r&&r.id===roleId);
+  if(!role){toast('That role no longer exists','error');return;}
+  if(!_qcRoleToggleGate(target,typeof role.level==='number'?role.level:30)){
+    toast('You can only remove roles below your highest role, on members below you','error');return;
+  }
+  const ref=db.ref('servers/'+G.srvId+'/members/'+target+'/customRoles');
+  let cur=[];
+  try{cur=(await ref.once('value')).val()||[];if(!Array.isArray(cur))cur=Object.values(cur||{});}catch(e){}
+  if(!cur.includes(roleId)){toast('@'+target+' no longer has that role','info');return;}
+  const next=cur.filter(x=>x!==roleId);
+  try{
+    await ref.set(next);
+    if(srvData.members&&srvData.members[target])srvData.members[target].customRoles=next;
+    try{window.qcRepaintRoleColors&&window.qcRepaintRoleColors();}catch(e){}
+    try{await logAudit('role_change',{target:target,role:role.name,change:'removed',via:'profile'});}catch(e){}
+    try{qnotify(target,'You were removed from the "'+role.name+'" role in '+(srvData.name||'a server')+'.','info');}catch(e){}
+    toast('Removed '+role.name+' from @'+target,'success');
+    // Re-open the profile so the pills re-render without the removed role
+    try{closeModal();showProfile(target);}catch(e){}
+  }catch(e){toast('Could not remove the role: '+(e.message||e.code||'error'),'error');}
+}
+// Discord-style "Toggle role" modal (profile "+" button): every custom role
+// as a live toggle switch, gated by hierarchy, with a note for the ones
+// you're allowed to flip. Base ranks are excluded — those live in the rank
+// editor.
+function qcToggleRoleModal(target){
+  if(!inServer())return;
+  if(!_qcCanManageRolesOf(target)){
+    toast(isPlatformOwner()?'You cannot edit your own roles from here':'Your role isn\u2019t high enough to edit @'+target+'\u2019s roles','error');
+    return;
+  }
+  const roles=(srvData.customRoles||[]).slice().sort((a,b)=>(typeof b.level==='number'?b.level:30)-(typeof a.level==='number'?a.level:30));
+  const member=(srvData.members||{})[target]||{};
+  const held=new Set(Array.isArray(member.customRoles)?member.customRoles:(member.customRoles&&typeof member.customRoles==='object'?Object.keys(member.customRoles):[]));
+  const canAll=isPlatformOwner();
+  const dn=(window._userProfiles&&window._userProfiles[target]&&window._userProfiles[target].displayName)||target;
+  openModal({html:`
+    <div class="modal-title">Toggle role — ${esc(dn)}</div>
+    <div class="modal-sub">${canAll?'Platform owner — every role is editable.':'Only roles below your highest role, on a member below you.'}</div>
+    <div id="qcTRList" style="display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;margin-top:8px">
+      ${roles.map(r=>{
+        const lvl=typeof r.level==='number'?r.level:30;
+        const on=held.has(r.id);
+        const allowed=canAll||_qcRoleToggleGate(target,lvl);
+        const col=_qcHex(r.color);
+        return `<div data-trrow="${eattr(r.id)}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:1px solid ${on?_alphaHex(col,.5):'rgba(255,255,255,.08)'};background:${on?_alphaHex(col,.1):'rgba(0,0,0,.25)'};opacity:${allowed?'1':'.45'};cursor:${allowed?'pointer':'not-allowed'}">
+          <div style="width:12px;height:12px;border-radius:50%;background:${col};box-shadow:0 0 8px ${col}66;flex-shrink:0"></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12px;color:${col}">${esc(_qcRoleName(r.name))}</div><div style="font-size:10px;color:var(--muted);font-family:var(--mono)">level ${lvl}</div></div>
+          <label class="toggle"><input type="checkbox" data-tr="${eattr(r.id)}" data-trlvl="${lvl}" ${on?'checked':''}${allowed?'':' disabled'}/><span class="toggle-slider"></span></label>
+        </div>`;
+      }).join('')||'<div style="font-size:12px;color:var(--muted);text-align:center;padding:14px">This server has no custom roles yet.</div>'}
+    </div>`,
+    footer:[{label:'Done',cls:'btn-sub',fn:closeModal}]
+  });
+  document.querySelectorAll('#qcTRList input[data-tr]').forEach(cb=>{
+    cb.addEventListener('change',async()=>{
+      const roleId=cb.dataset.tr;
+      const lvl=parseInt(cb.dataset.trlvl,10)||30;
+      // Re-verify at write time: devtools could re-enable a disabled toggle.
+      if(!(isPlatformOwner()||_qcRoleToggleGate(target,lvl))){
+        cb.checked=!cb.checked;toast('Not allowed','error');return;
+      }
+      const give=cb.checked;
+      const ref=db.ref('servers/'+G.srvId+'/members/'+target+'/customRoles');
+      let cur=[];
+      try{cur=(await ref.once('value')).val()||[];if(!Array.isArray(cur))cur=Object.values(cur||{});}catch(e){}
+      const have=cur.includes(roleId);
+      if(give===have){return;} // state already matches
+      const next=give?cur.concat([roleId]):cur.filter(x=>x!==roleId);
+      try{
+        await ref.set(next);
+        if(srvData.members&&srvData.members[target])srvData.members[target].customRoles=next;
+        const r=(srvData.customRoles||[]).find(x=>x&&x.id===roleId);
+        try{await logAudit('role_change',{target:target,role:r?r.name:roleId,change:give?'assigned':'removed',via:'profile'});}catch(e){}
+        if(r)try{qnotify(target,'You were '+(give?'given the "'+r.name+'" role in':'removed from the "'+r.name+'" role in')+' '+(srvData.name||'a server')+'.',give?'success':'info');}catch(e){}
+        toast((give?'Gave ':'Removed ')+(r?r.name:'role')+(give?' to ':' from ')+'@'+target,'success');
+        // Sync the pill row styling in the open modal
+        const row=document.querySelector('[data-trrow="'+CSS.escape(roleId)+'"]');
+        if(row&&r){
+          const col=_qcHex(r.color);
+          row.style.borderColor=give?_alphaHex(col,.5):'rgba(255,255,255,.08)';
+          row.style.background=give?_alphaHex(col,.1):'rgba(0,0,0,.25)';
+        }
+        try{window.qcRepaintRoleColors&&window.qcRepaintRoleColors();}catch(e){}
+      }catch(e){
+        cb.checked=!cb.checked;
+        toast('Could not update the role: '+(e.message||e.code||'error'),'error');
+      }
+    });
+  });
+}
+
+// Delegated handlers for the profile role pills (✕ remove / + toggle).
+// Document-level + bound-once: survives every profile re-render, and the
+// action functions re-verify permission AND hierarchy before any write.
+if(!window._qcPillRolesBound){
+  window._qcPillRolesBound=true;
+  document.addEventListener('click',e=>{
+    const x=e.target.closest('[data-qcprx]');
+    if(x){e.preventDefault();e.stopPropagation();qcProfileRemoveRole(x.dataset.qcpru,x.dataset.qcprx);return;}
+    const add=e.target.closest('#qcpAddRoleBtn');
+    if(add){e.preventDefault();e.stopPropagation();qcToggleRoleModal(add.dataset.qcpuser||'');}
+  });
+}
+
 function roleColorFor(username){
   if(!username)return '#6b8f71';
   // Resolve the highest assigned role color, including the signed-in user.
@@ -15310,16 +15488,17 @@ function roleColorFor(username){
   const baseKey=(rawBaseKey==='owner'&&!isActualOwner)?'member':rawBaseKey;
   const base=ROLES[baseKey];
   if(base){
-    const baseCol=(srvData.builtinColors&&srvData.builtinColors[baseKey])||base.color;
+    const baseCol=_qcHex((srvData.builtinColors||{})[baseKey],base.color);
     best={level:(srvData.builtinLevels&&typeof srvData.builtinLevels[baseKey]==='number')?srvData.builtinLevels[baseKey]:(base.level||0),color:baseCol};
   }
   (m.customRoles||[]).forEach(rid=>{
     const r=(srvData.customRoles||[]).find(x=>x.id===rid);
     if(!r)return;
     const lvl=typeof r.level==='number'?r.level:30;
-    if(!best||lvl>best.level)best={level:lvl,color:r.color||'#22c55e'};
+    if(!best||lvl>best.level)best={level:lvl,color:_qcHex(r.color)};
   });
-  return (best&&best.color)||hue(username);
+  // Render-time guard: whatever won, only a validated #rrggbb leaves here.
+  return _qcHex(best&&best.color,hue(username));
 }
 
 // Repaint every already-rendered chat-message author name with the CURRENT
@@ -15362,14 +15541,14 @@ function _allRolesOrdered(){
   const built=Object.entries(ROLES).map(([key,r])=>({
     id:'__'+key,builtInKey:key,isBuiltIn:true,
     name:r.name,
-    color:(srvData.builtinColors&&srvData.builtinColors[key])||r.color,
+    color:_qcHex((srvData.builtinColors||{})[key],r.color),
     // Per-server level override (set via drag-reorder)
     level:(srvData.builtinLevels&&typeof srvData.builtinLevels[key]==='number')?srvData.builtinLevels[key]:r.level,
     perms:{...r.perms},mentionable:false,hoist:true
   }));
   const custom=(srvData.customRoles||[]).map((r,i)=>({
     id:r.id,isBuiltIn:false,
-    name:r.name,color:r.color||'#22c55e',
+    name:_qcRoleName(r.name),color:_qcHex(r.color),
     level:typeof r.level==='number'?r.level:(40-i),
     perms:r.perms||{},mentionable:r.mentionable!==false,
     hoist:!!r.hoist,
@@ -15561,6 +15740,9 @@ function loadCustomRolesList(){
 // prefer it over the hardcoded ROLES[key].color. Owner-only.
 async function _saveBuiltinColor(roleKey,color){
   if(me.username!==OWNER&&me.role!=='owner'){toast('Owner only','error');return false;}
+  // Write-time validation: never persist anything but a clean #rrggbb, and
+  // only for real built-in keys (blocks devtools-driven junk writes).
+  if(!ROLES[roleKey]||!/^#[0-9a-fA-F]{6}$/.test(String(color||''))){toast('Invalid color','error');return false;}
   try{
     await db.ref('servers/'+G.srvId+'/builtinColors/'+roleKey).set(color);
     srvData.builtinColors=srvData.builtinColors||{};
@@ -16101,17 +16283,24 @@ function showMemberRolePicker(username,q){
   // you can only hand out custom roles that sit below your own highest one
   const myTop=Math.max(myLvl,...(srvData.customRoles||[]).filter(r=>_myCustomRoleIds().includes(r.id)).map(r=>r.level||30));
   const customRoles=(srvData.customRoles||[]).filter(r=>iAmOwner||(r.level||30)<myTop);
+  // Discord-style target gate: you also can't edit someone whose TOP role
+  // (base + custom) is at or above yours — closing the "member with a
+  // high-level custom role edits an equal-ranked admin" hole the old
+  // base-role-only check left open.
+  const tTop=_qcTopLevel(username,mem);
+  const canTouch=iAmOwner||myTop>tTop;
   const tLvl=(ROLES[curRole]||ROLES.member).level;
   const isMe=username===me.username;
   // Which built-in ranks can this user assign?
   // - Owner can pick anything except transferring 'owner' through this UI
   //   (transfers go through the Transfer Ownership flow)
   // - Others can pick any rank STRICTLY below their own level
-  const canEditBase=!isMe&&(iAmOwner?curRole!=='owner':tLvl<myLvl);
+  const canEditBase=!isMe&&canTouch&&(iAmOwner?curRole!=='owner':tLvl<myLvl);
   const baseOpts=Object.keys(ROLES).filter(r=>{
     if(r==='owner')return false;
     return iAmOwner?true:(ROLES[r].level<myLvl);
   });
+  if(!canTouch&&!isMe){toast('Out of reach — @'+username+' outranks you','error');return;}
   openModal({wide:true,html:`<div class="modal-title">Roles — ${esc((window._userProfiles?.[username]||{}).displayName||username)}</div>
     <div class="modal-sub">Set their rank and toggle any custom roles. Permissions and color come from their highest role.</div>
 
@@ -16119,22 +16308,24 @@ function showMemberRolePicker(username,q){
       <div style="font-family:var(--grotesk);font-size:13px;font-weight:700;margin-bottom:8px">Base Rank</div>
       ${canEditBase?`<div style="display:flex;flex-wrap:wrap;gap:6px">${baseOpts.map(r=>{
         const rd=ROLES[r];
+        const rc=_qcHex((srvData.builtinColors||{})[r],rd.color);
         const on=r===curRole;
-        return `<button type="button" class="btn-ghost" data-base-role="${r}" style="padding:6px 12px;font-size:11px;border:1px solid ${on?rd.color:'rgba(34, 197, 94,.2)'};background:${on?rd.color+'22':'transparent'};color:${on?rd.color:'var(--text)'}">${esc(rd.name)}</button>`;
+        return `<button type="button" class="btn-ghost" data-base-role="${r}" style="padding:6px 12px;font-size:11px;border:1px solid ${on?rc:'rgba(34, 197, 94,.2)'};background:${on?rc+'22':'transparent'};color:${on?rc:'var(--text)'}">${esc(rd.name)}</button>`;
       }).join('')}</div>`:`<div style="font-size:12px;color:var(--muted);font-family:var(--mono)">${isMe?'You can\'t change your own rank.':(curRole==='owner'?'Server owner — locked.':'Out of reach — they outrank you.')}</div>`}
     </div>
 
     <div style="margin-top:14px;padding:12px;background:rgba(0,0,0,.3);border:1px solid rgba(34, 197, 94,.1);border-radius:10px">
       <div style="font-family:var(--grotesk);font-size:13px;font-weight:700;margin-bottom:8px">Custom Roles ${customRoles.length?'':'<span style="color:var(--muted);font-size:11px;font-weight:400">— none defined yet</span>'}</div>
-      ${customRoles.length?`<div id="memRolePickerList" style="display:flex;flex-direction:column;gap:6px">${customRoles.map(r=>`
-        <label class="perm-row" style="cursor:pointer;margin:0">
+      ${customRoles.length?`<div id="memRolePickerList" style="display:flex;flex-direction:column;gap:6px">${customRoles.map(r=>{
+        const rc=_qcHex(r.color);
+        return `<label class="perm-row" style="cursor:pointer;margin:0">
           <div style="display:flex;align-items:center;gap:10px">
-            <div style="width:14px;height:14px;border-radius:50%;background:${r.color};box-shadow:0 0 8px ${r.color}"></div>
-            <div><div class="perm-lbl" style="color:${r.color}">${esc(r.name)}</div><div class="perm-desc">${r.mentionable!==false?'Mentionable':'Not mentionable'}</div></div>
+            <div style="width:14px;height:14px;border-radius:50%;background:${rc};box-shadow:0 0 8px ${rc}"></div>
+            <div><div class="perm-lbl" style="color:${rc}">${esc(_qcRoleName(r.name))}</div><div class="perm-desc">${r.mentionable!==false?'Mentionable':'Not mentionable'}</div></div>
           </div>
           <label class="toggle"><input type="checkbox" data-crole-toggle="${esc(r.id)}" ${assigned.has(r.id)?'checked':''}/><span class="toggle-slider"></span></label>
-        </label>
-      `).join('')}</div>`:`<div style="font-size:11px;color:var(--muted);font-family:var(--mono)">Create one in the Roles tab.</div>`}
+        </label>`;
+      }).join('')}</div>`:`<div style="font-size:11px;color:var(--muted);font-family:var(--mono)">Create one in the Roles tab.</div>`}
     </div>`,
     footer:[
       {label:'Save',cls:'btn-sub',fn:async()=>{
@@ -17157,9 +17348,12 @@ function showProfile(username,pv){
       const dn=ud.displayName||username;
       // Only look up server role when we're actually in a server
       const roleRef=pRole;
+      // Full member record (customRoles etc.) — captured for the role pills.
+      let _memberRec=null;
       // Owner rank displays ONLY for @Treehouse; stale owner records and even
       // other servers' owners show as Member.
       const roleProm=roleRef?roleRef.then(s=>{
+        _memberRec=s?.val()||null;
         const r=s?.val()?.role||'member';
         return (r==='owner'&&username!==OWNER)?'member':r;
       }).catch(()=>'member'):Promise.resolve(ud.role==='owner'&&username!==OWNER?'member':(ud.role||'member'));
@@ -17235,7 +17429,23 @@ function showProfile(username,pv){
                 </div>
               </div>
               <div class="qcp-pills">
-                <span class="role-pill" style="background:${_alphaHex(rd.color,.13)};color:#fff;border:1px solid ${_alphaHex(rd.color,.45)}">${rd.name}</span>
+                ${(()=>{
+                  // All held roles in hierarchy order (server context); the X /
+                  // + affordances only render for viewers who pass the
+                  // hierarchy gates (see _qcCanManageRolesOf/_qcRoleToggleGate).
+                  const roles=inServer()?_qcMemberRoles(username,_memberRec):[];
+                  const canEdit=inServer()&&!isSelf&&_qcCanManageRolesOf(username);
+                  if(!roles.length)return `<span class="role-pill" style="background:${_alphaHex(rd.color,.13)};color:#fff;border:1px solid ${_alphaHex(rd.color,.45)}">${esc(rd.name)}</span>`;
+                  const pills=roles.map(r=>{
+                    const col=_alphaHex(r.color,.13),line=_alphaHex(r.color,.45);
+                    const canX=!r.isBuiltIn&&canEdit&&_qcRoleToggleGate(username,r.level);
+                    // data-crole marks pills the v12.1 decorator must NOT
+                    // duplicate — it appends its own copy unless a pill with
+                    // this attribute already exists.
+                    return `<span class="role-pill"${r.isBuiltIn?'':' data-crole="'+eattr(r.id)+'"'} style="background:${col};color:#fff;border:1px solid ${line}" title="${r.isBuiltIn?'Base rank — changed from the rank editor':esc(_qcRoleName(r.name))}">${esc(_qcRoleName(r.name))}${canX?`<button type="button" data-qcprx="${eattr(r.id)}" data-qcpru="${eattr(username)}" title="Remove role" style="background:none;border:none;color:inherit;cursor:pointer;margin-left:5px;padding:0 1px;font-size:10px;line-height:1;opacity:.75">✕</button>`:''}</span>`;
+                  }).join('');
+                  return `${pills}${canEdit?`<button type="button" id="qcpAddRoleBtn" data-qcpuser="${eattr(username)}" title="Add / remove roles for @${esc(username)}" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px dashed rgba(74,222,128,.55);background:rgba(34,197,94,.08);color:#4ade80;font-size:11px;cursor:pointer;vertical-align:middle">+</button>`:''}`;
+                })()}
                 ${isBlocked?`<span class="role-pill" style="background:rgba(255,68,102,.14);color:#ff4466;border:1px solid rgba(255,68,102,.3)"><i class="fa-solid fa-ban" style="font-size:9px"></i> Blocked</span>`:''}
               </div>
               ${profTags.length?`<div class="qcp-pills">${profTags.slice(0,5).map(t=>`<span class="role-pill" style="background:${_alphaHex(tagColor,.13)};color:${tagColor};border:1px solid ${_alphaHex(tagColor,.35)}">${esc(t)}</span>`).join('')}</div>`:''}
@@ -20269,9 +20479,10 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         /* A custom role whose DISPLAY NAME matches a pill already in the row
            (e.g. a custom "Owner" role next to the built-in Owner rank) renders
            as a duplicate "Owner Owner" — the profile showed two identical
-           pills. The base-rank pill is authoritative, so skip the copy. */
+           pills. The base-rank pill is authoritative, so skip the copy.
+           (The ✕ strip covers hierarchy pills that carry the remove button.) */
         const nm = String(r.name || '').trim().toLowerCase();
-        if (nm && Array.from(first.querySelectorAll('.role-pill')).some(p => p.textContent.trim().toLowerCase() === nm)) return;
+        if (nm && Array.from(first.querySelectorAll('.role-pill')).some(p => p.textContent.replace(/\u2715/g, '').trim().toLowerCase() === nm)) return;
         const col = /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#22c55e'; const pill = document.createElement('span'); pill.className = 'role-pill'; pill.dataset.crole = r.id; pill.style.cssText = 'color:#fff;background:' + col + '33;border:1px solid ' + col; pill.textContent = r.name; first.appendChild(pill);
       });
     }
