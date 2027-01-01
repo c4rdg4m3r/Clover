@@ -6434,6 +6434,37 @@ function _isBadName(s){
   const norm=s.toLowerCase().replace(/[^a-z0-9]/g,'');
   return BAD_WORD_PATTERNS.some(p=>p.test(s)||p.test(norm));
 }
+// ── PUBLIC TEXT GUARD ──────────────────────────────────────────────────
+// Mild profanity is allowed in chat, but PUBLIC surfaces — server names,
+// descriptions, tags, channel/category/role names — show to everyone at a
+// glance, so swear words are REJECTED there (not censored: the owner gets a
+// toast naming the field + word and the write never happens). Checks the
+// mild list (BAD_WORD_PATTERNS) AND the chat automod list (BAD_WORDS) with
+// separator-tolerant word boundaries, plus a leet/space-collapsed mirror so
+// "f u c k" / "sh1t" don't slip through. Returns the offending term or null.
+function _qcPublicTextBad(s){
+  if(!s)return null;
+  const t=String(s);
+  const norm=_normLeet(t.toLowerCase().replace(/[^a-z0-9]/g,''));
+  const collapsed=t.toLowerCase().replace(/[^a-z0-9]/g,'');
+  for(const p of BAD_WORD_PATTERNS){
+    const m=p.exec(t)||p.exec(collapsed)||p.exec(norm);
+    if(m)return m[0];
+  }
+  for(const w of BAD_WORDS){
+    const esc=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const re=new RegExp('(^|[^\\w])('+esc+')($|[^\\w])','i');
+    const m=re.exec(t)||re.exec(collapsed)||re.exec(norm);
+    if(m)return m[2];
+  }
+  return null;
+}
+// One-line field check for handlers: blocks + toasts when dirty.
+function _qcGuardPublicText(label,val){
+  const bad=_qcPublicTextBad(val);
+  if(bad){toast(label+' can\u2019t contain swear words ('+bad+')','error');return false;}
+  return true;
+}
 const ROLES={
   owner:{name:'Owner',color:'#fbbf24',level:100,perms:{all:true}},
   admin:{name:'Admin',color:'#4ade80',level:80,perms:{manageServer:true,manageChannels:true,manageRoles:true,kickMembers:true,banMembers:true,timeoutMembers:true,manageMessages:true,sendMessages:true,readMessages:true}},
@@ -14988,7 +15019,10 @@ function showServerSettings(){
     </style>
     <div class="settings-body">
       <div class="stabs">
-        <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--muted);padding:0 10px 8px;text-transform:uppercase;text-overflow:ellipsis;overflow:hidden;white-space:nowrap">${esc(srvData.name)}</div>
+        <div style="display:flex;align-items:center;gap:9px;padding:2px 10px 10px;margin-bottom:4px;border-bottom:1px solid rgba(74,222,128,.14)">
+          <div style="width:34px;height:34px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(34,197,94,.1);border:1px solid rgba(74,222,128,.3);font-weight:800;font-size:13px">${srvData.iconEmoji?esc(srvData.iconEmoji):(iconUrl?`<img src="${esc(iconUrl)}" style="width:100%;height:100%;object-fit:cover"/>`:esc(srvInitials(srvData.name)))}</div>
+          <div style="min-width:0;flex:1"><div style="font-family:var(--grotesk);font-size:13.5px;font-weight:800;color:#eaffef;text-overflow:ellipsis;overflow:hidden;white-space:nowrap">${esc(srvData.name)}</div><div style="font-size:9.5px;color:#779382;font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase">Server Settings</div></div>
+        </div>
         <button class="stab on" data-stab="ss-ov"><i class="fa-solid fa-house" style="margin-right:8px;width:14px"></i>Overview</button>
         <button class="stab" data-stab="ss-channels"><i class="fa-solid fa-hashtag" style="margin-right:8px;width:14px"></i>Channels</button>
         <button class="stab" data-stab="ss-categories"><i class="fa-solid fa-folder" style="margin-right:8px;width:14px"></i>Categories</button>
@@ -14997,7 +15031,6 @@ function showServerSettings(){
         <button class="stab" data-stab="ss-mod"><i class="fa-solid fa-gavel" style="margin-right:8px;width:14px"></i>Moderation</button>
         <button class="stab" data-stab="ss-automod"><i class="fa-solid fa-robot" style="margin-right:8px;width:14px"></i>Automod</button>
         <button class="stab" data-stab="ss-strikes"><i class="fa-solid fa-triangle-exclamation" style="margin-right:8px;width:14px"></i>Strikes</button>
-        <button class="stab" data-stab="ss-applications" style="position:relative"><i class="fa-solid fa-clipboard-list" style="margin-right:8px;width:14px"></i>Applications<span id="ssAppBadge" style="display:none;background:#fbbf24;color:#04120a;font-size:8px;padding:1px 5px;border-radius:8px;margin-left:5px;font-family:var(--mono);font-weight:800">0</span></button>
         <button class="stab" data-stab="ss-bans"><i class="fa-solid fa-ban" style="margin-right:8px;width:14px"></i>Bans</button>
         <button class="stab" data-stab="ss-audit"><i class="fa-solid fa-scroll" style="margin-right:8px;width:14px"></i>Audit Log</button>
         <button class="stab" data-stab="ss-invites"><i class="fa-solid fa-link" style="margin-right:8px;width:14px"></i>Invites</button>
@@ -15007,7 +15040,7 @@ function showServerSettings(){
       </div>
       <div class="settings-panels">
         <div class="settings-panel on" id="ss-ov">
-          <div style="font-family:var(--grotesk);font-size:16px;font-weight:700;margin-bottom:10px">Overview</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div style="width:52px;height:52px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(34,197,94,.1);border:1px solid rgba(74,222,128,.3);font-weight:800;font-size:20px">${srvData.iconEmoji?esc(srvData.iconEmoji):(iconUrl?`<img src="${esc(iconUrl)}" style="width:100%;height:100%;object-fit:cover"/>`:esc(srvInitials(srvData.name)))}</div><div><div style="font-family:var(--grotesk);font-size:20px;font-weight:800">Overview</div><div style="font-size:10.5px;color:var(--muted);font-family:var(--mono)">${Object.keys(srvData.members||{}).length} members · ${(srvData.channels||[]).length} channels · owner @${esc(srvData.owner||'?')}</div></div></div>
           <label class="modal-label">Server Name</label>
           <input class="modal-inp" id="srvNameInp" value="${esc(srvData.name)}" maxlength="50"/>
           <label class="modal-label">Description</label>
@@ -15075,10 +15108,11 @@ function showServerSettings(){
           <p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:14px">Per-member strike + warning history. Strikes auto-escalate via the ladder set in Automod. Warnings are minor and don't escalate.</p>
           <div id="strikesRoot"><span style="font-size:12px;color:var(--muted)">Loading…</span></div>
         </div>
-        <div class="settings-panel" id="ss-applications">
-          <div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:6px">Join Applications</div>
-          <p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:14px">Users who applied to join via invite code. Approve to add them, reject to block.</p>
-          <div id="srvAppsListRoot"><span style="font-size:12px;color:var(--muted)">Loading…</span></div>
+        <div class="settings-panel" id="ss-access">
+          <div style="font-family:var(--grotesk);font-size:20px;font-weight:800;margin-bottom:6px">Access</div>
+          <p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:14px">Anyone with your invite code joins the server instantly — no application, no review. You control who gets in with the invite code, bans, and the lock below.</p>
+          <div class="perm-row"><div><div class="perm-lbl">Lock Server</div><div class="perm-desc">No new members can join (invites disabled)</div></div><label class="toggle"><input type="checkbox" id="accessLock" ${srvData.locked?'checked':''}/><span class="toggle-slider"></span></label></div>
+          <p style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:14px;line-height:1.6"><i class="fa-solid fa-circle-info" style="color:var(--cyan)"></i> Share your invite code from the Invites tab. Banned members can never rejoin, even with a valid code.</p>
         </div>
         <div class="settings-panel" id="ss-bans">
           <div style="font-family:var(--grotesk);font-size:16px;font-weight:700;margin-bottom:10px">Banned Members</div>
@@ -15099,17 +15133,6 @@ function showServerSettings(){
           </div>
           <p style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:8px">Anyone with this code can join (unless server is locked).</p>
           <button class="btn-sub" id="inviteFromSettingsBtn" style="margin-top:14px"><i class="fa-solid fa-user-plus"></i> Invite Friends & DMs</button>
-        </div>
-        <div class="settings-panel" id="ss-access">
-          <div style="font-family:var(--grotesk);font-size:16px;font-weight:700;margin-bottom:10px">Access &amp; Applications</div>
-          <p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:14px">By default anyone with your invite code joins instantly. Turn applications ON to make new members answer questions first — you approve or reject each one.</p>
-          <div class="perm-row"><div><div class="perm-lbl">Require Application to Join</div><div class="perm-desc">New members fill out an application; you decide who joins.</div></div><label class="toggle"><input type="checkbox" id="srvReqApp" ${srvData.requireApplication?'checked':''}/><span class="toggle-slider"></span></label></div>
-          <div style="margin-top:18px">
-            <div style="font-family:var(--grotesk);font-size:14px;font-weight:700;margin-bottom:6px">Application Questions</div>
-            <p style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:10px">Optional. Up to 5 questions. Only used when applications are ON. Leave blank to skip.</p>
-            <div id="srvAppQList" style="display:flex;flex-direction:column;gap:6px"></div>
-            <button class="btn-ghost" id="srvAddQBtn" style="margin-top:8px;padding:6px 14px;font-size:11px"><i class="fa-solid fa-plus"></i> Add Question</button>
-          </div>
         </div>
         <div class="settings-panel" id="ss-appearance">
           <div style="font-family:var(--grotesk);font-size:16px;font-weight:700;margin-bottom:10px">Appearance</div>
@@ -15171,23 +15194,16 @@ function showServerSettings(){
     toast('New code: '+nc,'success');
   });
   document.getElementById('inviteFromSettingsBtn')?.addEventListener('click',()=>{closeModal();showInvite();});
-  // Access tab: render existing application questions + add-row button
-  (function setupAccessTab(){
-    const list=document.getElementById('srvAppQList');
-    if(!list)return;
-    const existing=Array.isArray(srvData.appQuestions)?srvData.appQuestions:[];
-    const addRow=(val='')=>{
-      if(list.children.length>=5){toast('Max 5 questions','info');return;}
-      const row=document.createElement('div');
-      row.style.cssText='display:flex;gap:6px;align-items:center';
-      row.innerHTML=`<input class="modal-inp srv-app-q" placeholder="e.g. Why do you want to join?" maxlength="160" style="flex:1;margin:0" value="${eattr(val)}"/><button type="button" class="btn-ghost srv-q-rm" style="padding:6px 10px;font-size:11px;color:var(--rose)"><i class="fa-solid fa-xmark"></i></button>`;
-      row.querySelector('.srv-q-rm').onclick=()=>row.remove();
-      list.appendChild(row);
-    };
-    if(existing.length)existing.forEach(q=>addRow(q));
-    else addRow();
-    document.getElementById('srvAddQBtn')?.addEventListener('click',()=>addRow(''));
-  })();
+  // Access-tab lock mirrors the Moderation-tab lock (same `locked` field;
+  // both checkboxes stay in sync and Save persists whichever state they agree on).
+  document.getElementById('accessLock')?.addEventListener('change',e=>{
+    const twin=document.getElementById('modLock');
+    if(twin)twin.checked=e.target.checked;
+  });
+  document.getElementById('modLock')?.addEventListener('change',e=>{
+    const twin=document.getElementById('accessLock');
+    if(twin)twin.checked=e.target.checked;
+  });
   document.getElementById('ssAddChBtn')?.addEventListener('click',()=>{closeModal();showCreateCh();});
   document.getElementById('ssAddCatBtn')?.addEventListener('click',()=>{closeModal();showCreateCat();});
   document.getElementById('transferOwnBtn')?.addEventListener('click',showTransferOwn);
@@ -15230,7 +15246,9 @@ function showServerSettings(){
     const f=e.target.files[0];if(!f)return;
     toast('Uploading banner…','info');
     try{
-      const url = await mediaToUrl(f, {folder:'servers', maxDim:640, maxBytes:350000});
+      // Any image works (JPG/PNG/WebP/GIF incl. animated — small GIFs stay
+      // inline as data URLs, larger ones go to Storage as live URLs).
+      const url = await mediaToUrl(f, {folder:'banners', maxDim:1200, maxBytes:600000, gifInline:500*1024});
       await db.ref('serverMedia/'+G.srvId+'/banner').set(url);
       const prev=document.getElementById('srvBannerPreview');
       if(prev){prev.style.backgroundImage='url("'+url.replace(/"/g,'')+'")'; prev.textContent='';}
@@ -15270,7 +15288,7 @@ function showServerSettings(){
   document.getElementById('ssMemSearch')?.addEventListener('input',e=>loadMemList(e.target.value));
   document.getElementById('ssAddRoleBtn')?.addEventListener('click',()=>showRoleEditor(null));
   loadBanList();loadSsChList();loadSsCatList();loadMemList('');loadAuditList();loadRolesList();
-  loadAutomodCfg();loadStrikesList();loadServerApplicationsList();
+  loadAutomodCfg();loadStrikesList();
 }
 
 // Switch the active server-settings tab (used by sub-modals that re-open settings).
@@ -16094,6 +16112,7 @@ function showRoleEditor(existing){
         const assignBefore=(document.getElementById('croleAssignDate')||{}).value||'';
         if(assignMode==='before'&&!assignBefore){toast('Pick a cutoff date for the assignment rule','error');return;}
         if(!name){toast('Role name required','error');return;}
+        if(!_qcGuardPublicText('Role name',name))return;
         if(name.length<2){toast('Name too short','error');return;}
         if(name.toLowerCase()==='everyone'||name.toLowerCase()==='here'){toast('Reserved name','error');return;}
         const perms={};
@@ -16476,6 +16495,9 @@ async function saveSrvSettings(){
     if(name&&name!==srvData.name)patch.name=name;
     const desc=document.getElementById('srvDescInp')?.value.trim();
     if(desc!==undefined&&desc!==(srvData.description||''))patch.description=desc;
+    // Public-surface guard: swear words never reach server name/description.
+    if(name&&!_qcGuardPublicText('Server name',name))return;
+    if(desc&&!_qcGuardPublicText('Server description',desc))return;
     const slow=parseInt(document.getElementById('srvSlowInp')?.value)||0;
     if(slow!==(srvData.slowMode||0))patch.slowMode=slow;
     const vf=document.getElementById('srvVerif')?.value;
@@ -16510,15 +16532,9 @@ async function saveSrvSettings(){
       maxMentions:parseInt(document.getElementById('aspamMen')?.value)||aspDef.maxMentions
     };
     if(JSON.stringify(newAsp)!==JSON.stringify(aspDef))patch.antiSpam=newAsp;
-    // Access tab: application toggle + custom questions
-    const ra=document.getElementById('srvReqApp');
-    if(ra&&ra.checked!==!!srvData.requireApplication)patch.requireApplication=ra.checked;
-    const qInputs=Array.from(document.querySelectorAll('.srv-app-q'));
-    if(document.getElementById('srvAppQList')){
-      const newQs=qInputs.map(i=>(i.value||'').trim()).filter(Boolean).slice(0,5);
-      const oldQs=Array.isArray(srvData.appQuestions)?srvData.appQuestions:[];
-      if(newQs.length!==oldQs.length||newQs.some((q,i)=>q!==oldQs[i]))patch.appQuestions=newQs;
-    }
+    // Applications were removed (instant join): clear the flag if any old
+    // server still carries it, so nobody gets stuck on a dead setting.
+    if(srvData.requireApplication)patch.requireApplication=false;
     if(!Object.keys(patch).length){toast('Nothing to save','info');closeModal();return;}
     try{
       await db.ref('servers/'+G.srvId).update(patch);
@@ -16654,6 +16670,11 @@ function showCreateServer(){
       const iconUrl=document.getElementById('newSrvIconPreview')?.dataset.url||'';
       const tagsRaw=document.getElementById('newSrvTags')?.value.trim()||'';
       const discoveryTags=tagsRaw?tagsRaw.split(',').map(s=>s.trim()).filter(Boolean).slice(0,5):[];
+      // Public-surface guard: server name / description / tags are visible
+      // to everyone — no swear words allowed there.
+      if(!_qcGuardPublicText('Server name',name))return;
+      if(desc&&!_qcGuardPublicText('Server description',desc))return;
+      if(discoveryTags.some(tg=>!_qcGuardPublicText('Server tags',tg)))return;
       const id='srv-'+Date.now(),inv=genInvite();
       // Every new server starts minimal: one category with a #general text
       // channel and a Voice voice channel. With no emoji/upload chosen, the
@@ -16859,15 +16880,14 @@ async function _seedRulesAndWelcome(srvId,tpl){
 }
 
 function showJoinServer(){
+  // INSTANT JOIN: enter the code, you're in. No application step, no note,
+  // no review — joining writes the membership immediately.
   openModal({html:`<div class="modal-title">Join a Server</div>
-    <div class="modal-sub">Enter the invite code. Some servers ask you to apply first.</div>
+    <div class="modal-sub">Enter an invite code — you join instantly.</div>
     <label class="modal-label">Invite Code</label>
-    <input class="modal-inp" id="joinCodeInp" placeholder="8-character code" autocomplete="off"/>
-    <label class="modal-label">Optional Note <span style="color:var(--muted);font-weight:400;font-size:10px">(why you want to join — owner sees this)</span></label>
-    <textarea class="modal-inp" id="joinNoteInp" rows="2" maxlength="300" placeholder="e.g. 'Alex told me about this server'" style="resize:vertical;min-height:50px"></textarea>`,
+    <input class="modal-inp" id="joinCodeInp" placeholder="8-character code" autocomplete="off"/>`,
     footer:[{label:'Join Server',cls:'btn-cta',fn:async()=>{
       const codeRaw=document.getElementById('joinCodeInp').value.trim();
-      const note=(document.getElementById('joinNoteInp')?.value||'').trim().slice(0,300);
       if(!codeRaw){toast('Enter a code','error');return;}
       // Resolve the invite to a server
       let found=null,foundData=null;
@@ -16904,90 +16924,23 @@ function showJoinServer(){
         try{db.ref('userServers/'+me.username+'/'+found).set(true).catch(()=>{});}catch(e){}
         toast('Already in this server','info');closeModal();return;
       }
-      // Auto-join unless the server has explicitly opted IN to applications.
-      // CloverServer is hardcoded auto-join for backwards compat. Every
-      // other server defaults to `requireApplication:false` (auto-join).
+      // INSTANT JOIN — no application, no review. Verification gates only:
+      // invite valid, server not locked, not banned, not already in.
       const vErr=await window.qcVerifyJoin(found,foundData);
       if(vErr){toast(vErr,'error');return;}
-      const requiresApp=!!foundData.requireApplication&&found!==QS_ID;
-      if(!requiresApp){
-        // Auto-assignment: roles whose rule says "everyone who joins" or
-        // "joins before a date" (cutoff still in the future) come along with
-        // the membership write itself.
-        const _autoIds=_qcJoinRoleIds(foundData,Date.now());
-        const _mRec={role:'member',joinedAt:Date.now()};
-        if(_autoIds.length)_mRec.customRoles=_autoIds;
-        await db.ref().update({
-          ['servers/'+found+'/members/'+me.username]:_mRec,
-          ['userServers/'+me.username+'/'+found]:true
-        });
-        try{await db.ref('audit/'+found).push({action:'member_join',by:me.username,ts:Date.now(),target:me.username});}catch(e){}
-        toast('Joined '+(foundData.name||'server')+'!','success');closeModal();
-        await loadMyServers();buildRail();joinServer(found);
-        return;
-      }
-      // Check for an existing application
-      const existing=await db.ref('serverApplications/'+me.username+'/'+found).once('value');
-      if(existing.exists()){
-        const exV=existing.val()||{};
-        if(exV.status==='pending'){toast('You already have a pending application for this server','info');closeModal();return;}
-        if(exV.status==='rejected'){toast('Your application was rejected — contact the owner directly','error');closeModal();return;}
-      }
-      // Application required — collect answers to the server's custom
-      // questions (if any) on top of the note field.
-      const questions=foundData.appQuestions?Object.values(foundData.appQuestions).filter(Boolean):[];
-      const answers={};
-      if(questions.length){
-        // Re-open the modal with question fields. The user has already
-        // entered `note`; ask the rest in one shot.
-        const qHtml=questions.map((q,i)=>`<label class="modal-label">${esc(q)}</label><textarea class="modal-inp" id="appQ${i}" rows="2" maxlength="500"></textarea>`).join('');
-        let resolved=false;
-        await new Promise(res=>{
-          openModal({wide:true,html:`<div class="modal-title">Application Questions</div><div class="modal-sub">${esc(foundData.name||'This server')} asks you to answer these before joining.</div>${qHtml}`,
-            footer:[
-              {label:'Submit Application',cls:'btn-sub',fn:()=>{
-                questions.forEach((q,i)=>{
-                  const v=(document.getElementById('appQ'+i)?.value||'').trim();
-                  if(v)answers['q'+i]={question:q,answer:v};
-                });
-                resolved=true;res();
-              }},
-              {label:'Cancel',cls:'btn-ghost',fn:()=>{resolved=true;closeModal();res();}}
-            ]
-          });
-        });
-        if(!resolved||(questions.some((q,i)=>!answers['q'+i]))){
-          toast('Please answer all questions','error');return;
-        }
-      }
-      // File application
-      const ownerName=foundData.owner||'';
-      const updates={};
-      updates['serverApplications/'+me.username+'/'+found]={
-        srvId:found,serverName:foundData.name||'',
-        by:me.username,byDisplay:me.displayName||me.username,byAvatar:me.avatarUrl||'',
-        note,answers,ts:Date.now(),status:'pending'
-      };
-      // Mirror to the server's pending-apps node so admins can see it
-      updates['servers/'+found+'/pendingApps/'+me.username]={
-        username:me.username,displayName:me.displayName||me.username,avatarUrl:me.avatarUrl||'',
-        note,ts:Date.now()
-      };
-      try{
-        await db.ref().update(updates);
-        // Notify the server owner
-        if(ownerName){
-          try{await db.ref('notifications/'+ownerName).push({
-            type:'server-application',from:me.username,fromDisplay:me.displayName||me.username,
-            srvId:found,serverName:foundData.name||'',note,ts:Date.now()
-          });}catch(e){}
-        }
-        toast('Application sent — the server owner will decide','success');
-        closeModal();
-      }catch(e){
-        console.error('apply failed',e);
-        toast('Application failed: '+(e.message||'unknown'),'error');
-      }
+      // Auto-assignment: roles whose rule says "everyone who joins" or
+      // "joins before a date" (cutoff still in the future) come along with
+      // the membership write itself.
+      const _autoIds=_qcJoinRoleIds(foundData,Date.now());
+      const _mRec={role:'member',joinedAt:Date.now()};
+      if(_autoIds.length)_mRec.customRoles=_autoIds;
+      await db.ref().update({
+        ['servers/'+found+'/members/'+me.username]:_mRec,
+        ['userServers/'+me.username+'/'+found]:true
+      });
+      try{await db.ref('audit/'+found).push({action:'member_join',by:me.username,ts:Date.now(),target:me.username});}catch(e){}
+      toast('Joined '+(foundData.name||'server')+'!','success');closeModal();
+      await loadMyServers();buildRail();joinServer(found);
     }},{label:'Cancel',cls:'btn-ghost',fn:closeModal}]
   });
   setTimeout(()=>document.getElementById('joinCodeInp')?.focus(),80);
@@ -17089,6 +17042,9 @@ async function doCreateCh(){
   if(!raw||raw.length<2){toast('Name must be 2+ chars','error');return;}
   const name=_sanitizeChName(raw);
   if(!name||name.length<1){toast('Name must contain at least one letter, number, or emoji','error');return;}
+  // Public-surface guard: channel names show in the sidebar for everyone.
+  if(!_qcGuardPublicText('Channel name',raw))return;
+  if(!_qcGuardPublicText('Channel topic',document.getElementById('nChTopic').value.trim()))return;
   const id='ch-'+Date.now();
   const catId=document.getElementById('nChCat').value;
   const type=(document.getElementById('nChType')?.value)||'text';
@@ -17244,6 +17200,10 @@ async function doEditCh(chId,dlg){
   const nameEl=document.getElementById('eCn');
   const name=_sanitizeChName(nameEl?nameEl.value:'');
   if(!name){toast('Name required','error');return;}
+  // Public-surface guard: channel names/topics show in the sidebar for everyone.
+  if(nameEl&&!_qcGuardPublicText('Channel name',nameEl.value))return;
+  const topicEl0=document.getElementById('eCt');
+  if(topicEl0&&!_qcGuardPublicText('Channel topic',topicEl0.value.trim()))return;
   const prev=srvData.channels.find(c=>c.id===chId);
   const topicEl=document.getElementById('eCt');
   const topic=topicEl?topicEl.value.trim():'';
@@ -17333,6 +17293,7 @@ function showCreateCat(){
     footer:[{label:'Create',cls:'btn-sub',fn:async()=>{
       const name=document.getElementById('nCatName').value.trim();
       if(!name||name.length<2){toast('Name must be 2+ chars','error');return;}
+      if(!_qcGuardPublicText('Category name',name))return;
       const preset=document.getElementById('nCatPreset')?.value||'public';
       const permOverwrites={};
       if(preset==='private'||preset==='staff')permOverwrites['role:member']={view:false};
@@ -20096,32 +20057,35 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   }
   applyUI();
 
-  /* ===================== CONFETTI (falling celebration pieces) =====================
-     Small confetti drifting down from the top of the screen. ON by default;
-     toggle in Settings → Appearance → Interface. Canvas sits ABOVE the app
-     content but BELOW modals/toasts, pointer-events:none so it never blocks
-     a click. Skipped entirely under prefers-reduced-motion. */
+  /* ===================== CONFETTI — tiny falling snowflakes =====================
+     Very small, snow-like flakes drifting down from the top of the screen:
+     mostly white with a few pale green/teal accents, 1.5–3px, gentle sway,
+     slow fall. Always on (unless the Appearance toggle says otherwise);
+     canvas sits ABOVE the app content but BELOW modals/toasts,
+     pointer-events:none so it never blocks a click. */
   const CONF_ON = () => UI.confetti !== false;
   const CONF_REDUCED = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-  const CONF_COLORS = ['#4ade80', '#22c55e', '#19cbb0', '#86efac', '#fbbf24', '#f472b6', '#38bdf8', '#f97316'];
-  let confCanvas = null, confCtx = null, confPieces = [], confRaf = 0, confResized = false;
+  /* Snow palette: near-white with a soft Clover tint; ~15% pick a pale accent. */
+  const CONF_COLORS = ['#ffffff', '#f4fff8', '#e8fbef', '#dff5ff', '#cdf3e4', '#bdf0d5', '#9fe8c6'];
+  const CONF_MAX = 90;
+  let confCanvas = null, confCtx = null, confPieces = [], confRaf = 0, confResized = false, confMaint = 0;
   function confSpawn(n) {
     for (let i = 0; i < n; i++) {
+      const sz = 1.5 + Math.random() * 1.6;           // 1.5–3.1px — snowflake tiny
       confPieces.push({
         x: Math.random() * window.innerWidth,
-        y: -12 - Math.random() * 80,
-        w: 4 + Math.random() * 5,
-        h: 7 + Math.random() * 6,
-        vy: 0.45 + Math.random() * 0.85,
-        sway: 0.2 + Math.random() * 0.5,
+        y: -4 - Math.random() * 40,
+        r: sz,                                          // radius-ish size
+        vy: 0.22 + Math.random() * 0.42,                // slow, gentle fall
+        sway: 0.18 + Math.random() * 0.4,
         ph: Math.random() * Math.PI * 2,
-        rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.07,
-        col: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)],
-        round: Math.random() < 0.25
+        alpha: 0.45 + Math.random() * 0.45,
+        col: Math.random() < 0.15
+          ? ['#9fe8c6', '#bdf0d5', '#cdf3e4'][Math.floor(Math.random() * 3)]
+          : CONF_COLORS[Math.floor(Math.random() * 4)]
       });
     }
-    if (confPieces.length > 80) confPieces = confPieces.slice(-80);
+    if (confPieces.length > CONF_MAX) confPieces = confPieces.slice(-CONF_MAX);
   }
   function confSize() {
     if (!confCanvas) return;
@@ -20134,18 +20098,14 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     confCtx.clearRect(0, 0, w, h);
     for (const p of confPieces) {
       p.y += p.vy;
-      p.x += Math.sin(t * 1.4 + p.ph) * p.sway * 0.4;
-      p.rot += p.vr;
-      if (p.y > h + 16) { p.y = -12; p.x = Math.random() * w; }   // respawn at top
-      if (p.x < -20) p.x = w + 10; else if (p.x > w + 20) p.x = -10;
-      confCtx.save();
-      confCtx.translate(p.x, p.y);
-      confCtx.rotate(p.rot);
+      p.x += Math.sin(t * 0.9 + p.ph) * p.sway * 0.35;
+      if (p.y > h + 4) { p.y = -4; p.x = Math.random() * w; }   // respawn at top
+      if (p.x < -6) p.x = w + 4; else if (p.x > w + 6) p.x = -4;
+      confCtx.globalAlpha = p.alpha;
       confCtx.fillStyle = p.col;
-      confCtx.globalAlpha = 0.85;
-      if (p.round) { confCtx.beginPath(); confCtx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2); confCtx.fill(); }
-      else confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      confCtx.restore();
+      confCtx.beginPath();
+      confCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      confCtx.fill();
     }
     confRaf = requestAnimationFrame(confTick);
   }
@@ -20158,10 +20118,14 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     confCtx = confCanvas.getContext('2d');
     confSize();
     if (!confResized) { confResized = true; window.addEventListener('resize', confSize); }
-    confSpawn(34);
+    confSpawn(60);
+    // Always keeps coming: top-up any flakes lost to edge clamps, forever.
+    clearInterval(confMaint);
+    confMaint = setInterval(() => { try { if (confCanvas) confSpawn(2); } catch (e) {} }, 900);
     confRaf = requestAnimationFrame(confTick);
   }
   function confettiStop() {
+    clearInterval(confMaint);
     if (!confCanvas) return;
     cancelAnimationFrame(confRaf);
     confCanvas.remove();
@@ -21493,7 +21457,18 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   const SB_CACHE = {};
   async function applyServerBanner(srvId) {
     const hd = $('srvHd'); if (!hd || !srvId) return;
-    if (SB_CACHE[srvId] === undefined) SB_CACHE[srvId] = (await get('serverMedia/' + srvId + '/banner')) || '';
+    // Multi-source read: the banner may have been written by the Server
+    // Settings upload (serverMedia/<id>/banner), the quick-customize panel
+    // (same path), or an older build (servers/<id>/bannerUrl|banner). Try
+    // each in order so ANY banner the server has shows. _safeImgUrl accepts
+    // https:// URLs and data:image/* — covering JPG/PNG/GIF/WebP/AVIF and
+    // animated banners from any source.
+    if (SB_CACHE[srvId] === undefined) {
+      let u = await get('serverMedia/' + srvId + '/banner');
+      if (!u) u = (await get('servers/' + srvId + '/bannerUrl')) || '';
+      if (!u) u = (await get('servers/' + srvId + '/banner')) || '';
+      SB_CACHE[srvId] = u || '';
+    }
     if (G.srvId !== srvId) return;
     const u = _safeImgUrl(SB_CACHE[srvId]);
     // Show the banner as its own strip BELOW the server title (between the header and the channel list)
@@ -21604,7 +21579,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
       const title = stabs.firstElementChild;
       const disc = document.createElement('button'); disc.className = 'stab'; disc.dataset.stab = 'ss-discovery'; disc.innerHTML = '<i class="fa-solid fa-compass" style="margin-right:8px;width:14px"></i>Discovery'; disc.onclick = () => activateTab('ss-discovery'); btns['ss-discovery'] = disc;
       // Appearance merged into Overview; Members tab removed (per owner request).
-      const groups = [['Server', ['ss-ov', 'ss-discovery']], ['Structure', ['ss-channels', 'ss-categories']], ['People', ['ss-members', 'ss-roles', 'ss-applications', 'ss-access', 'ss-invites']], ['Moderation', ['ss-mod', 'ss-automod', 'ss-strikes', 'ss-bans', 'ss-audit']]];
+      const groups = [['Server', ['ss-ov', 'ss-discovery']], ['Structure', ['ss-channels', 'ss-categories']], ['People', ['ss-members', 'ss-roles', 'ss-access', 'ss-invites']], ['Moderation', ['ss-mod', 'ss-automod', 'ss-strikes', 'ss-bans', 'ss-audit']]];
       stabs.innerHTML = ''; stabs.appendChild(title);
       groups.forEach(([g, ids]) => { const h = document.createElement('div'); h.className = 'cl-grp'; h.textContent = g; stabs.appendChild(h); ids.forEach(id => { if (btns[id]) stabs.appendChild(btns[id]); }); });
       const sp = document.createElement('div'); sp.style.marginTop = 'auto'; stabs.appendChild(sp); if (btns['ss-danger']) stabs.appendChild(btns['ss-danger']);
@@ -25344,6 +25319,7 @@ select.qc6-in{cursor:pointer}
       document.getElementById('qc12Save').onclick = async () => {
         if (!isSrvOwner) { document.getElementById('qc12Msg').textContent = 'Only the server owner can save.'; return; }
         const tags = (document.getElementById('qc12Tags').value || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 5);
+        if (tags.some(t => { const b = _qcPublicTextBad(t); if (b) { document.getElementById('qc12Msg').textContent = 'Tags can\u2019t contain swear words (' + b + ')'; } return !!b; })) return;
         try { await db.ref('servers/' + G.srvId).update({ discoveryTags: tags }); srvData.discoveryTags = tags; document.getElementById('qc12Msg').textContent = 'Saved ✓'; if (typeof buildSide === 'function') buildSide(); }
         catch (e) { document.getElementById('qc12Msg').textContent = 'Save failed: ' + (e.message || e.code); }
       };
@@ -28208,7 +28184,7 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
     ['General', ['ss-ov', 'ss-discovery']],
     ['Channels', ['ss-channels', 'ss-categories']],
     ['People', ['ss-members', 'ss-roles']],
-    ['Joining', ['ss-invites', 'ss-access', 'ss-applications']],
+    ['Joining', ['ss-invites', 'ss-access']],
     ['Safety', ['ss-mod', 'ss-automod', 'ss-strikes', 'ss-bans']],
     ['History', ['ss-audit']]
   ];
