@@ -20084,7 +20084,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   const stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl);
 
   /* ===================== UI PREFS (Discord layer) ===================== */
-  let UI = Object.assign({ style: 'discord', density: 'cozy', fs: 15 }, ldb('qc_ui', {}));
+  let UI = Object.assign({ style: 'discord', density: 'cozy', fs: 15, confetti: true }, ldb('qc_ui', {}));
   UI.style = 'discord'; // Discord-style layout is the only layout now (toggle removed)
   function applyUI() {
     // One-time size migration: the old default 13px reads tiny on the new
@@ -20095,6 +20095,81 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     document.documentElement.style.setProperty('--cl-fs', clamp(UI.fs, 11, 20) + 'px');
   }
   applyUI();
+
+  /* ===================== CONFETTI (falling celebration pieces) =====================
+     Small confetti drifting down from the top of the screen. ON by default;
+     toggle in Settings → Appearance → Interface. Canvas sits ABOVE the app
+     content but BELOW modals/toasts, pointer-events:none so it never blocks
+     a click. Skipped entirely under prefers-reduced-motion. */
+  const CONF_ON = () => UI.confetti !== false;
+  const CONF_REDUCED = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const CONF_COLORS = ['#4ade80', '#22c55e', '#19cbb0', '#86efac', '#fbbf24', '#f472b6', '#38bdf8', '#f97316'];
+  let confCanvas = null, confCtx = null, confPieces = [], confRaf = 0, confResized = false;
+  function confSpawn(n) {
+    for (let i = 0; i < n; i++) {
+      confPieces.push({
+        x: Math.random() * window.innerWidth,
+        y: -12 - Math.random() * 80,
+        w: 4 + Math.random() * 5,
+        h: 7 + Math.random() * 6,
+        vy: 0.45 + Math.random() * 0.85,
+        sway: 0.2 + Math.random() * 0.5,
+        ph: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.07,
+        col: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)],
+        round: Math.random() < 0.25
+      });
+    }
+    if (confPieces.length > 80) confPieces = confPieces.slice(-80);
+  }
+  function confSize() {
+    if (!confCanvas) return;
+    confCanvas.width = window.innerWidth;
+    confCanvas.height = window.innerHeight;
+  }
+  function confTick() {
+    if (!confCanvas || !confCtx) return;
+    const w = confCanvas.width, h = confCanvas.height, t = Date.now() * 0.001;
+    confCtx.clearRect(0, 0, w, h);
+    for (const p of confPieces) {
+      p.y += p.vy;
+      p.x += Math.sin(t * 1.4 + p.ph) * p.sway * 0.4;
+      p.rot += p.vr;
+      if (p.y > h + 16) { p.y = -12; p.x = Math.random() * w; }   // respawn at top
+      if (p.x < -20) p.x = w + 10; else if (p.x > w + 20) p.x = -10;
+      confCtx.save();
+      confCtx.translate(p.x, p.y);
+      confCtx.rotate(p.rot);
+      confCtx.fillStyle = p.col;
+      confCtx.globalAlpha = 0.85;
+      if (p.round) { confCtx.beginPath(); confCtx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2); confCtx.fill(); }
+      else confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      confCtx.restore();
+    }
+    confRaf = requestAnimationFrame(confTick);
+  }
+  function confettiStart() {
+    if (confCanvas || !CONF_ON() || CONF_REDUCED()) return;
+    confCanvas = document.createElement('canvas');
+    confCanvas.id = 'qcConfetti';
+    confCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:500;pointer-events:none';
+    document.body.appendChild(confCanvas);
+    confCtx = confCanvas.getContext('2d');
+    confSize();
+    if (!confResized) { confResized = true; window.addEventListener('resize', confSize); }
+    confSpawn(34);
+    confRaf = requestAnimationFrame(confTick);
+  }
+  function confettiStop() {
+    if (!confCanvas) return;
+    cancelAnimationFrame(confRaf);
+    confCanvas.remove();
+    confCanvas = null; confCtx = null; confPieces = [];
+  }
+  function applyConfetti() { try { if (CONF_ON()) confettiStart(); else confettiStop(); } catch (e) {} }
+  window.qcConfettiApply = applyConfetti;
+  confettiStart();
 
   /* ===================== SOUNDS ===================== */
   let AC = null;
@@ -20740,6 +20815,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     sec.innerHTML = `
       <div class="cl-sec"><h4>Interface</h4>
         <div class="perm-row"><div><div class="perm-lbl">Compact messages</div><div class="perm-desc">Less spacing between message groups.</div></div><label class="toggle"><input type="checkbox" id="qcUiCompact" ${UI.density === 'compact' ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
+        <div class="perm-row"><div><div class="perm-lbl">Falling confetti</div><div class="perm-desc">Small confetti drifts down from the top of the screen.</div></div><label class="toggle"><input type="checkbox" id="qcUiConfetti" ${UI.confetti !== false ? 'checked' : ''}/><span class="toggle-slider"></span></label></div>
         ${range('qcUiFs', 'Chat text size', 11, 20, UI.fs, 'px')}</div>
       <div class="cl-sec"><h4>Background</h4><p class="sub">Applies behind the whole app. Images and GIFs can be blurred, darkened or lightened.</p>
         <div class="cl-modes" id="qcBgModes">${[['none', 'Default'], ['solid', 'Solid'], ['gradient', 'Gradient'], ['preset', 'Presets'], ['image', 'Image / GIF']].map(m => `<button data-m="${m[0]}">${m[1]}</button>`).join('')}</div>
@@ -20747,6 +20823,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         <div class="cl-row" style="margin-top:12px"><button class="btn-sub" id="qcBgSave" style="padding:8px 16px;font-size:12px">Save background</button><button class="btn-ghost" id="qcBgReset" style="padding:8px 16px;font-size:12px">Reset</button></div></div>`;
     p.appendChild(sec);
     $('qcUiCompact').onchange = e => { UI.density = e.target.checked ? 'compact' : 'cozy'; sdb('qc_ui', UI); applyUI(); };
+    $('qcUiConfetti').onchange = e => { UI.confetti = e.target.checked; sdb('qc_ui', UI); applyConfetti(); };
     $('qcUiFs').oninput = e => { UI.fs = +e.target.value; $('qcUiFsV').textContent = UI.fs + 'px'; sdb('qc_ui', UI); applyUI(); };
     const paintBody = () => {
       const b = $('qcBgBody'); sec.querySelectorAll('#qcBgModes button').forEach(x => x.classList.toggle('on', x.dataset.m === BG.mode));
@@ -21162,6 +21239,12 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   /* Clover admin shield (user-supplied art, checkerboard keyed out, 96px palette PNG). */
   const QC_SHIELD_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAAYFBMVEUAAAAAKQkA0zb+/P0DXhgDoCop01MV1UQLuzJk7G8G8xNL1Ws11Ft/f3+b1qFVqlUV7V5y2ooA////q/8ftGoAfwAAf3//AP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADPK+AlAAAAGHRSTlMA//4B//+e4wMWAlByAhgDAyIBBQMCAgHV0cQFAAAEAklEQVR42tVai5LjKAxULDAGv+LMzu3//+mBE9tgBIjEc1dD1U5tdrzdqFvIIAIQDoRPxl+4eCD87oHcp7ACcRz5/wvfILHwZv3JiAHfMEvDNMFcfjzCRh6/gUmpydJs/5KfJNYaaGBRTaMWMEipXKEE+Zw20Ft8y9CD0Z/kCj06gKF5jeGv/YiXJvwMsLTNPqwRcRAfrJmxg69BNd5QA4QUOL5fSdCq0wfwLyeg0xfIY2dv1Ynw7WgXS/H4sPDZ1IGJhHdBtBPUehHMx2Thn1ZMTijzVhT6DrE4Ugh5imJxOXyvFMjMblLYt6cZi5sd4uxF/wyXa8dj7jr3kI60kSu+HTIyYzXCdHM5kH/McwpDrPwG74KQseF6BTff5dePHloVw8tbMASVVL329aGi0VZ2MmmkuJ2HpDO3B50xwkDLhCd1Wi2H+5jJHoqAhk9RtK7uJqtSFxHINPyTQkYEJlv0W+bkk2FYiTL1OpCIgx4nFC1RHAEXPUrYPMEeARv+VufBvZrgwJdVEolqfCF+gkB6hURwJKrzQASF6voIQnxeBDUE4lTHRX6hVRPI83vi4ggi/I1gKHgw8AhkXE/qCCQ/PU8E/U5AvtGgZxAI8j0qN4Lc1n4GrYoENP5GoN1OPIzAO66M6xkmTyCobcZBsOxHRKTfCiUCmcB//UJhNk0R8LWpqMa/NTEBEcN3YSHIxDZpJ7ClCOH9lZbBZy1kV04zK000aXzeOssvBJGUP1wGmPNAgy5okJIvytJkIikapYC/JdFX6Rybcjljb/JtQLYXdgJZhb89MBx9DI8IvebJvJnQVOEflUgnTuLeXyMTSvIfjyg6gxC9JtY90oiBf6N2XYlmUrethKYC/5VDXq2O3N0/PcykiM1CHn9XyBhOY6j1QijbG+RQx+i1HHkkuPhbAAuwGhdHCIKHf0sdDbBQ8BqO/J6MgcXZmo2qBl/sAfxh9//6CvxNILUYZgBgZ9I2DU/+QyBX59gd5H0t8PEVdiM3AEDPZ+4mku3wqSLxVljpYLNVPK9t9M0S6cDHrlgk8OSzVtyXwNoJ1rWd3yBXC+0cpWGp72uaoxlOMhxlVrn32HiaJRZCGL1NGCmT10LoqXMfMspSwBAG4fVw3HVCsSWL3p/wRKXIIPwOCAc/KdmpKom4BWX178pZT8//6XTQ2F/PlP70d/y370OMtx78psqe/x18ODqY2lTzvf2CC64obA2jm7XuDuSKKxAYDXHD8pQfP5AfA6tjmaw89+vuufT5mshO/9J7LncT5d+1DJdOf6vfe8K6W5UZLh8PA+h0Wi/QHj9yxa4txTDg2zdbDFPuL8ev+H4CJszuErVzxB/+TgT+31++wF+O/x+P3xXOv/YTKk6KTT3AAAAAAElFTkSuQmCC';
   let SUBS = {};
+  /* New Admin Panel icon — a drawn Clover-gradient shield (the app's green→
+     teal artwork language) with a dark check mark inside: "verified /
+     protected". Replaces the old yellow shield on EVERY Admin/Staff Panel
+     entry point. Exposed on window so later add-on blocks can reuse it. */
+  const QC_ADMIN_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><linearGradient id="qag" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4ff91"/><stop offset=".48" stop-color="#63e69a"/><stop offset="1" stop-color="#19cbb0"/></linearGradient></defs><path d="M12 1.4 21 4.7v5.9c0 6-3.9 10.5-9 12.9-5.1-2.4-9-6.9-9-12.9V4.7L12 1.4Z" fill="url(#qag)"/><path d="M12 1.4 21 4.7v5.9c0 6-3.9 10.5-9 12.9V1.4Z" fill="#03150c" opacity=".18"/><path d="M7.8 12.2l2.8 2.8 5.6-6" fill="none" stroke="#052412" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  window.QC_ADMIN_ICON = QC_ADMIN_ICON;
   function installAdminWatch() {
     if (window._qcAdminWatch || !isPA()) return; window._qcAdminWatch = true;
     const counts={art:0,bugs:0,sugg:0};
@@ -21221,7 +21304,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
   async function showAdminPanel() {
     if (!isOwner()) { toast('Only @' + OWNER + ' can open the Admin Panel', 'error'); return; }
     openModal({ fullscreen: true, html: `<div class="settings-body"><div class="stabs">
-      <div class="qc-adm-brand"><img src="${QC_SHIELD_URI}" alt="Admin shield"><div class="qc-adm-brand-t"><b>Admin Panel</b><span>Owner tools &amp; queues</span></div></div>
+      <div class="qc-adm-brand"><img src="${QC_ADMIN_ICON}" alt="Admin shield"><div class="qc-adm-brand-t"><b>Admin Panel</b><span>Owner tools &amp; queues</span></div></div>
       <div class="cl-nav-hd">Queues</div>
       <button class="stab on" data-t="bugs"><i class="fa-solid fa-bug"></i><span>Bug Reports</span><b class="qc-adm-tabcount zero" data-cnt="bugs">0</b></button>
       <button class="stab" data-t="suggestions"><i class="fa-solid fa-lightbulb"></i><span>Suggestions</span><b class="qc-adm-tabcount zero" data-cnt="sugg">0</b></button>
@@ -21671,7 +21754,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
     [['settingsBtn', 'qcAdminBtn1'], ['dmZoneSettingsBtn', 'qcAdminBtn2']].forEach(([sid, aid]) => {
       const s = $(sid), ex = $(aid); if (!s) return;
       // Admin Panel is exclusively @YOUR_OWNER_USERNAME's (OWNER) — no one else gets the button
-      if (isOwner()) { if (!ex) { const b = document.createElement('button'); b.className = 'ctrl'; b.id = aid; b.title = 'Admin Panel (owner)'; b.innerHTML = '<img src="' + QC_SHIELD_URI + '" alt="" style="width:19px;height:19px;object-fit:contain;filter:drop-shadow(0 0 5px rgba(74,222,128,.8))"><span class="cl-badge" style="display:none"></span>'; b.onclick = showAdminPanel; s.parentNode.insertBefore(b, s); } }
+      if (isOwner()) { if (!ex) { const b = document.createElement('button'); b.className = 'ctrl'; b.id = aid; b.title = 'Admin Panel (owner)'; b.innerHTML = '<img src="' + QC_ADMIN_ICON + '" alt="" style="width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(74,222,128,.75))"><span class="cl-badge" style="display:none"></span>'; b.onclick = showAdminPanel; s.parentNode.insertBefore(b, s); } }
       else if (ex) ex.remove();
     });
     if (G.view === 'server' && G.srvId && window._qcBnSrv !== G.srvId && $('srvHd')) { window._qcBnSrv = G.srvId; applyServerBanner(G.srvId); }
@@ -23796,7 +23879,7 @@ try{localStorage.removeItem('qc_autologin');}catch(e){}
         const logout = stabs.querySelector('#logoutStab');
         if (isPlatformOwner()) {
           const adm = document.createElement('button'); adm.className = 'stab';
-          adm.innerHTML = '<i class="fa-solid fa-user-shield"></i>Admin Panel';
+          adm.innerHTML = '<img src="' + (window.QC_ADMIN_ICON || '') + '" alt="" style="width:15px;height:15px;object-fit:contain;margin-right:8px;filter:drop-shadow(0 0 5px rgba(74,222,128,.6))">Admin Panel';
           adm.onclick = () => { if (window.qcShowAdminPanel) window.qcShowAdminPanel(); };
           stabs.insertBefore(adm, logout);
         }
@@ -24151,8 +24234,18 @@ select.qc6-in{cursor:pointer}
       let b = document.getElementById(aid);
       if (!b) {
         b = document.createElement('button'); b.className = 'ctrl'; b.id = aid; b.title = 'Admin Panel (owner)';
-        b.innerHTML = '<i class="fa-solid fa-shield-halved" style="color:#fbbf24"></i>';
         s.parentNode.insertBefore(b, s);
+      }
+      // Admin icon: the drawn Clover-gradient shield (window.QC_ADMIN_ICON).
+      // Re-renders any button still carrying an OLD look (the retired yellow
+      // fa-shield or the legacy PNG) so the new design always wins, while
+      // preserving the bug-notification dot and pending-count badge.
+      const want = '<img src="' + (window.QC_ADMIN_ICON || '') + '" alt="" style="width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(74,222,128,.75))"><span class="cl-badge" style="display:none"></span>';
+      const hasNew = !!(b.querySelector('img') && String(b.querySelector('img').src).indexOf('image/svg+xml') >= 0);
+      if (!hasNew) {
+        const dot = b.querySelector('.cl-bug-dot');
+        b.innerHTML = want;
+        if (dot) b.appendChild(dot);
       }
       if (b.dataset.qc6 !== '1') { b.dataset.qc6 = '1'; b.onclick = () => window.qcShowAdminPanel(); }
     });
@@ -24190,7 +24283,11 @@ select.qc6-in{cursor:pointer}
     } catch (e) { rej(e); }
   });
 
-  /* ---------- Developer-only controls for the shared CloverOfficial account ---------- */
+  /* ---------- Founder/developer-only controls for the shared CloverOfficial account ----------
+     CloverBot management is locked to the founder (the platform owner or the
+     founder badge) and verified developers (dev badge). Everyone else is
+     denied at the tab AND at every write inside it. Re-checked fresh on each
+     call, so a revoked badge locks the panel immediately. */
   async function canManageCloverBot() {
     let allowed = false;
     if (typeof me === 'undefined' || !me || !me.username) {
@@ -24201,10 +24298,10 @@ select.qc6-in{cursor:pointer}
       if (typeof isPlatformOwner === 'function' && isPlatformOwner()) allowed = true;
       else {
         const badges = (await g7('userBadges/' + me.username)) || {};
-        allowed = !!(badges.dev || badges.developer);
+        allowed = !!(badges.founder || badges.dev || badges.developer);
       }
     } catch (e) {
-      console.warn('[CloverBot] developer badge check failed', e);
+      console.warn('[CloverBot] founder/developer badge check failed', e);
       allowed = false;
     }
     window.__qcCloverManagerAllowed = allowed;
@@ -24238,7 +24335,11 @@ select.qc6-in{cursor:pointer}
         tab.innerHTML = '<i class="fa-solid fa-robot" style="margin-right:8px;width:14px"></i>CloverBot';
         header.after(tab);
       }
-      tab.style.display = 'none';
+      // Hidden by default with PRIORITY: the settings restyle forces
+      // .stab{display:flex!important}, which beats a plain display:'none' —
+      // that left the CloverBot tab visible to everyone. !important inline
+      // wins over the stylesheet's !important until the check resolves.
+      tab.style.setProperty('display', 'none', 'important');
       let panel = panels.querySelector('#s-bots');
       if (!panel) {
         panel = document.createElement('div');
@@ -24248,16 +24349,20 @@ select.qc6-in{cursor:pointer}
       }
       canManageCloverBot().then(allowed => {
         if (!tab.isConnected) return;
-        tab.style.display = allowed ? '' : 'none';
-        header.style.display = allowed ? '' : 'none';
-        if (!allowed && tab.classList.contains('on')) {
-          tab.classList.remove('on');
-          panel.classList.remove('on');
+        if (allowed) {
+          tab.style.display = '';
+          header.style.display = '';
+        } else {
+          // Denied: strip tab, group header AND panel out of the DOM —
+          // hidden AND unclickable no matter what any CSS does.
+          tab.remove();
+          header.remove();
+          panel.remove();
         }
       });
       tab.onclick = async () => {
         if (!(await canManageCloverBot())) {
-          toast7('Only Clover developers can manage CloverBot', 'error');
+          toast7('Only the founder and Clover developers can manage CloverBot', 'error');
           tab.style.display = 'none';
           return;
         }
@@ -24350,7 +24455,7 @@ select.qc6-in{cursor:pointer}
   async function renderBots() {
     const p = document.getElementById('s-bots'); if (!p) return;
     if (!(await canManageCloverBot())) {
-      p.innerHTML = '<div style="color:var(--muted);font-size:12px">Developer badge required.</div>';
+      p.innerHTML = '<div style="color:var(--muted);font-size:12px">Only the founder and developers can manage CloverBot.</div>';
       return;
     }
     p.innerHTML = `
@@ -26217,8 +26322,8 @@ select.qc6-in{cursor:pointer}
         // data-cl-staff (not data-qc-staff): the click delegate, badge painter
         // and duplicate-entry guard all select on [data-cl-staff].
         btn.className = 'stab'; btn.dataset.clStaff = '1';
-        btn.style.cssText = 'color:#f0b232;position:relative';
-        btn.innerHTML = '<i class="fa-solid fa-user-shield"></i>Staff Panel<span class="cl-nav-badge" style="display:none;position:absolute;top:-2px;right:-2px;background:#ed4245;color:#fff;border-radius:9px;font-size:9px;padding:1px 5px;min-width:14px;font-family:var(--mono);font-weight:800;text-align:center"></span>';
+        btn.style.cssText = 'position:relative';
+        btn.innerHTML = '<img src="' + (window.QC_ADMIN_ICON || '') + '" alt="" style="width:15px;height:15px;object-fit:contain;margin-right:8px;filter:drop-shadow(0 0 5px rgba(74,222,128,.6))">Staff Panel<span class="cl-nav-badge" style="display:none;position:absolute;top:-2px;right:-2px;background:#ed4245;color:#fff;border-radius:9px;font-size:9px;padding:1px 5px;min-width:14px;font-family:var(--mono);font-weight:800;text-align:center"></span>';
         window.qcPaintStaffBadge && window.qcPaintStaffBadge();
         qcInstallStaffWatch();
         // The "Staff" category belongs up in the tab stack — before the
@@ -27586,7 +27691,7 @@ html body :is(#modalBox.profile,#qcLiveCard) .qcp-av>:not(style),html body :is(#
     setTimeout(async () => {
       const stabs = document.querySelector('#modalBox .stabs');
       if (!stabs || !(await loadAccess()) || stabs.querySelector('[data-cl-staff]')) return;
-      const b = h('button', { class: 'stab', 'data-cl-staff': '1', style: 'color:#f0b232' }, icon('fa-user-shield'), 'Staff Panel');
+      const b = h('button', { class: 'stab', 'data-cl-staff': '1', style: 'position:relative' }, h('img', { src: (window.QC_ADMIN_ICON || ''), alt: '', style: 'width:15px;height:15px;object-fit:contain;margin-right:8px;filter:drop-shadow(0 0 5px rgba(74,222,128,.6))' }), 'Staff Panel');
       const logout = stabs.querySelector('#logoutStab'); if (logout) logout.before(b); else stabs.append(b);
     }, 500);
     return r;
@@ -31460,7 +31565,11 @@ html.clover-light body #modalBox.fullscreen .settings-body>.stabs::-webkit-scrol
 /* ── language switching veil ── */
 #qcLangVeil{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(1200px 800px at 50% 30%,#0a2415 0%,#04120a 55%,#010805 100%);font-family:var(--grotesk),sans-serif;transition:opacity .55s ease}
 #qcLangVeil.qc-lv-out{opacity:0;pointer-events:none}
-#qcLangVeil .qc-lv-bg{position:absolute;inset:-42%;background:conic-gradient(from 0deg,transparent,rgba(34,197,94,.15),transparent 28%,rgba(74,222,128,.10),transparent 52%,rgba(34,197,94,.13),transparent 78%);animation:qcLvSpin 15s linear infinite;pointer-events:none}
+/* The sweep is a CIRCLE (160vmax, centered): a circle is rotation-invariant,
+   so unlike the old screen-shaped rectangle (inset:-42%) its edges never
+   swing away from the left/right screen edges as it spins — the gradient
+   covers every pixel at every angle. */
+#qcLangVeil .qc-lv-bg{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(34,197,94,.15),transparent 28%,rgba(74,222,128,.10),transparent 52%,rgba(34,197,94,.13),transparent 78%);animation:qcLvSpin 15s linear infinite;pointer-events:none}
 #qcLangVeil .qc-lv-p{position:absolute;bottom:-9%;animation:qcLvRise var(--d,9s) linear infinite;opacity:0;filter:drop-shadow(0 0 6px rgba(74,222,128,.55));pointer-events:none;user-select:none}
 @keyframes qcLvRise{0%{transform:translateY(0) rotate(0);opacity:0}7%{opacity:.9}90%{opacity:.55}100%{transform:translateY(-116vh) rotate(340deg);opacity:0}}
 @keyframes qcLvSpin{to{transform:rotate(360deg)}}
